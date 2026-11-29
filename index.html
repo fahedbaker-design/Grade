@@ -105,9 +105,9 @@ select,input[type=text],input[type=search]{height:var(--h);border-radius:var(--r
 .refwin.full .rb{top:max(12px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px))}
 /* rubric panel */
 /* rubric panel: a floating card over the plate, 12 from every edge, dragged sideways by its header */
-.panel{position:absolute;top:12px;bottom:12px;left:12px;width:min(320px,calc(100% - 24px));z-index:25;overflow:auto;display:flex;flex-direction:column;gap:16px;padding:0 12px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.18);--field:var(--bg)}
+.panel{position:absolute;top:12px;bottom:12px;left:12px;width:min(320px,calc(100% - 24px));z-index:25;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:0 12px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.18);--field:var(--bg)}
 .panel.drag{box-shadow:0 14px 40px rgba(0,0,0,.3);user-select:none;-webkit-user-select:none}
-.who{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5;background:var(--card);padding:12px 0 6px;margin-bottom:-10px;cursor:grab;touch-action:none}.panel.drag .who{cursor:grabbing}.who b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5;background:var(--card);padding:0;margin:0;cursor:grab;touch-action:none}.panel.drag .who{cursor:grabbing}.who b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crit{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .crit .h{display:flex;flex-direction:column;min-width:0}
 .stp{display:flex;align-items:stretch;height:var(--h);width:96px;flex:none;border:1px solid var(--line);border-radius:var(--r);background:var(--field);overflow:hidden}
@@ -219,7 +219,7 @@ html.standalone{padding-top:max(20px,env(safe-area-inset-top,0px))!important}
 </div>
 <script>
 'use strict';
-const APP_VER='3.1.1';
+const APP_VER='3.1.2';
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
