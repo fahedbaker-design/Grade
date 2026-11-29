@@ -36,7 +36,7 @@ button,[data-tip]{-webkit-touch-callout:none;-webkit-user-select:none;user-selec
 .drawbtn{height:var(--h);padding:0 16px 0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;flex:none;text-decoration:none;font-weight:600;background:#2f6fe4;color:#fff;border:1px solid #2f6fe4}
 .drawbtn:hover{opacity:.9}.drawbtn svg{width:18px;height:18px}
 .pgrip{position:sticky;top:0;z-index:6;margin:0 -12px;background:var(--card);border-radius:var(--r) var(--r) 0 0}
-.panel .who{top:28px;cursor:default}
+.panel .who{top:28px;cursor:default;padding:12px 0;margin:-12px 0}
 .btn{height:var(--h);padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex:none}
 .btn:hover{background:var(--card)}.btn:active{background:var(--line)}
 .btn.dark{background:var(--btn);color:var(--btnink);border-color:var(--btn)}.btn.dark:hover{opacity:.88}
@@ -121,7 +121,7 @@ select,input[type=text],input[type=search]{height:var(--h);border-radius:var(--r
 .total{background:var(--p3);border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}.total.part{background:var(--bg)}
 .total .lab2{display:flex;flex-direction:column}.total b{white-space:nowrap}.total .den{font-size:var(--f16);font-weight:400}
 .nh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-textarea.note{width:100%;min-height:96px;border-radius:var(--r);border:1px solid var(--line);background:var(--field);padding:10px 12px;resize:vertical}
+textarea.note{width:100%;min-height:96px;border-radius:var(--r);border:1px solid var(--line);background:var(--field);padding:12px;resize:vertical}
 .cc{display:flex;gap:6px;flex-wrap:wrap}.cc button{min-height:var(--h);padding:6px 14px;border-radius:999px;border:0;background:var(--bg);cursor:pointer;line-height:1.35;text-align:start}.cc button:active{background:var(--line)}.cc button.on{background:var(--btn);color:var(--btnink)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pills{display:flex;flex-direction:column;gap:6px}.pill{display:flex;align-items:center;gap:8px;background:var(--p4);border-radius:var(--r);padding-inline-start:12px;min-height:var(--h)}.pill span{flex:1;min-width:0;padding-block:8px}.pill .ib{border:0;background:transparent}
@@ -148,7 +148,8 @@ input,select,textarea{font-weight:400}
 .grp{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}.grp .row{flex-wrap:nowrap}.grp .danger{margin-inline-start:auto}
 .btn>span{display:inline-flex;align-items:center}.btn>span>svg{display:block}
 .btn.danger{background:#c0392b;border-color:#c0392b;color:#f1f1ef}.btn.danger:hover{opacity:.88;background:#c0392b}
-.mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-20px;z-index:3;background:var(--card);margin:-20px -20px -8px;padding:20px 20px 8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dl{margin:0;padding-inline-start:20px}
 .sep.v{width:1px;height:24px;background:var(--line);margin:0 4px;align-self:center}
 .keys{border-collapse:collapse;width:100%}.keys td{padding:6px 4px;border-bottom:1px solid var(--line)}.keys td:first-child{width:110px}kbd{font:600 var(--f12) Inter,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;white-space:nowrap}
@@ -219,7 +220,7 @@ html.standalone{padding-top:max(20px,env(safe-area-inset-top,0px))!important}
 </div>
 <script>
 'use strict';
-const APP_VER='3.1.2';
+const APP_VER='3.1.3';
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -974,16 +975,14 @@ function openExport(){if(S.cur.pad){const m=modal(`<h2>Export blank pages</h2><d
     m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;m.remove();if(b.id==='xPad')exportPad()});return}
   const ex=curEx();if(!ex){toast('Nothing to export');return}
   const all=exStudents(),g=all.filter(s=>total(s,ex).all).length;
-  const m=modal(`<h2>Export</h2><div class="small">${g} of ${all.length} students fully graded.</div>
+  const m=modal(`<div class="mh"><h2>Export</h2><button class="ib" id="xClose"${T('Close','')}>${ic('close')}</button></div><div class="small">${g} of ${all.length} students fully graded.</div>
    <button class="btn dark" id="xZip" style="justify-content:center">Marked-up student files (ZIP)</button>
    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="xBand" checked> Add grades and comments below the image</label>
    <div class="small">Ready to upload to Moodle as feedback files.</div>
-   <button class="btn" id="xCsv" style="justify-content:center">Grade sheet (CSV)</button>
-   <button class="btn" id="xMoodle" style="justify-content:center"><span data-ic="sheet"></span>Moodle worksheet</button>
-   <div class="small">Choose the grading worksheet downloaded from Moodle. The app fills in grades and comments.</div>
-   <button class="btn" id="xClose" style="justify-content:center">Close</button>`);
+   <div class="pair"><button class="btn" id="xCsv" style="justify-content:center">Grade sheet (CSV)</button><button class="btn" id="xMoodle" style="justify-content:center"><span data-ic="sheet"></span>Moodle worksheet</button></div>
+   <div class="small">Choose the grading worksheet downloaded from Moodle. The app fills in grades and comments.</div>`);
   m.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.id==='xClose')m.remove();
+    if(b.id==='xClose'){m.remove();return}
     if(b.id==='xCsv')exportCsv();
     if(b.id==='xMoodle'){m.remove();$('#fMoodle').click()}
     if(b.id==='xZip'){const band=$('#xBand',m).checked;m.remove();exportZip(band)}})}
