@@ -1,6 +1,8 @@
-const V='grade-3.4.1';
+const V='grade-3.4.2';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+/* PDF reader (pdf.js): cached too so PDFs open offline; a missing file never blocks the app */
+const PDF=['./pdf.min.mjs','./pdf.worker.min.mjs','./jbig2.wasm','./openjpeg.wasm','./qcms_bg.wasm'];
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);await c.addAll(CORE);await Promise.all(PDF.map(u=>c.add(u).catch(()=>{})));await self.skipWaiting()})())});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&/^(grade-|plates-pwa-)/.test(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);

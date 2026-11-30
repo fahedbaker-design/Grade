@@ -32,6 +32,8 @@ button,[data-tip]{-webkit-touch-callout:none;-webkit-user-select:none;user-selec
 .imgnav button[disabled]{opacity:.35;cursor:default}.imgnav svg{width:12px;height:12px}
 .appver{position:absolute;left:12px;bottom:10px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;line-height:18px;font-size:var(--f12);font-weight:600;color:var(--mute);pointer-events:none;-webkit-user-select:none;user-select:none}
 .appver .ai{font-weight:400}
+.stname{position:absolute;right:12px;bottom:10px;z-index:4;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:18px;font-size:var(--f12);font-weight:600;color:var(--mute);unicode-bidi:plaintext;text-align:right;pointer-events:none;-webkit-user-select:none;user-select:none}
+.focus .stname{display:none}
 .stp input.sc-in{text-align:center!important}
 .focus .bot{display:none}
 .hgrp{display:flex;gap:8px;align-items:center}
@@ -203,7 +205,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
     <section class="view">
       <div class="vcol">
         <div class="stagewrap" id="swrap">
-          <div id="stage"><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div><canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas><div class="empty" id="empty"></div><div class="imgnav" id="imgnav"></div><div class="appver" id="appver" aria-hidden="true"></div><button class="fx" id="fxBtn" data-act="focus" aria-label="Exit focus" data-tip="Exit focus (Esc)|"></button></div>
+          <div id="stage"><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div><canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas><div class="empty" id="empty"></div><div class="imgnav" id="imgnav"></div><div class="appver" id="appver" aria-hidden="true"></div><div class="stname" id="stname" aria-hidden="true"></div><button class="fx" id="fxBtn" data-act="focus" aria-label="Exit focus" data-tip="Exit focus (Esc)|"></button></div>
           <div class="refwin" id="refwin" hidden><img id="refimg" alt="Reference image" draggable="false"><div class="rb" id="refbtns"></div></div>
           <section class="panel" id="panel"></section>
           <div class="pal" id="pal"><div class="palh" id="palh"></div><div class="vbar" id="vbar"></div></div>
@@ -230,7 +232,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 </div>
 <script>
 'use strict';
-const APP_VER='3.4.1';
+const APP_VER='3.4.2';
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -289,6 +291,10 @@ function migrate(){let ch=false;
 function findCourse(name){let c=S.co.find(x=>(x.name||'').trim()===name);if(!c){c={id:uid(),name,chips:DEF_CHIPS.slice()};S.co.push(c)}return c}
 const curEx=()=>S.ex.find(e=>e.id===S.cur.ex)||null;
 const exStudents=()=>S.st.filter(s=>s.ex===S.cur.ex);
+/* students with something to show (images or PDF pages); the rest are skipped when moving between students */
+const hasFiles=s=>!!(s&&s.imgs&&s.imgs.length);
+const firstSt=()=>exStudents().find(hasFiles)||exStudents()[0]||null;
+const stLabel=(x,ex)=>(total(x,ex).all?'✓ ':'')+(x.rev?'⚑ ':'')+x.name+(hasFiles(x)?'':' · no file');
 const curSt=()=>S.cur.pad&&S.pad?S.pad:(S.st.find(s=>s.id===S.cur.st)||null);
 const curIm=()=>{const s=curSt();return s&&s.imgs[S.cur.img]||null};
 /* raw sum of criteria; final mark = exercise final × raw ÷ sum of caps, rounded to the nearest half (shown as incomplete until every criterion is graded) */
@@ -409,7 +415,18 @@ async function shrink(blob,max=2400,q=.82){
   finally{rel()}}
 
 /* ---------- import ---------- */
-const IMG_RE=/\.(jpe?g|png|webp|gif|heic|heif|bmp|tiff?)$/i;
+const IMG_RE=/\.(jpe?g|png|webp|gif|heic|heif|bmp|tiff?)$/i,PDF_RE=/\.pdf$/i;
+/* PDF pages → JPEG images with pdf.js (loaded only when a PDF is met; files sit next to index.html so the app works offline) */
+let pdfLib=null;
+async function pdfjs(){if(!pdfLib){const base=new URL('./',location.href).href,m=await import(base+'pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';pdfLib={m,base}}return pdfLib}
+async function pdfPages(raw,onPage,max=2400,q=.82){const{m,base}=await pdfjs();
+  const task=m.getDocument({data:raw,wasmUrl:base,isEvalSupported:false,enableXfa:false}),doc=await task.promise;
+  try{for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),k=Math.min(4,max/Math.max(v1.width,v1.height)),v=pg.getViewport({scale:k});
+      const W=Math.round(v.width),H=Math.round(v.height),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+      await pg.render({canvasContext:g,canvas:c,viewport:v,background:'#fff'}).promise;pg.cleanup();
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));c.width=c.height=1;if(!blob)throw new Error('Could not encode page '+i);
+      await onPage({blob,w:W,h:H,i,n:doc.numPages,pw:v1.width,ph:v1.height})}}
+  finally{task.destroy()}}
 const JUNK=e=>!e.name.endsWith('/')&&!/(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)/i.test(e.name)&&!/(^|\/)\._/.test(e.name);
 function parseFolder(f){const m=f.match(/(?:^|_)(\d{4,})(?:_|$)/);const sid=m?m[1]:'';let n=f.replace(/assignsubmission_[a-z]*_?/gi,'');if(sid)n=n.replace(sid,'');n=n.replace(/_+/g,' ').trim();return{sid,name:n||f}}
 function exNameOf(file,p){return p.length>=2?p.slice(0,-1).join(' / '):file.name.replace(/\.zip$/i,'')}
@@ -452,16 +469,19 @@ async function importZips(files){
         else{const pf=parseFolder(g.folder);st={id:uid(),ex:ex.id,folder:g.folder,sid:pf.sid,name:pf.name,imgs:[],skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{}};S.st.push(st);newSt++}
         g.items.sort((a,b)=>natCmp(a.fn,b.fn));
         for(const it of g.items){done++;b.set('Compressing and renaming images',st.name+'  ('+done+' of '+tot+')',done/tot);
+          if(PDF_RE.test(it.fn)){try{const raw=await zipRead(file,it.e);await pdfPages(new Uint8Array(await raw.arrayBuffer()),async r=>{b.set('Reading PDF pages',st.name+'  (page '+r.i+' of '+r.n+')',done/tot);const id=uid();await putImg(id,r.blob);st.imgs.push({id,w:r.w,h:r.h,orig:it.fn,pdf:{f:it.fn,p:r.i,pw:r.pw,ph:r.ph}});add++})}
+            catch(err){st.skipped++;fail++;if(!firstErr)firstErr=(it.fn+': '+((err&&err.message)||err||'Unknown error')).slice(0,160)}
+            await new Promise(r=>setTimeout(r,0));continue}
           if(!IMG_RE.test(it.fn)){st.skipped++;skipped++;continue}
           try{const raw=await zipRead(file,it.e),r=await shrink(new Blob([raw],{type:mimeOf(it.fn)})),id=uid();await putImg(id,r.blob);st.imgs.push({id,w:r.w,h:r.h,orig:it.fn});add++}catch(err){st.skipped++;fail++;if(!firstErr)firstErr=(it.fn+': '+((err&&err.message)||err||'Unknown error')).slice(0,160)}
           await new Promise(r=>setTimeout(r,0))}
         if(!st.imgs.length)st.miss=true}
     }
     migrate();
-    if(first){S.cur.ex=first;const s=exStudents()[0];S.cur.st=s?s.id:null;S.cur.img=0}
+    if(first){S.cur.ex=first;const s=firstSt();S.cur.st=s?s.id:null;S.cur.img=0}
     save();renderAll();
     if(fail){b.close();modal(`<h2>Import finished with errors</h2><div>Added ${newSt} students and ${add} images. Failed: ${fail} images.</div><div class="small">First error: ${esc(firstErr)}</div><div class="small">Send me this error text so I can fix it.</div><button class="btn dark" onclick="this.closest('.modal').remove()">OK</button>`)}
-    else toast(`Added ${newSt} students and ${add} images`+(skipped?` — ${skipped} unsupported files (e.g. PDF)`:''));
+    else toast(`Added ${newSt} students and ${add} images`+(skipped?` — ${skipped} unsupported files (e.g. Word)`:''));
   }catch(err){toast(err.message||'Import failed')}
   finally{b.close()}}
 
@@ -689,7 +709,7 @@ async function loadView(){
   const im=s&&s.imgs[S.cur.img];
   if(!im){V.imgId=null;V.iw=0;pic.removeAttribute('src');pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';V.strokes=[];em.hidden=false;
     em.innerHTML=!S.ex.length?`<h2>No submissions yet</h2><div class="small">Import a ZIP downloaded from Moodle.</div><div class="row" style="justify-content:center"><button class="btn dark" data-act="import"${T('Import','Reads a ZIP downloaded from Moodle')}><span data-ic="import"></span>Import ZIP</button></div>`
-      :(s?`<h2>No image for this student</h2><div class="small">${s.skipped?'The submission is an unsupported file (e.g. PDF). Open it in Moodle.':'The student did not submit a file.'}</div>`:`<h2>Choose a student from the list</h2>`);
+      :(s?`<h2>No image for this student</h2><div class="small">${s.skipped?'The submission is an unsupported file (e.g. Word). Open it in Moodle.':'The student did not submit a file.'}</div>`:`<h2>Choose a student from the list</h2>`);
     fillIcons(em);renderBar();renderThumbs();loadRef();return}
   em.hidden=true;let u;try{u=await imgUrl(im.id)}catch(err){if(tok!==loadTok)return;V.imgId=null;V.iw=0;pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';em.hidden=false;em.innerHTML=`<h2>Could not display this image</h2><div class="small" dir="auto" style="max-width:520px;user-select:text;-webkit-user-select:text">${esc(err.message||err)}</div><div class="small">Take a screenshot of this text and send it to me.</div>`;renderBar();renderThumbs();return}
   if(tok!==loadTok)return;
@@ -781,13 +801,13 @@ function redo(){if(!V.fut.length)return;V.hist.push(V.strokes);V.strokes=V.fut.p
 
 /* ---------- list + panel ---------- */
 const FL={all:['list','All','All students in the exercise. Tap to show ungraded only'],todo:['circ','Ungraded','Students with missing grades. Tap to show graded only'],done:['circk','Graded','Students fully graded. Tap to show all']},FL_NEXT={all:'todo',todo:'done',done:'all'};
-function visible(){const ex=curEx();if(!FL[S.filter])S.filter='all';return exStudents().filter(s=>{const t=total(s,ex);if(S.filter==='todo')return !t.all;if(S.filter==='done')return t.all;return true})}
+function visible(){const ex=curEx();if(!FL[S.filter])S.filter='all';const v=exStudents().filter(s=>{const t=total(s,ex);if(S.filter==='todo')return !t.all;if(S.filter==='done')return t.all;return true});return[...v.filter(hasFiles),...v.filter(s=>!hasFiles(s))]}
 function renderTop(){const sel=$('#exSel');
   if(!S.ex.length){sel.innerHTML='<option>No exercises</option>';sel.disabled=true;return}
   sel.disabled=false;
   sel.innerHTML=S.co.map(c=>{const xs=S.ex.filter(e=>e.course===c.id);return xs.length?`<optgroup label="${esc(cName(c))}">${xs.map(e=>`<option value="${e.id}" ${e.id===S.cur.ex?'selected':''}>${esc((e.short&&e.short!==e.name?e.short+' — '+e.name:e.name).slice(0,60))}</option>`).join('')}</optgroup>`:''}).join('')}
 function renderList(){
-  const ex=curEx(),all=exStudents();
+  const ex=curEx(),all=exStudents().filter(hasFiles);
   if(!ex){$('#progTxt').textContent='0/0';$('#progBar').style.width='0';return}
   const done=all.filter(s=>total(s,ex).all).length,pc=all.length?Math.round(done/all.length*100):0;
   $('#progTxt').textContent=`${done}/${all.length} · ${pc}%`;$('#progBar').style.width=pc+'%'}
@@ -799,7 +819,7 @@ function renderPanel(){
   if(S.cur.pad){const n=S.pad?S.pad.imgs.length:0,im=curIm(),pp=im&&im.paper;p.innerHTML=`${PGRIP()}<div class="who" id="who"><b>Blank page</b></div><div class="small">Separate drawing pages outside the exercises, saved on this device. Page ${S.cur.img+1} of ${n}${pp?` · size ${pp.k} ${pp.o==='l'?'landscape':'portrait'}`:''}.</div><div class="row"><button class="btn" data-act="padNew"><span data-ic="plus"></span>New page</button><button class="btn" data-act="padDel">Delete page</button></div>${pp?`<div class="row"><button class="btn ${V.tool==='frame'?'dark':''}" data-act="frameTool"><span data-ic="move"></span>Move frame</button><button class="btn" data-act="padPdf"><span data-ic="printer"></span>Print PDF</button></div>`:''}<div class="small">To go back, choose an exercise.</div>`;fillIcons(p);return}
   if(!ex||!s){p.innerHTML=`${PGRIP()}<div class="who" id="who"><b>No student</b></div><div class="small">No student shown. Import a ZIP or choose a student from the list.</div>`;return}
   const t=total(s,ex),nl=s.notes||[],chips=(courseOf(ex)||{chips:[]}).chips,vis=visible(),opts=vis.some(x=>x.id===s.id)?vis:[s,...vis],fl=FL[S.filter];
-  p.innerHTML=`${PGRIP()}<div class="who" id="who"><b>${esc(s.name)}</b><span class="ib selbtn"${T('Choose student','Student list: ✓ fully graded, ⚑ to review')}>${ic('down')}<select id="stSel" aria-label="Choose student">${opts.map(x=>`<option value="${x.id}" ${x.id===s.id?'selected':''}>${total(x,ex).all?'✓ ':''}${x.rev?'⚑ ':''}${esc(x.name)}</option>`).join('')}</select></span><button class="ib ${S.filter!=='all'?'on':''}" data-act="filter"${T('Filter: '+fl[1],fl[2])}>${ic(fl[0])}</button><button class="ib ${s.rev?'on':''}" data-act="rev"${T('To review','A reminder to come back to this student later')}>${ic('flag')}</button></div>
+  p.innerHTML=`${PGRIP()}<div class="who" id="who"><b>${esc(s.name)}</b><span class="ib selbtn"${T('Choose student','Student list: ✓ fully graded, ⚑ to review')}>${ic('down')}<select id="stSel" aria-label="Choose student">${opts.map(x=>`<option value="${x.id}" ${x.id===s.id?'selected':''}${hasFiles(x)?'':' style="color:var(--mute)"'}>${esc(stLabel(x,ex))}</option>`).join('')}</select></span><button class="ib ${S.filter!=='all'?'on':''}" data-act="filter"${T('Filter: '+fl[1],fl[2])}>${ic(fl[0])}</button><button class="ib ${s.rev?'on':''}" data-act="rev"${T('To review','A reminder to come back to this student later')}>${ic('flag')}</button></div>
   ${ex.crit.map(c=>{const v=s.sc[c.id];return `<div class="crit"><div class="h"><span>${esc(c.name)}</span><span class="small">of ${fmt(c.max)}</span></div><div class="stp"><input class="sc-in numin" data-c="${c.id}" type="text" inputmode="decimal" autocomplete="off" value="${num(v)?v:''}" placeholder="—" aria-label="${esc(c.name)}"><div class="ud"><button data-step="${c.id}" data-d="1"${T('Increase','Half a point')}>${ic('up')}</button><button data-step="${c.id}" data-d="-1"${T('Decrease','Half a point')}>${ic('down')}</button></div></div></div>`}).join('')}
   <div class="total ${t.all?'':'part'}" id="totBox">${totHtml(t)}</div>
   <div class="nh"><span class="lab">Comments for the student</span><button class="ib" data-act="addChip"${T('New comment','Adds a comment to this course\'s presets')}>${ic('plus')}</button></div>
@@ -821,13 +841,17 @@ async function addPadPage(go){const pp=await askPaper();if(!pp)return false;
   const[w,h]=paperMm(pp);S.pad.imgs.push({id,w:PW,h:PH,orig:'page.jpg',paper:pp,frame:[(PW-w*PXMM)/2/PW,(PH-h*PXMM)/2/PW]});
   if(go){S.cur.pad=true;S.cur.img=S.pad.imgs.length-1}save();renderAll();return true}
 /* the print frame rendered at 300 dpi from the vector strokes, wrapped in a one-page PDF of the real paper size */
-function makePdf(jpg,w,h,pw,ph){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
-  push('%PDF-1.4\n');const obj=(n,body)=>{offs[n]=len;push(n+' 0 obj\n');(Array.isArray(body)?body:[body]).forEach(push);push('\nendobj\n')};
-  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw.toFixed(2)} ${ph.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  obj(4,[`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`,jpg,'\nendstream']);
-  const cs=`q ${pw.toFixed(2)} 0 0 ${ph.toFixed(2)} 0 0 cm /Im0 Do Q`;obj(5,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
-  const xr=len;let x='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';push(x+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+function makePdf(jpg,w,h,pw,ph){return makePdfPages([{jpg,w,h,pw,ph}])}
+/* several JPEG pages → one PDF; each page keeps its own size in points */
+function makePdfPages(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const obj=(n,body)=>{offs[n]=len;push(n+' 0 obj\n');(Array.isArray(body)?body:[body]).forEach(push);push('\nendobj\n')};
+  const N=pages.length,pg=i=>3+i*3;
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>pg(i)+' 0 R').join(' ')}] /Count ${N} >>`);
+  pages.forEach((p,i)=>{const n=pg(i),pw=p.pw.toFixed(2),ph=p.ph.toFixed(2);
+    obj(n,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${n+1} 0 R >> >> /Contents ${n+2} 0 R >>`);
+    obj(n+1,[`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`,p.jpg,'\nendstream']);
+    const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(n+2,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`)});
+  const M=3+N*3,xr=len;let x=`xref\n0 ${M}\n0000000000 65535 f \n`;for(let i=1;i<M;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';push(x+`trailer\n<< /Size ${M} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'})}
 async function padPdf(){const im=curIm(),fr=frameRect();if(!fr){toast('This page has no print size. Create a new page and choose its size');return}
   const b=busy('Preparing PDF');try{const k=300/25.4/PXMM,W=Math.round(fr[2]*k),H=Math.round(fr[3]*k),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -843,9 +867,9 @@ function padDelete(){const pd=S.pad;if(!pd||!pd.imgs.length)return;const i=S.cur
     if(b.id==='pYes'){const im=pd.imgs.splice(i,1)[0];delImg(im.id);delete pd.ann[im.id];if(pd.vp)delete pd.vp[im.id];m.remove();
       if(!pd.imgs.length){addPadPage(true);return}S.cur.img=clamp(i,0,pd.imgs.length-1);save();renderAll()}})}
 function selectSt(id,img=0){S.cur.pad=false;S.cur.st=id;S.cur.img=img;save();renderList();renderPanel();loadView()}
-function stepSt(d){if(S.cur.pad){const n=S.pad.imgs.length;S.cur.img=clamp(S.cur.img+d,0,n-1);save();renderPanel();loadView();return}const v=visible(),i=v.findIndex(s=>s.id===S.cur.st);if(!v.length)return;const n=v[clamp(i<0?0:i+d,0,v.length-1)];if(n.id!==S.cur.st)selectSt(n.id);else toast(d>0?'This is the last student in the list':'This is the first student')}
+function stepSt(d){if(S.cur.pad){const n=S.pad.imgs.length;S.cur.img=clamp(S.cur.img+d,0,n-1);save();renderPanel();loadView();return}const v=visible().filter(hasFiles);if(!v.length){toast('No submissions with files in this list');return}const i=v.findIndex(s=>s.id===S.cur.st);if(i<0){/* on a student with no file (opened from the list): back goes to the last one with files */if(d>0){toast('This is the last student in the list');return}selectSt(v[v.length-1].id);return}const n=v[clamp(i+d,0,v.length-1)];if(n.id!==S.cur.st)selectSt(n.id);else toast(d>0?'This is the last student in the list':'This is the first student')}
 function refreshTotals(){const s=curSt(),ex=curEx();if(!s||!ex)return;const t=total(s,ex),el=$('#totBox');if(el){el.className='total'+(t.all?'':' part');el.innerHTML=totHtml(t)}renderList();
-  const o=$(`#stSel option[value="${s.id}"]`);if(o)o.textContent=(t.all?'✓ ':'')+(s.rev?'⚑ ':'')+s.name}
+  const o=$(`#stSel option[value="${s.id}"]`);if(o)o.textContent=stLabel(s,ex)}
 function setVal(cid,val){const s=curSt(),ex=curEx(),c=ex.crit.find(x=>x.id===cid);if(val===null||isNaN(val))delete s.sc[cid];else s.sc[cid]=clamp(Math.round(val*100)/100,0,c.max);save();refreshTotals()}
 function stepVal(cid,d){const s=curSt(),cur=s.sc[cid],v=num(cur)?cur+d*.5:(d>0?.5:0);setVal(cid,v);const i=$(`.sc-in[data-c="${cid}"]`);if(i)i.value=num(s.sc[cid])?s.sc[cid]:''}
 function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)return;
@@ -913,7 +937,7 @@ function confirmDelete(ex,sm){const st=S.st.filter(s=>s.ex===ex.id),ni=st.reduce
    <div class="row"><button class="btn" id="dNo">Cancel</button><span style="flex:1"></span><button class="btn danger" id="dYes">Delete</button></div>`);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dNo')m.remove();
     if(b.id==='dYes'){for(const s of st)for(const im of s.imgs)delImg(im.id);if(ex.ref)delImg(ex.ref.id);S.st=S.st.filter(s=>s.ex!==ex.id);S.ex=S.ex.filter(x=>x.id!==ex.id);
-      S.cur.ex=S.ex[0]?S.ex[0].id:null;S.cur.st=null;const f=exStudents()[0];if(f)S.cur.st=f.id;save();m.remove();sm.remove();renderAll();toast('Exercise deleted')}})}
+      S.cur.ex=S.ex[0]?S.ex[0].id:null;S.cur.st=null;const f=firstSt();if(f)S.cur.st=f.id;save();m.remove();sm.remove();renderAll();toast('Exercise deleted')}})}
 function backup(){const cn=id=>{const c=S.co.find(x=>x.id===id);return c?c.name:''};
   saveFile('grade-backup.json',new Blob([JSON.stringify({v:3,app:APP_VER,co:S.co.map(c=>({name:c.name,chips:c.chips})),ex:S.ex.map(e=>({name:e.name,course:cn(e.course),final:e.final,crit:e.crit})),st:S.st.map(s=>({ex:(S.ex.find(e=>e.id===s.ex)||{}).name,folder:s.folder,sc:s.sc,note:s.note,notes:s.notes||[],rev:s.rev,rot:s.imgs.map(m=>m.rot||0),fh:s.imgs.map(m=>!!m.fh),fv:s.imgs.map(m=>!!m.fv),ann:Object.fromEntries(s.imgs.map((m,i)=>[i,s.ann[m.id]||[]]))}))})],{type:'application/json'}))}
 async function restore(file){try{const o=JSON.parse(await file.text());let n=0;const seen=new Set();
@@ -945,7 +969,7 @@ async function flatten(s,ex,idx,band){
     g.font=`600 ${fs*1.15}px Inter,"IBM Plex Sans Arabic",system-ui,sans-serif`;g.direction='ltr';g.textAlign='left';g.fillText(`Final grade ${fmt(t.fin)} / ${fmt(t.F)}`+(t.all?'':' (incomplete)'),pad,y);g.direction=isAr(s.name)?'rtl':'ltr';g.textAlign='right';g.fillText(s.name,W-pad,y);y+=fs*1.7;
     g.font=F;g.fillStyle='#444';for(const r of rows){ft(r,y);y+=fs*1.5}y+=fs*.3;
     g.fillStyle='#111';for(const l of lines){ft(l,y);y+=fs*1.5}}
-  const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));c.width=c.height=1;return out}
+  const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));c.width=c.height=1;if(out){out.w=W;out.h=H+bh}return out}
 function parseCSV(text){text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],f='',q=false;
   for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
@@ -977,7 +1001,14 @@ async function exportZip(band){const ex=curEx(),list=exStudents().filter(s=>s.im
   if(!list.length){toast('No graded work to export yet');return}
   const b=busy('Preparing marked-up images'),files=[];let i=0;
   try{for(const s of list){b.set('Preparing',s.name,i++/list.length);
-      for(let k=0;k<s.imgs.length;k++){const blob=await flatten(s,ex,k,band&&k===0);if(blob)files.push({name:`${s.folder}/${safe(s.name)}_${safe(ex.short||'exercise')}_${String(k+1).padStart(2,'0')}.jpg`,blob})}
+      const base=`${s.folder}/${safe(s.name)}_${safe(ex.short||'exercise')}_`;
+      for(let k=0;k<s.imgs.length;){const im=s.imgs[k];
+        if(!im.pdf){const blob=await flatten(s,ex,k,band&&k===0);if(blob)files.push({name:`${base}${String(k+1).padStart(2,'0')}.jpg`,blob});k++;continue}
+        /* pages that came from one PDF go back out as one PDF; grades and comments go on its last page */
+        let e=k;while(e+1<s.imgs.length&&s.imgs[e+1].pdf&&s.imgs[e+1].pdf.f===im.pdf.f)e++;const pages=[];
+        for(let j=k;j<=e;j++){const pj=s.imgs[j],blob=await flatten(s,ex,j,band&&k===0&&j===e);if(!blob)continue;const u=pj.pdf.pw/pj.w;
+          pages.push({jpg:new Uint8Array(await blob.arrayBuffer()),w:blob.w,h:blob.h,pw:blob.w*u,ph:blob.h*u})}
+        if(pages.length)files.push({name:`${base}${String(k+1).padStart(2,'0')}.pdf`,blob:makePdfPages(pages)});k=e+1}
       await new Promise(r=>setTimeout(r,0))}
     b.set('Building ZIP','',1);const z=await zipBuild(files);b.close();await saveFile(`feedback-${safe(ex.short||ex.name)}.zip`,z)}
   catch(e){b.close();toast('Export failed: '+(e.message||''))}}
@@ -1098,7 +1129,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='stSel')selectSt(t.value);
   else if(t.classList&&t.classList.contains('sc-in')){const s=curSt();t.value=num(s.sc[t.dataset.c])?s.sc[t.dataset.c]:''}});
 addEventListener('resize',()=>{closePop();hideTip()});
-$('#exSel').addEventListener('change',e=>{S.cur.pad=false;S.cur.ex=e.target.value;const f=exStudents()[0];S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()});
+$('#exSel').addEventListener('change',e=>{S.cur.pad=false;S.cur.ex=e.target.value;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()});
 $('#bImport').onclick=()=>$('#fZip').click();$('#bSet').onclick=openSettings;$('#bExport').onclick=openExport;$('#bPanel').onclick=togglePanel;$('#bTools').onclick=toggleTools;
 $('#bTheme').onclick=()=>{UI.theme=UI.theme==='dark'?'light':'dark';uiSave();applyTheme()};
 $('#fZip').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importZips(f)};
@@ -1112,7 +1143,7 @@ $('#palh').innerHTML=ic('grip')+'<span>Grading tools</span>';
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
 else if(UI.pens&&UI.pens.v===7){for(const k of['pen','hl','ln','ex'])if(UI.pens[k]){V[k].c=UI.pens[k].c||V[k].c;const w=UI.pens[k].wi;if(num(w))V[k].wi=w<=1?0:w>=5?2:1;if(num(UI.pens[k].d))V[k].d=UI.pens[k].d}}else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
 if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';migrate();gridFix();if(/[?&]sample\b/.test(location.search))setTimeout(addDemo,300);S.cur.pad=false;fillIcons();$('#bPanel').innerHTML=ic('sidebar');$('#bImport').innerHTML=ic('import');$('#bExport').innerHTML=ic('export');$('#hCon').innerHTML=ic('ruler');$('#hKeys').innerHTML=ic('keys');$('#fxBtn').innerHTML=ic('close');$('#bPrevSt').innerHTML=ic('prev');$('#bNextSt').innerHTML=ic('next');$('#bTools').innerHTML=ic('tools');$('#hUndo').innerHTML=ic('undo');$('#hRedo').innerHTML=ic('redo');$('#hFit').innerHTML=ic('fitx');$('#hFocus').innerHTML=ic('focus');$('#hGrid').innerHTML=ic('grid');$('#hSnap').innerHTML=ic('magnet');$('#bSet').innerHTML=ic('sliders');applyTheme();applyUI();
-  if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=exStudents()[0];S.cur.st=f?f.id:null}
+  if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}
   renderAll()})();
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -1138,7 +1169,17 @@ let infoId=null,infoB=null,infoTxt='';
 function updInfo(){const e=document.getElementById('appver');if(!e)return;const id=V.imgId,L=[];
   if(id&&V.iw){if(infoId!==id){infoId=id;infoB=null;getImg(id).then(b=>{if(infoId===id&&b){infoB={size:b.size,type:b.type};updInfo()}}).catch(()=>{})}
     L.push(Math.round(V.iw)+' × '+Math.round(V.ih)+' px');if(infoB)L.push(fmtSize(infoB.size)+' · '+typeName(infoB.type));const n=V.strokes.length;L.push(n+(n===1?' mark':' marks'))}
-  const h=L.map(l=>'<span class="ai">'+esc(l)+'</span>').join('')+'<span>Grade '+APP_VER+'</span>';if(h!==infoTxt){infoTxt=h;e.innerHTML=h}}
+  const h=L.map(l=>'<span class="ai">'+esc(l)+'</span>').join('')+'<span>Grade '+APP_VER+'</span>';if(h!==infoTxt){infoTxt=h;e.innerHTML=h}
+  /* current student's name, bottom-right; display only, never exported */
+  const sn=document.getElementById('stname');if(sn){const st=S.cur.pad?null:curSt(),t=st&&st.name?st.name:'';if(sn.textContent!==t)sn.textContent=t}placeName()}
+/* keep the name clear of the floating grading list when it sits over the bottom-right corner */
+function placeName(){const sn=document.getElementById('stname'),pn=document.getElementById('panel');if(!sn||!sn.offsetParent)return;
+  const box=sn.offsetParent.getBoundingClientRect(),r=pn?pn.getBoundingClientRect():null;let right=12;
+  if(r&&r.width&&r.height&&getComputedStyle(pn).display!=='none'&&r.bottom>box.bottom-40&&r.top<box.bottom&&r.right>box.right-160&&r.left<box.right)right=Math.max(12,box.right-r.left+12);
+  sn.style.right=right+'px';sn.style.maxWidth=Math.max(80,box.width*.45-right)+'px'}
+addEventListener('resize',()=>setTimeout(placeName,50));
+{const pn=document.getElementById('panel');if(pn)new MutationObserver(()=>placeName()).observe(pn,{attributes:true,attributeFilter:['style','class','hidden']})}
+document.addEventListener('pointerup',()=>setTimeout(placeName,0));
 {const _d=drawInk;drawInk=function(){const r=_d.apply(this,arguments);updInfo();return r}}
 updInfo();
 </script></body></html>
