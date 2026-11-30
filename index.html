@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grade"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#e8e8e6"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><style>html{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}</style><title>Grade</title>
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grade"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#e8e8e6"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><style>html{color-scheme:light;padding-top:env(safe-area-inset-top,0px)}body{margin:0}</style><title>Grade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -17,7 +17,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button,[data-tip]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .t24{font-size:var(--f24);font-weight:600;line-height:1.25}
 .small,.lab{font-size:var(--f12);font-weight:600;color:var(--mute)}
-#app{height:100%;display:flex;flex-direction:column;gap:0;padding-top:4px;padding-bottom:12px;direction:ltr}
+#app{height:100%;display:flex;flex-direction:column;gap:0;padding-top:4px;padding-bottom:16px;direction:ltr}
 .top{display:flex;align-items:center;gap:8px;padding-bottom:8px;flex-wrap:wrap}
 #exSel{flex:0 1 420px;min-width:0;text-overflow:ellipsis}
 .bot{display:flex;align-items:center;gap:8px;padding-top:8px}
@@ -30,6 +30,8 @@ button,[data-tip]{-webkit-touch-callout:none;-webkit-user-select:none;user-selec
 .imgnav button:active,.refwin .rb .ib:active,.fx:active{background:rgba(0,0,0,.12)}
 .refwin .rb .ib{color:var(--mute);filter:drop-shadow(0 0 2px rgba(255,255,255,.9)) drop-shadow(0 1px 2px rgba(0,0,0,.25))}.refwin .rb .ib svg{width:12px;height:12px}
 .imgnav button[disabled]{opacity:.35;cursor:default}.imgnav svg{width:12px;height:12px}
+.appver{position:absolute;left:12px;bottom:10px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;line-height:18px;font-size:var(--f12);font-weight:600;color:var(--mute);pointer-events:none;-webkit-user-select:none;user-select:none}
+.appver .ai{font-weight:400}
 .stp input.sc-in{text-align:center!important}
 .focus .bot{display:none}
 .hgrp{display:flex;gap:8px;align-items:center}
@@ -85,6 +87,7 @@ select,input[type=text],input[type=search]{height:var(--h);border-radius:var(--r
 .pop{position:fixed;z-index:65;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;display:flex;gap:6px;align-items:center;direction:rtl}
 .sw{width:var(--h);height:var(--h);border-radius:50%;border:1px solid var(--line);background:transparent;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none}
 .sw i{display:block;width:22px;height:22px;border-radius:50%}.sw.on{background:var(--btn);border-color:var(--btn)}
+.sw.cust{position:relative;overflow:hidden}.sw.cust i{box-shadow:0 0 0 1px rgba(0,0,0,.25)}.sw.cust input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer}
 .sw i.hlsw{border-radius:3px;width:10px;height:24px}.sw i.plsw{width:4px;border-radius:1px}
 .wd i.chh{border-radius:1px}
 .angt{font-size:var(--f12);font-weight:600;min-width:32px;text-align:center}
@@ -169,7 +172,7 @@ input[type=text],input[type=search],textarea,option,#exSel{unicode-bidi:plaintex
 @media (display-mode:standalone){html{padding-top:max(20px,env(safe-area-inset-top,0px))!important}}
 html.standalone{padding-top:max(20px,env(safe-area-inset-top,0px))!important}
 
-/* 3.1.4: the UI stays still like a native app (no page bounce, no zoom on fields, no text selection on controls) */
+/* 3.4: the UI stays still like a native app (no page bounce, no zoom on fields, no text selection on controls) */
 html,body{overflow:hidden;overscroll-behavior:none}
 html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 *{overscroll-behavior:contain}
@@ -200,7 +203,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
     <section class="view">
       <div class="vcol">
         <div class="stagewrap" id="swrap">
-          <div id="stage"><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div><canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas><div class="empty" id="empty"></div><div class="imgnav" id="imgnav"></div><button class="fx" id="fxBtn" data-act="focus" aria-label="Exit focus" data-tip="Exit focus (Esc)|"></button></div>
+          <div id="stage"><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div><canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas><div class="empty" id="empty"></div><div class="imgnav" id="imgnav"></div><div class="appver" id="appver" aria-hidden="true"></div><button class="fx" id="fxBtn" data-act="focus" aria-label="Exit focus" data-tip="Exit focus (Esc)|"></button></div>
           <div class="refwin" id="refwin" hidden><img id="refimg" alt="Reference image" draggable="false"><div class="rb" id="refbtns"></div></div>
           <section class="panel" id="panel"></section>
           <div class="pal" id="pal"><div class="palh" id="palh"></div><div class="vbar" id="vbar"></div></div>
@@ -210,10 +213,10 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
     </section>
   </div>
   <footer class="bot" id="bot">
-    <select id="exSel" aria-label="Exercise"></select>
-    <div class="hprog" data-tip="Progress|Students fully graded in this exercise, and their share"><i id="progBar"></i><span id="progTxt">0/0</span></div>
     <button class="ib" id="bPrevSt" data-act="prevSt" data-tip="Previous student (↑)|" aria-label="Previous student"></button>
     <button class="ib" id="bNextSt" data-act="nextSt" data-tip="Next student (↓)|" aria-label="Next student"></button>
+    <select id="exSel" aria-label="Exercise"></select>
+    <div class="hprog" data-tip="Progress|Students fully graded in this exercise, and their share"><i id="progBar"></i><span id="progTxt">0/0</span></div>
     <span style="flex:1"></span>
     <button class="ib" id="hKeys" data-act="keys" data-tip="Keyboard shortcuts (?)|" aria-label="Keyboard shortcuts"></button>
     <button class="ib" id="hSnap" data-act="snap" data-tip="Snap (S)|Line ends stick to the grid and your lines: □ end, △ midpoint, × crossing, + grid, ○ vanishing point" aria-label="Snap"></button>
@@ -227,7 +230,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 </div>
 <script>
 'use strict';
-const APP_VER='3.1.4';
+const APP_VER='3.4.1';
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -485,7 +488,7 @@ async function addDemo(){
 
 /* ---------- viewer + pen ---------- */
 const V={sc:1,tx:0,ty:0,iw:0,ih:0,fit:1,tool:'pen',shape:'oval',pen:{c:'#e5322d',wi:1},hl:{c:'#fff04d',wi:1,a:0},pl:{c:'#111111',wi:1,a:45},ln:{c:'#e5322d',wi:1},ex:{c:'#1f5bd8',d:1,wi:0},sh:{c:'#e5322d',wi:1},saveCol:false,fingers:false,hide:false,boost:false,ref:false,strokes:[],hist:[],fut:[],imgId:null,zoomed:false,clearArm:false};
-const WIDTHS=[0.7,3,7.5],WNAMES=['Fine','Medium','Bold'],CHW=[1.5,3,6],CHN=['Low','Medium','High'];
+const WIDTHS=[2,4,6,8,10],WNAMES=['Thickness 1','Thickness 2','Thickness 3','Thickness 4','Thickness 5'],CHW=[2,4,6,8,10],CHN=['1','2','3','4','5'];
 const isCh=t=>t==='mark'||t==='plan';
 const COLORS=[['#e5322d','Red'],['#1f5bd8','Blue'],['#1f9d55','Green'],['#111111','Black']];
 const HL_COLORS=[['#fff04d','Yellow'],['#a6f28a','Green'],['#ff9fd0','Pink'],['#8fd6ff','Light blue']];
@@ -637,7 +640,7 @@ function beginStroke(e){
   if(V.tool==='frame'){frameDown(e);return}
   const t=V.tool==='shape'?V.shape:V.tool,o=PEN_OF(curKind());let p=sp(e);
   if(UI.snap&&SNAPT.includes(V.tool)){V.snapC=snapCands();const r=snapPt(p,null);p=r.p;showSnap(r)}
-  const w=(isCh(t)?CHW:WIDTHS)[clamp(num(o.wi)?o.wi:1,0,2)]/1400;
+  const w=(isCh(t)?CHW:WIDTHS)[clamp(num(o.wi)?o.wi:1,0,4)]/1400;
   drawing.s={t,c:o.c,w,p:(t==='pen'||isCh(t))?[p]:[p,p.slice()]};if(isCh(t))drawing.s.a=o.a||0;if(t==='ext')drawing.s.d=o.d;redraw()}
 function moveStroke(e){
   if(V.tool==='eraser'){eraseAt(e);return}
@@ -739,11 +742,11 @@ function renderBar(){
   const ex=curEx(),im=curIm(),foc=$('#app').classList.contains('focus'),k=V.tool,o=['eraser','vp'].includes(k)?null:PEN_OF(k),h=[];
   const tb=(t,n,d,key)=>`<button class="ib ${V.tool===t?'on':''}" data-tool="${t}"${T(n+' ('+key+')',d)}>${ic(t)}</button>`;
   h.push(`<div class="grp2">${tb('pen','Pen','Freehand','P')}${tb('mark','Highlighter','Transparent highlight that never hides the student\'s lines','H')}${tb('line','Straight line','From point to point','L')}${tb('ext','Extended line','Runs to the plate edges for checking perspective','X')}${tb('eraser','Eraser','Erases any markup it touches','E')}</div>`);
-  if(o){const ch=isCh(k),pres=k==='mark'?UI.hlPre:UI.pre,wi=clamp(num(o.wi)?o.wi:1,0,2),arr=ch?CHW:WIDTHS;
-    h.push(`<span class="sep"></span><div class="grp2">${pres.map((c,i)=>`<button class="sw ${o.c===c?'on':''}" data-pre="${i}"${T('Colour '+(i+1),'')}><i class="${ch?'hlsw':''}" style="background:${c}"></i></button>`).join('')}</div>`);
-    h.push(`<div class="grp2">${arr.map((w,i)=>`<button class="wd ${wi===i?'on':''}" data-wset="${i}"${T((ch?CHN:WNAMES)[i]+' ('+(i+1)+')','')}>${ch?`<i class="chh" style="height:${6+i*7}px;width:5px"></i>`:`<i style="height:${[1,3,7][i]}px"></i>`}</button>`).join('')}</div>`)}
+  if(o){const ch=isCh(k),pres=k==='mark'?UI.hlPre:UI.pre,wi=clamp(num(o.wi)?o.wi:1,0,4),arr=ch?CHW:WIDTHS,cu=k==='mark'?UI.hlCust:UI.cust;
+    h.push(`<span class="sep"></span><div class="grp2">${pres.map((c,i)=>`<button class="sw ${o.c===c?'on':''}" data-pre="${i}"${T('Colour '+(i+1),'')}><i class="${ch?'hlsw':''}" style="background:${c}"></i></button>`).join('')}${o.c===cu&&!pres.includes(cu)?`<label class="sw on cust"${T('Custom colour','Tap again to choose any colour, for example a light one for dark plates')}><i class="${ch?'hlsw':''}" style="background:${cu}"></i><input type="color" data-cust value="${toHex(cu)}"></label>`:`<button class="sw cust" data-custsel${T('Custom colour','Tap to use it; tap again to choose any colour, for example a light one for dark plates')}><i class="${ch?'hlsw':''}" style="background:${cu}"></i></button>`}</div>`);
+    h.push(`<div class="grp2">${arr.map((w,i)=>`<button class="wd ${wi===i?'on':''}" data-wset="${i}"${T((ch?'Height '+CHN[i]:WNAMES[i])+' ('+(i+1)+')','')}>${ch?`<i class="chh" style="height:${6+i*5}px;width:5px"></i>`:`<i style="height:${[1,2,4,6,8][i]}px"></i>`}</button>`).join('')}</div>`)}
   const B=[];
-  B.push(`<button class="ib ${V.clearArm?'on':''}" data-act="clear"${T('Clear all','Deletes all markup on this image. Tap twice to confirm')}>${ic('trash')}</button>`);
+  B.push(`<button class="ib ${V.clearArm?'on':''}" data-act="clear"${T('Clear all','Deletes all markup on this image. Undo brings it back')}>${ic('trash')}</button>`);
   B.push(`<button class="ib" data-act="rotL"${T('Rotate left','90° rotation, saved and applied to exported files')}>${ic('rotL')}</button><button class="ib" data-act="rotR"${T('Rotate right','90° rotation, saved and applied to exported files')}>${ic('rotR')}</button>`);
   B.push(`<button class="ib ${im&&im.fh?'on':''}" data-act="flipH"${T('Flip horizontal','Saved and applied to exported files')}>${ic('mirrorH')}</button><button class="ib ${im&&im.fv?'on':''}" data-act="flipV"${T('Flip vertical','Saved and applied to exported files')}>${ic('mirrorV')}</button>`);
   B.push(`<button class="ib ${V.boost?'on':''}" data-act="boost"${T('Contrast','Brings out faint lines. View only; never exported')}>${ic('contrast')}</button>`);
@@ -865,7 +868,10 @@ function openSettings(){
    <div class="grp"><div class="fld"><span class="lab">Reference image</span><div class="row"><button class="btn" id="sRef">${ex.ref?'Replace':'Choose'}</button>${ex.ref?'<button class="btn" id="sRefDel">Remove</button>':''}</div></div>
      <div class="fld"><span class="lab">Backup</span><div class="row"><button class="btn" id="sBak">Save</button><button class="btn" id="sRest">Restore</button></div></div><button class="btn danger" id="sDel">Delete this exercise</button></div>
    <div class="row"><span class="small">Version ${APP_VER} · ${insetInfo()}</span></div>
+    <div class="row"><span class="small" id="sStore">Storage used: …</span></div>
 `);
+  {const nIm=S.st.reduce((a,s)=>a+(s.imgs?s.imgs.length:0),0)+(S.pad&&S.pad.imgs?S.pad.imgs.length:0),tail=` · ${S.ex.length} exercise${S.ex.length===1?'':'s'} · ${nIm} image${nIm===1?'':'s'}`,el=$('#sStore',m);
+    if(el){el.textContent='Storage used: …'+tail;try{navigator.storage.estimate().then(q=>{el.textContent='Storage used: '+fmtSize(q.usage||0)+tail}).catch(()=>{el.textContent='Storage used: not available'+tail})}catch(e){el.textContent='Storage used: not available'+tail}}}
   const commitChips=()=>{const c=co();if(c)c.chips=$('#sChips',m).value.split('\n').map(x=>x.trim()).filter(Boolean)};
   const commitCoName=()=>{const i=$('#sCoName',m);if(i){const c=co();if(c)c.name=i.value.trim()}};
   /* the course field: a list with a pen button inside it; the pen turns the same field into a name box */
@@ -1016,13 +1022,14 @@ async function toggleFocus(){const app=$('#app'),on=!app.classList.contains('foc
 
 /* ---------- wiring ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tool],[data-pre],[data-ws],[data-wset],[data-gu],[data-pop],[data-pc],[data-pw],[data-hla],[data-ang],[data-dash],[data-gt],[data-gs],[data-gn],[data-shape],[data-act],[data-step],[data-pill],[data-chip],[data-img]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-tool],[data-custsel],[data-pre],[data-ws],[data-wset],[data-gu],[data-pop],[data-pc],[data-pw],[data-hla],[data-ang],[data-dash],[data-gt],[data-gs],[data-gn],[data-shape],[data-act],[data-step],[data-pill],[data-chip],[data-img]');if(!t)return;const d=t.dataset;
   if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
   else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop();const b=$('[data-pop="grid"]'),pp=$('#pop');if(b&&pp)placePop(pp,b)}
   else if(d.gs){const G=gridDef(),k=G.t==='per'?'s':G.u==='in'?'inch':'cm';G[k]=clamp(G[k]+(G.t==='per'?-(+d.gs):+d.gs),0,4);uiSave();drawGrid();fillPop()}
   else if(d.gu){gridDef().u=d.gu;uiSave();drawGrid();fillPop()}
   else if(d.gn){UI.grid.n=+d.gn;uiSave();drawGrid();fillPop()}
   else if(d.tool){V.tool=d.tool;V.saveCol=false;closePop();renderBar()}
+  else if(d.custsel!==undefined){const k=curKind(),o=PEN_OF(k);o.c=k==='mark'?UI.hlCust:UI.cust;penSave();renderBar()}
   else if(d.pre!==undefined){const k=curKind(),o=PEN_OF(k),pres=k==='mark'?UI.hlPre:UI.pre;if(V.saveCol){pres[+d.pre]=o.c;V.saveCol=false;uiSave();toast('Colour saved in slot '+(+d.pre+1))}else{o.c=pres[+d.pre];penSave()}renderBar()}
   else if(d.wset!==undefined){PEN_OF(curKind()).wi=+d.wset;penSave();renderBar()}
   else if(d.ws){const o=PEN_OF(curKind());o.wi=clamp((num(o.wi)?o.wi:3)+(+d.ws),0,6);penSave();renderBar()}
@@ -1038,7 +1045,7 @@ document.addEventListener('click',e=>{
   else if(d.img!==undefined){S.cur.img=+d.img;save();loadView()}
   else switch(d.act){
     case'undo':undo();break;case'redo':redo();break;
-    case'clear':if(V.clearArm){V.clearArm=false;if(V.strokes.length){snap();V.strokes=[];persist();drawInk()}renderBar()}else{V.clearArm=true;renderBar();toast('Tap again to clear all markup on this image');setTimeout(()=>{V.clearArm=false;renderBar()},3000)}break;
+    case'clear':V.clearArm=false;if(V.strokes.length){snap();V.strokes=[];persist();drawInk();toast('All markup cleared — Undo brings it back')}else toast('No markup on this image');renderBar();break;
     case'fingers':V.fingers=!V.fingers;renderBar();toast(V.fingers?'Finger now draws. Use two fingers to zoom':'Finger pans and zooms; the pencil draws');break;
     case'boost':V.boost=!V.boost;pic.style.filter=V.boost?'contrast(1.4) brightness(1.06) grayscale(.2)':'none';renderBar();break;
     case'hide':V.hide=!V.hide;ink.style.opacity=V.hide?0:1;renderBar();break;
@@ -1070,7 +1077,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();V.space=true;stage.style.cursor='grab';return}
   if(!e.metaKey&&!e.ctrlKey&&!e.altKey){const K={KeyP:'pen',KeyH:'mark',KeyL:'line',KeyX:'ext',KeyE:'eraser'}[e.code];
     if(K){V.tool=K;closePop();renderBar();return}
-    if(/^Digit[123]$/.test(e.code)&&!['eraser','vp'].includes(V.tool)){PEN_OF(curKind()).wi=+e.code.slice(5)-1;penSave();renderBar();return}
+    if(/^Digit[1-5]$/.test(e.code)&&!['eraser','vp'].includes(V.tool)){PEN_OF(curKind()).wi=+e.code.slice(5)-1;penSave();renderBar();return}
     if(e.code==='KeyG'){const G=UI.grid;G.t=G.t==='per'?'none':'per';if(G.t==='none'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();toast(G.t==='per'?'Perspective grid shown':'Grid hidden');return}
     if(e.code==='KeyS'){UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?'Snap on':'Snap off');return}
     if(e.code==='KeyF'){fitView();return}
@@ -1078,7 +1085,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'){e.preventDefault();stepSt(1)}else if(e.key==='ArrowUp'){e.preventDefault();stepSt(-1)}else if(e.key==='ArrowRight'){e.preventDefault();stepImg(1)}else if(e.key==='ArrowLeft'){e.preventDefault();stepImg(-1)}else if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo()}});
 document.addEventListener('keyup',e=>{if(e.key==='Shift')V.shift=false;if(e.code==='Space'){V.space=false;stage.style.cursor=''}});
 addEventListener('blur',()=>{V.shift=false;V.space=false;stage.style.cursor=''});
-function showKeys(){const rows=[['P','Pen'],['H','Highlighter'],['L','Straight line'],['X','Extended line'],['E','Eraser'],['1 · 2 · 3','Thickness'],['Shift','Constrain while drawing: horizontal, vertical, 45°'],['G','Perspective grid'],['S','Snap'],['F','Fit'],['Space + drag','Pan the plate with a mouse'],['⌘Z','Undo'],['⇧⌘Z','Redo'],['↑ ↓','Previous / next student'],['← →','Previous / next image of the same student'],['Esc','Close windows and exit focus']];
+function showKeys(){const rows=[['P','Pen'],['H','Highlighter'],['L','Straight line'],['X','Extended line'],['E','Eraser'],['1 · 2 · 3 · 4 · 5','Thickness'],['Shift','Constrain while drawing: horizontal, vertical, 45°'],['G','Perspective grid'],['S','Snap'],['F','Fit'],['Space + drag','Pan the plate with a mouse'],['⌘Z','Undo'],['⇧⌘Z','Redo'],['↑ ↓','Previous / next student'],['← →','Previous / next image of the same student'],['Esc','Close windows and exit focus']];
   const m=modal(`<div class="mh"><h2>Keyboard shortcuts</h2><button class="ib" id="kX">${ic('close')}</button></div><table class="keys">${rows.map(([k,n])=>`<tr><td><kbd>${k}</kbd></td><td>${n}</td></tr>`).join('')}</table><div class="small">Works with an Arabic keyboard layout too.</div>`);
   m.addEventListener('click',e=>{if(e.target.closest('#kX')||e.target===m)m.remove()})}
 document.addEventListener('input',e=>{const t=e.target;
@@ -1104,12 +1111,12 @@ function insetInfo(){const d=document.createElement('div');d.style.cssText='posi
 $('#palh').innerHTML=ic('grip')+'<span>Grading tools</span>';
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
 else if(UI.pens&&UI.pens.v===7){for(const k of['pen','hl','ln','ex'])if(UI.pens[k]){V[k].c=UI.pens[k].c||V[k].c;const w=UI.pens[k].wi;if(num(w))V[k].wi=w<=1?0:w>=5?2:1;if(num(UI.pens[k].d))V[k].d=UI.pens[k].d}}else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
-if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];migrate();gridFix();if(/[?&]sample\b/.test(location.search))setTimeout(addDemo,300);S.cur.pad=false;fillIcons();$('#bPanel').innerHTML=ic('sidebar');$('#bImport').innerHTML=ic('import');$('#bExport').innerHTML=ic('export');$('#hCon').innerHTML=ic('ruler');$('#hKeys').innerHTML=ic('keys');$('#fxBtn').innerHTML=ic('close');$('#bPrevSt').innerHTML=ic('prev');$('#bNextSt').innerHTML=ic('next');$('#bTools').innerHTML=ic('tools');$('#hUndo').innerHTML=ic('undo');$('#hRedo').innerHTML=ic('redo');$('#hFit').innerHTML=ic('fitx');$('#hFocus').innerHTML=ic('focus');$('#hGrid').innerHTML=ic('grid');$('#hSnap').innerHTML=ic('magnet');$('#bSet').innerHTML=ic('sliders');applyTheme();applyUI();
+if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';migrate();gridFix();if(/[?&]sample\b/.test(location.search))setTimeout(addDemo,300);S.cur.pad=false;fillIcons();$('#bPanel').innerHTML=ic('sidebar');$('#bImport').innerHTML=ic('import');$('#bExport').innerHTML=ic('export');$('#hCon').innerHTML=ic('ruler');$('#hKeys').innerHTML=ic('keys');$('#fxBtn').innerHTML=ic('close');$('#bPrevSt').innerHTML=ic('prev');$('#bNextSt').innerHTML=ic('next');$('#bTools').innerHTML=ic('tools');$('#hUndo').innerHTML=ic('undo');$('#hRedo').innerHTML=ic('redo');$('#hFit').innerHTML=ic('fitx');$('#hFocus').innerHTML=ic('focus');$('#hGrid').innerHTML=ic('grid');$('#hSnap').innerHTML=ic('magnet');$('#bSet').innerHTML=ic('sliders');applyTheme();applyUI();
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=exStudents()[0];S.cur.st=f?f.id:null}
   renderAll()})();
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-/* 3.1.4: keep the page still on iPad. Only a panel that really has more to scroll may scroll, and it stops at its ends instead of bouncing. */
+/* 3.4: keep the page still on iPad. Only a panel that really has more to scroll may scroll, and it stops at its ends instead of bouncing. */
 (function(){const canScroll=el=>{for(let e=el;e&&e!==document.documentElement;e=e.parentElement){if(e.matches('input,textarea,select'))return e;const cs=getComputedStyle(e);
     if((/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+1)||(/(auto|scroll)/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+1))return e}return null};
   let y0=0,box=null;
@@ -1119,4 +1126,19 @@ if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPr
     if(box.scrollHeight>box.clientHeight+1&&((top&&dy>0)||(end&&dy<0))&&e.cancelable)e.preventDefault()},{passive:false});
   ['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
   document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea,select'))window.scrollTo(0,0)},60))})();
+
+
+/* custom colour slot (5th circle): any colour, e.g. white for dark plates */
+document.addEventListener('input',e=>{if(!e.target.matches||!e.target.matches('[data-cust]'))return;const k=curKind(),o=PEN_OF(k),c=e.target.value;if(k==='mark')UI.hlCust=c;else UI.cust=c;o.c=c;const i=e.target.parentElement.querySelector('i');if(i)i.style.background=c;penSave();uiSave()});
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-cust]'))renderBar()});
+/* bottom-left of the drawing area: image size, file weight and type, number of marks, then app name and version */
+const fmtSize=b=>b>=1048576?(Math.round(b/104857.6)/10)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const typeName=t=>{t=String(t||'').toLowerCase();const m={'image/jpeg':'JPEG','image/jpg':'JPEG','image/png':'PNG','image/heic':'HEIC','image/heif':'HEIF','image/webp':'WEBP','image/gif':'GIF','image/bmp':'BMP','image/tiff':'TIFF'};return m[t]||(t.split('/')[1]||'').toUpperCase()||'Image'};
+let infoId=null,infoB=null,infoTxt='';
+function updInfo(){const e=document.getElementById('appver');if(!e)return;const id=V.imgId,L=[];
+  if(id&&V.iw){if(infoId!==id){infoId=id;infoB=null;getImg(id).then(b=>{if(infoId===id&&b){infoB={size:b.size,type:b.type};updInfo()}}).catch(()=>{})}
+    L.push(Math.round(V.iw)+' × '+Math.round(V.ih)+' px');if(infoB)L.push(fmtSize(infoB.size)+' · '+typeName(infoB.type));const n=V.strokes.length;L.push(n+(n===1?' mark':' marks'))}
+  const h=L.map(l=>'<span class="ai">'+esc(l)+'</span>').join('')+'<span>Grade '+APP_VER+'</span>';if(h!==infoTxt){infoTxt=h;e.innerHTML=h}}
+{const _d=drawInk;drawInk=function(){const r=_d.apply(this,arguments);updInfo();return r}}
+updInfo();
 </script></body></html>
