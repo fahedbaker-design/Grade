@@ -163,6 +163,9 @@ input,select,textarea{font-weight:400}
 input[type=text],input[type=search],textarea,option,#exSel{unicode-bidi:plaintext;text-align:start}
 .who b,.pill span,.chip,.crit .h>span:first-child,.dl li,.cc button,.mh h2{unicode-bidi:plaintext;text-align:left}
 .chk{display:flex!important;flex-direction:row!important;align-items:center;gap:8px}
+.updbar{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--btn);color:var(--btnink);padding:6px 6px 6px 18px;border-radius:99px;z-index:91;max-width:90%;font-size:var(--f16);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.updbar button{height:32px;padding:0 14px;border:0;border-radius:99px;background:var(--btnink);color:var(--btn);font:inherit;font-weight:600;cursor:pointer}
+.updbar .x{background:transparent;color:var(--btnink);padding:0 8px;font-weight:400}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:10px 18px;border-radius:99px;z-index:90;max-width:90%}
 .hprog{position:relative;flex:none;width:156px;height:var(--h);border:1px solid var(--line);border-radius:var(--r);background:var(--field);overflow:hidden;display:flex;align-items:center;justify-content:center}
 .hprog i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--p3);transition:width .3s}
@@ -233,7 +236,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 </div>
 <script>
 'use strict';
-const APP_VER='3.4.3';
+const APP_VER='3.4.4';
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1149,7 +1152,7 @@ if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPr
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}
   renderAll()})();
 </script>
-<script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+<script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(function(){})})}try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 /* 3.4: keep the page still on iPad. Only a panel that really has more to scroll may scroll, and it stops at its ends instead of bouncing. */
 (function(){const canScroll=el=>{for(let e=el;e&&e!==document.documentElement;e=e.parentElement){if(e.matches('input,textarea,select'))return e;const cs=getComputedStyle(e);
     if((/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+1)||(/(auto|scroll)/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+1))return e}return null};
@@ -1195,4 +1198,17 @@ addEventListener('resize',()=>setTimeout(placeName,50));
 document.addEventListener('pointerup',()=>setTimeout(placeName,0));
 {const _d=drawInk;drawInk=function(){const r=_d.apply(this,arguments);updInfo();return r}}
 updInfo();
+/* 3.4.4: updates. A fresh launch always gets the newest files (the service worker asks GitHub directly, bypassing the browser cache).
+   When you come back to the app from another app, it checks once; if a newer version is on GitHub a small bar offers Update. Nothing is checked while you work. */
+(function(){let last=0,shown=false;
+  async function check(){if(shown||Date.now()-last<60000||!navigator.onLine)return;last=Date.now();
+    try{const t=await(await fetch('./index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APP_VER='([^']+)'/);
+      if(!m||m[1]===APP_VER)return;shown=true;
+      try{const r=await navigator.serviceWorker.getRegistration();if(r)r.update()}catch(_){}
+      const b=document.createElement('div');b.className='updbar';b.setAttribute('role','status');
+      b.innerHTML=`<span>New version ${esc(m[1])}</span><button type="button" class="go">Update</button><button type="button" class="x" aria-label="Later">✕</button>`;
+      b.querySelector('.go').onclick=()=>{try{save()}catch(_){}location.reload()};
+      b.querySelector('.x').onclick=()=>b.remove();document.body.appendChild(b)}catch(_){}}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+  addEventListener('pageshow',e=>{if(e.persisted)check()})})();
 </script></body></html>
