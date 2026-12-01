@@ -26,7 +26,8 @@ button,[data-tip]{-webkit-touch-callout:none;-webkit-user-select:none;user-selec
 .imgnav{position:absolute;left:12px;top:10px;z-index:4;display:flex;align-items:center;gap:4px;font-size:var(--f12);font-weight:600;color:var(--mute);pointer-events:auto}
 .fx{position:absolute;right:10px;top:8px;z-index:4}#stage .fx{display:none}#app.focus #stage .fx{display:inline-flex}
 .fx svg{width:12px;height:12px}
-.imgnav button,.refwin .rb .ib,.fx{width:20px;height:20px;border-radius:50%;border:0;background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.imgnav button::after,.refwin .rb .ib::after,.fx::after{content:'';position:absolute;inset:-10px}
+.imgnav button,.refwin .rb .ib,.fx{position:relative;width:20px;height:20px;border-radius:50%;border:0;background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .imgnav button:active,.refwin .rb .ib:active,.fx:active{background:rgba(0,0,0,.12)}
 .refwin .rb .ib{color:var(--mute);filter:drop-shadow(0 0 2px rgba(255,255,255,.9)) drop-shadow(0 1px 2px rgba(0,0,0,.25))}.refwin .rb .ib svg{width:12px;height:12px}
 .imgnav button[disabled]{opacity:.35;cursor:default}.imgnav svg{width:12px;height:12px}
@@ -232,7 +233,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 </div>
 <script>
 'use strict';
-const APP_VER='3.4.2';
+const APP_VER='3.4.3';
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -508,7 +509,8 @@ async function addDemo(){
 
 /* ---------- viewer + pen ---------- */
 const V={sc:1,tx:0,ty:0,iw:0,ih:0,fit:1,tool:'pen',shape:'oval',pen:{c:'#e5322d',wi:1},hl:{c:'#fff04d',wi:1,a:0},pl:{c:'#111111',wi:1,a:45},ln:{c:'#e5322d',wi:1},ex:{c:'#1f5bd8',d:1,wi:0},sh:{c:'#e5322d',wi:1},saveCol:false,fingers:false,hide:false,boost:false,ref:false,strokes:[],hist:[],fut:[],imgId:null,zoomed:false,clearArm:false};
-const WIDTHS=[2,4,6,8,10],WNAMES=['Thickness 1','Thickness 2','Thickness 3','Thickness 4','Thickness 5'],CHW=[2,4,6,8,10],CHN=['1','2','3','4','5'];
+/* 3.4.3: thickness in pixels of the drawing area at 100% (the plate fitted in a fixed reference area = the iPad drawing area), so it looks the same on every plate whatever its size or shape */
+const REF_W=1148,REF_H=704,WIDTHS=[1,3,5,7,9],WNAMES=['Thickness 1','Thickness 2','Thickness 3','Thickness 4','Thickness 5'],CHW=[1.5,3,4.5,6,7.5],CHN=['1','2','3','4','5'];
 const isCh=t=>t==='mark'||t==='plan';
 const COLORS=[['#e5322d','Red'],['#1f5bd8','Blue'],['#1f9d55','Green'],['#111111','Black']];
 const HL_COLORS=[['#fff04d','Yellow'],['#a6f28a','Green'],['#ff9fd0','Pink'],['#8fd6ff','Light blue']];
@@ -526,6 +528,7 @@ function applyT(){queueMicrotask(()=>{drawGrid();placeFrame()});{const z=$('#zoo
 /* the part of the plate area the floating panel does not cover (the wider side of it) */
 function freeArea(){const W=stage.clientWidth,pn=$('#panel');if(!UI.panel||!pn||pn.offsetParent===null||!pn.innerHTML)return{x0:0,x1:W};
   const L=pn.offsetLeft,R=L+pn.offsetWidth;return(W-R>=L)?{x0:R,x1:W}:{x0:0,x1:L}}
+function refFit(){const q=rotOf()%180!==0,dw=q?V.ih:V.iw,dh=q?V.iw:V.ih;return dw&&dh?Math.min(REF_W/dw,REF_H/dh)*.98:1000/1400}
 function fitView(){const r=stage.getBoundingClientRect();if(!V.iw||!r.width||!r.height)return;const f={x0:0,x1:stage.clientWidth},fw=Math.max(80,f.x1-f.x0),q=rotOf()%180!==0,dw=q?V.ih:V.iw,dh=q?V.iw:V.ih,fr=frameRect();
   if(fr&&!rotOf()){V.fit=Math.min(fw/fr[2],r.height/fr[3])*.92;V.sc=V.fit;V.tx=f.x0+fw/2-V.sc*(fr[0]+fr[2]/2);V.ty=r.height/2-V.sc*(fr[1]+fr[3]/2);V.zoomed=false;applyT();return}
   V.fit=Math.min(fw/dw,r.height/dh)*.98;V.sc=V.fit;V.tx=f.x0+fw/2-V.sc*V.iw/2;V.ty=r.height/2-V.sc*V.ih/2;V.zoomed=false;applyT()}
@@ -660,7 +663,7 @@ function beginStroke(e){
   if(V.tool==='frame'){frameDown(e);return}
   const t=V.tool==='shape'?V.shape:V.tool,o=PEN_OF(curKind());let p=sp(e);
   if(UI.snap&&SNAPT.includes(V.tool)){V.snapC=snapCands();const r=snapPt(p,null);p=r.p;showSnap(r)}
-  const w=(isCh(t)?CHW:WIDTHS)[clamp(num(o.wi)?o.wi:1,0,4)]/1400;
+  const w=(isCh(t)?CHW:WIDTHS)[clamp(num(o.wi)?o.wi:1,0,4)]/(refFit()*V.iw);
   drawing.s={t,c:o.c,w,p:(t==='pen'||isCh(t))?[p]:[p,p.slice()]};if(isCh(t))drawing.s.a=o.a||0;if(t==='ext')drawing.s.d=o.d;redraw()}
 function moveStroke(e){
   if(V.tool==='eraser'){eraseAt(e);return}
@@ -1150,11 +1153,21 @@ if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPr
 /* 3.4: keep the page still on iPad. Only a panel that really has more to scroll may scroll, and it stops at its ends instead of bouncing. */
 (function(){const canScroll=el=>{for(let e=el;e&&e!==document.documentElement;e=e.parentElement){if(e.matches('input,textarea,select'))return e;const cs=getComputedStyle(e);
     if((/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+1)||(/(auto|scroll)/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+1))return e}return null};
-  let y0=0,box=null;
-  document.addEventListener('touchstart',e=>{box=e.touches.length===1?canScroll(e.target):null;y0=e.touches[0]?e.touches[0].clientY:0},{passive:true});
-  document.addEventListener('touchmove',e=>{if(e.touches.length!==1)return;if(!box){if(e.cancelable)e.preventDefault();return}
+  let x0=0,y0=0,box=null;
+  document.addEventListener('touchstart',e=>{box=e.touches.length===1?canScroll(e.target):null;x0=e.touches[0]?e.touches[0].clientX:0;y0=e.touches[0]?e.touches[0].clientY:0},{passive:true});
+  /* 3.4.3: a tap always wobbles a little (Pencil more than a finger); blocking that tiny move made iPad drop the tap, so moves under 10 px are left alone */
+  document.addEventListener('touchmove',e=>{if(e.touches.length!==1)return;if(Math.hypot(e.touches[0].clientX-x0,e.touches[0].clientY-y0)<10)return;if(!box){if(e.cancelable)e.preventDefault();return}
     if(box.matches('input,textarea,select'))return;const dy=e.touches[0].clientY-y0,top=box.scrollTop<=0,end=box.scrollTop+box.clientHeight>=box.scrollHeight-1;
     if(box.scrollHeight>box.clientHeight+1&&((top&&dy>0)||(end&&dy<0))&&e.cancelable)e.preventDefault()},{passive:false});
+  /* 3.4.3: safety net — if a finger or Pencil goes down and up on the same button and iPad sends no click, press the button ourselves */
+  const TAP='button,[data-act],[data-tool],[data-pre],[data-custsel],[data-img],[data-pill],[data-chip],[data-step],label.sw';let tap=null,pend=null,justSyn=null;
+  document.addEventListener('pointerdown',e=>{tap=null;if(e.pointerType==='mouse')return;const el=e.target.closest&&e.target.closest(TAP);if(!el||el.disabled||el.closest('#stage')&&!el.closest('#imgnav,#fxBtn'))return;tap={el,id:e.pointerId,x:e.clientX,y:e.clientY}},true);
+  document.addEventListener('pointerup',e=>{const t=tap;tap=null;if(!t||t.id!==e.pointerId||Math.hypot(e.clientX-t.x,e.clientY-t.y)>12||!t.el.isConnected||t.el.disabled)return;
+    const el=t.el;pend=el;setTimeout(()=>{if(pend!==el)return;pend=null;if(!el.isConnected||el.disabled||typeof suppress!=='undefined'&&suppress)return;justSyn={el,t:Date.now()};el.click()},120)},true);
+  document.addEventListener('pointercancel',e=>{if(tap&&tap.id===e.pointerId)tap=null},true);
+  document.addEventListener('click',e=>{if(!e.isTrusted)return;if(pend&&pend.contains(e.target))pend=null;
+    /* a late real click after we already pressed the button: ignore it so the button does not act twice */
+    if(justSyn&&Date.now()-justSyn.t<700&&justSyn.el.contains(e.target)){justSyn=null;e.preventDefault();e.stopPropagation()}},true);
   ['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
   document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea,select'))window.scrollTo(0,0)},60))})();
 
