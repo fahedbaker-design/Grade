@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Grade · زر السحب من مودل</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ececeb;--card:#f6f6f5;--ink:#222;--mute:#6b6b6b;--line:#d6d6d4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:24px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mute);font-size:12px;font-weight:600;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+ol{margin:0;padding-inline-start:22px}
+li{margin:0 0 10px}
+textarea{width:100%;height:96px;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;background:#fff;color:var(--ink);resize:none}
+button{height:40px;padding:0 18px;border:0;border-radius:8px;background:#2b2b2b;color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-top:8px}
+.note{font-size:12px;color:var(--mute)}
+b{font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>زر «Grade · سحب» لمودل</h1>
+  <p class="sub">خطوة الفحص الأولى · يُحفظ في مفضلة Safari مرة واحدة · للقراءة فقط</p>
+
+  <div class="card">
+    <b>1. انسخ كود الزر</b>
+    <textarea id="code" readonly></textarea>
+    <button id="copy">نسخ الكود</button>
+  </div>
+
+  <div class="card">
+    <b>2. احفظه في مفضلة Safari على الآيباد</b>
+    <ol>
+      <li>وأنت في هذه الصفحة، اضغط زر المشاركة ⬆︎ ثم <b>إضافة إشارة مرجعية</b> (Add Bookmark)، ثم <b>حفظ</b>.</li>
+      <li>افتح المفضلة (أيقونة الكتاب)، واضغط <b>تعديل</b> (Edit) في أسفلها.</li>
+      <li>اضغط الإشارة التي حفظتها للتو. غيّر اسمها إلى <b>Grade · سحب</b>.</li>
+      <li>امسح العنوان الموجود تحت الاسم كاملًا، والصق الكود الذي نسخته مكانه. ثم <b>تم</b>.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <b>3. الفحص</b>
+    <ol>
+      <li>ادخل إلى مودل في Safari كالعادة، وافتح تمرينًا فيه تسليمات بملفات.</li>
+      <li>اضغط <b>عرض جميع التسليمات</b> (View all submissions). إن كان الجدول مقسّمًا على صفحات، اختر <b>الكل</b> في «التسليمات في كل صفحة» أسفله.</li>
+      <li>افتح المفضلة واضغط <b>Grade · سحب</b>. يظهر مربع فوق صفحة مودل فيه نتيجة كل فحص.</li>
+      <li>اضغط <b>حفظ ZIP تجريبي</b> واحفظه في «الملفات»، ثم افتح تطبيق Grade واستورده كأي ملف من مودل.</li>
+      <li>اضغط <b>نسخ التقرير</b> والصقه لي، أو صوّر المربع.</li>
+    </ol>
+    <p class="note">الزر يعمل بحسابك المفتوح في مودل ولا يحتاج مفتاحًا. لا يغيّر أي شيء في مودل، ولا يرسل شيئًا إلى أي جهة أخرى.</p>
+  </div>
+</main>
+<script>
+const SRC=new URL('moodle-pull.js',location.href).href;
+const code=`javascript:(function(){var s=document.createElement('script');s.src='${SRC}?v='+Date.now();s.onerror=function(){alert('تعذّر تحميل أداة Grade. ربما يمنع مودل تحميلها، أخبر Claude.')};document.body.appendChild(s)})();`;
+const ta=document.getElementById('code');ta.value=code;
+document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(code)}catch(_){ta.focus();ta.select();document.execCommand('copy')}e.target.textContent='تم النسخ';setTimeout(()=>e.target.textContent='نسخ الكود',1500)};
+</script>
+</body>
+</html>
