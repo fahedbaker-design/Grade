@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Grade · فحص الاتصال بمودل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ececeb;--card:#f6f6f5;--ink:#222;--mute:#6b6b6b;--line:#d6d6d4;--ok:#1f8a4c;--bad:#c0392b;--btn:#2b2b2b;--btnink:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:24px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mute);font-size:12px;font-weight:600;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:0 0 4px}
+input,select{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:inherit;background:#fff;color:var(--ink)}
+input[dir=ltr]{text-align:left}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.row>div{flex:1;min-width:200px}
+button{height:40px;padding:0 18px;border:0;border-radius:8px;background:var(--btn);color:var(--btnink);font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.4}
+.step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.mk{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;background:#e2e2e0;color:var(--mute)}
+.mk.ok{background:var(--ok);color:#fff}.mk.bad{background:var(--bad);color:#fff}.mk.run{background:#999;color:#fff}
+.st{flex:1;min-width:0}
+.st b{font-weight:600}
+.st .d{color:var(--mute);font-size:13px;white-space:pre-wrap;word-break:break-word}
+.st .d.err{color:var(--bad)}
+.st select{margin-top:8px}
+.note{font-size:12px;color:var(--mute)}
+img.prev{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-top:8px;border:1px solid var(--line)}
+.fn{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:13px;margin-top:6px;direction:ltr;text-align:left}
+.fn .y{color:var(--ok)}.fn .n{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <h1>فحص الاتصال بمودل</h1>
+  <p class="sub">صفحة فحص لميزة «سحب من مودل» في Grade · للقراءة فقط، لا تكتب شيئًا في مودل</p>
+
+  <div class="card">
+    <div class="row">
+      <div><label for="site">عنوان مودل</label><input id="site" dir="ltr" value="https://moodle.iugaza.edu.ps" autocomplete="off"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div><label for="tok">مفتاح «Moodle mobile web service»</label><input id="tok" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الصق المفتاح هنا"></div>
+      <button id="go">ابدأ الفحص</button>
+    </div>
+    <p class="note">المفتاح يُرسل إلى عنوان مودل أعلاه فقط، ولا يُحفظ على الجهاز. أغلق الصفحة بعد الفحص.</p>
+  </div>
+
+  <div class="card" id="steps">
+    <div class="step" data-s="1"><div class="mk">1</div><div class="st"><b>الاتصال والمفتاح</b><div class="d">—</div></div></div>
+    <div class="step" data-s="2"><div class="mk">2</div><div class="st"><b>مساقاتك</b><div class="d">—</div></div></div>
+    <div class="step" data-s="3"><div class="mk">3</div><div class="st"><b>التمارين في المساق</b><div class="d">—</div></div></div>
+    <div class="step" data-s="4"><div class="mk">4</div><div class="st"><b>التسليمات</b><div class="d">—</div></div></div>
+    <div class="step" data-s="5"><div class="mk">5</div><div class="st"><b>أسماء الطلاب</b><div class="d">—</div></div></div>
+    <div class="step" data-s="6"><div class="mk">6</div><div class="st"><b>تنزيل ملف واحد</b><div class="d">—</div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><button class="ghost" id="copy">نسخ التقرير</button></div>
+    <p class="note">التقرير لا يحتوي المفتاح. يمكنك لصقه لي بدل لقطة الشاشة.</p>
+  </div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const NEED=['core_webservice_get_site_info','core_enrol_get_users_courses','mod_assign_get_assignments','mod_assign_get_submissions','core_enrol_get_enrolled_users','mod_assign_list_participants'];
+let SITE='',TOK='',ME=null,COURSE=null,ASSIGN=null,SUBS=[],LOG={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kb=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';
+function step(n,state,html,isErr){const el=document.querySelector(`.step[data-s="${n}"]`),mk=el.querySelector('.mk'),d=el.querySelector('.d');
+  mk.className='mk'+(state?' '+state:'');mk.textContent=state==='ok'?'✓':state==='bad'?'✗':state==='run'?'…':n;
+  d.className='d'+(isErr?' err':'');d.innerHTML=html;LOG[n]=(state==='ok'?'✓':state==='bad'?'✗':state==='run'?'…':'-')+' '+d.innerText.replace(/\s+/g,' ').trim()}
+function reset(from){for(let i=from;i<=6;i++)step(i,'','—')}
+
+/* Moodle web service call: a simple form POST (no preflight); Moodle answers JSON, errors as {exception,errorcode,message} */
+async function ws(fn,params={}){
+  const body=new URLSearchParams({wstoken:TOK,wsfunction:fn,moodlewsrestformat:'json'});
+  for(const[k,v]of Object.entries(params))body.append(k,v);
+  let res;
+  try{res=await fetch(SITE+'/webservice/rest/server.php',{method:'POST',body,cache:'no-store'})}
+  catch(e){throw new Error('تعذّر الوصول إلى مودل. إما لا يوجد إنترنت، أو أن مودل يمنع الطلب من صفحات أخرى (CORS). ('+(e.message||e)+')')}
+  if(!res.ok)throw new Error('ردّ مودل برمز '+res.status);
+  const j=await res.json().catch(()=>{throw new Error('ردّ مودل ليس بصيغة JSON')});
+  if(j&&j.exception)throw new Error(fn+': '+(j.errorcode||'')+' — '+(j.message||j.exception));
+  return j}
+
+async function run(){
+  SITE=$('#site').value.trim().replace(/\/+$/,'');TOK=$('#tok').value.trim();
+  if(!/^https:\/\//.test(SITE)){alert('اكتب عنوان مودل كاملًا يبدأ بـ https://');return}
+  if(!TOK){alert('الصق المفتاح أولًا');return}
+  LOG={};reset(1);$('#go').disabled=true;
+  try{
+    step(1,'run','جارٍ الاتصال…');
+    ME=await ws('core_webservice_get_site_info');
+    const have=new Set((ME.functions||[]).map(f=>f.name));
+    const list=NEED.map(n=>`<span class="${have.has(n)?'y':'n'}">${have.has(n)?'✓':'✗'}</span><span>${n}</span>`).join('');
+    step(1,'ok',`${esc(ME.fullname||'')} · ${esc(ME.sitename||'')}\nإصدار مودل: ${esc(ME.release||'?')} · الخدمة تسمح بـ ${have.size} وظيفة`+`<div class="fn">${list}</div>`);
+    LOG.fn=NEED.map(n=>(have.has(n)?'✓ ':'✗ ')+n).join(' | ');
+  }catch(e){step(1,'bad',esc(e.message),true);$('#go').disabled=false;return}
+  try{
+    step(2,'run','جارٍ جلب المساقات…');
+    const cs=await ws('core_enrol_get_users_courses',{userid:ME.userid});
+    if(!cs.length){step(2,'bad','لا توجد مساقات مرتبطة بحسابك',true);$('#go').disabled=false;return}
+    cs.sort((a,b)=>(b.startdate||0)-(a.startdate||0));
+    step(2,'ok',`${cs.length} مساق. اختر مساقًا فيه تمرين عليه تسليمات:`+`<select id="cSel"><option value="">— اختر —</option>${cs.map(c=>`<option value="${c.id}">${esc(c.fullname)}</option>`).join('')}</select>`);
+    $('#cSel').onchange=e=>{const c=cs.find(x=>String(x.id)===e.target.value);if(c){COURSE=c;assignments()}};
+  }catch(e){step(2,'bad',esc(e.message),true)}
+  $('#go').disabled=false}
+
+async function assignments(){reset(3);
+  try{step(3,'run','جارٍ جلب التمارين…');
+    const j=await ws('mod_assign_get_assignments',{'courseids[0]':COURSE.id});
+    const as=((j.courses||[])[0]||{}).assignments||[];
+    if(!as.length){step(3,'bad','لا توجد تمارين (Assignments) في هذا المساق، أو لا تسمح الخدمة بعرضها',true);return}
+    as.sort((a,b)=>(b.duedate||0)-(a.duedate||0));
+    const dt=t=>t?new Date(t*1000).toLocaleDateString('en-GB'):'';
+    step(3,'ok',`${as.length} تمرين في «${esc(COURSE.fullname)}». اختر تمرينًا:`+`<select id="aSel"><option value="">— اختر —</option>${as.map(a=>`<option value="${a.id}">${esc(a.name)}${a.duedate?' · '+dt(a.duedate):''}</option>`).join('')}</select>`);
+    $('#aSel').onchange=e=>{const a=as.find(x=>String(x.id)===e.target.value);if(a){ASSIGN=a;submissions()}};
+  }catch(e){step(3,'bad',esc(e.message),true)}}
+
+async function submissions(){reset(4);
+  try{step(4,'run','جارٍ جلب التسليمات…');
+    const j=await ws('mod_assign_get_submissions',{'assignmentids[0]':ASSIGN.id});
+    if(j.warnings&&j.warnings.length&&!(j.assignments||[]).length)throw new Error(j.warnings.map(w=>w.message||w.warningcode).join(' · '));
+    SUBS=((j.assignments||[])[0]||{}).submissions||[];
+    let withFiles=0,files=0,bytes=0;
+    for(const s of SUBS){const fs=filesOf(s);if(fs.length)withFiles++;files+=fs.length;fs.forEach(f=>bytes+=f.filesize||0)}
+    const submitted=SUBS.filter(s=>s.status==='submitted').length;
+    if(!SUBS.length){step(4,'bad','لا توجد تسليمات في هذا التمرين، أو لا تسمح الخدمة بعرضها. جرّب تمرينًا آخر.',true);return}
+    step(4,withFiles?'ok':'bad',`${SUBS.length} سجل تسليم · ${submitted} حالته «مُسلَّم»\n${withFiles} طالبًا لديهم ملفات · ${files} ملفًا · الحجم الكلي ${kb(bytes)}`,!withFiles);
+    names();if(withFiles)download();
+  }catch(e){step(4,'bad',esc(e.message),true)}}
+
+function filesOf(s){const out=[];for(const p of s.plugins||[])for(const a of p.fileareas||[])for(const f of a.files||[])if(f.fileurl&&!/\/$/.test(f.filepath+f.filename))out.push(f);return out}
+
+async function names(){
+  step(5,'run','جارٍ جلب أسماء الطلاب…');
+  const ids=new Set(SUBS.map(s=>s.userid));let people=null,how='',err1='';
+  try{const u=await ws('core_enrol_get_enrolled_users',{courseid:COURSE.id});people=u.map(x=>({id:x.id,name:x.fullname,num:x.idnumber||''}));how='core_enrol_get_enrolled_users'}
+  catch(e){err1=e.message;
+    try{const u=await ws('mod_assign_list_participants',{assignid:ASSIGN.id,groupid:0,filter:''});people=u.map(x=>({id:x.id,name:x.fullname,num:x.idnumber||''}));how='mod_assign_list_participants'}
+    catch(e2){step(5,'bad',esc(err1)+'\n'+esc(e2.message),true);return}}
+  const known=people.filter(p=>ids.has(p.id)),withNum=known.filter(p=>p.num).length,ex=known.slice(0,3).map(p=>esc(p.name)).join('، ');
+  step(5,known.length?'ok':'bad',`${known.length} من ${ids.size} تسليمًا عُرف صاحبه (عبر ${how})${withNum?` · ${withNum} لهم رقم جامعي`:' · بلا رقم جامعي'}\nأمثلة: ${ex||'—'}`,!known.length)}
+
+async function download(){
+  const s=SUBS.find(x=>filesOf(x).length),f=filesOf(s)[0];
+  step(6,'run',`جارٍ تنزيل «${esc(f.filename)}» (${kb(f.filesize||0)})…`);
+  const url=f.fileurl+(f.fileurl.includes('?')?'&':'?')+'token='+encodeURIComponent(TOK);
+  const t0=performance.now();
+  try{const res=await fetch(url,{cache:'no-store'});
+    if(!res.ok)throw new Error('ردّ مودل برمز '+res.status);
+    const ct=res.headers.get('content-type')||'';
+    if(/json/.test(ct)){const j=await res.json();throw new Error((j.errorcode||'')+' — '+(j.error||j.message||'خطأ'))}
+    const b=await res.blob(),sec=(performance.now()-t0)/1000;
+    const head=new Uint8Array(await b.slice(0,8).arrayBuffer());
+    const kind=head[0]===0xFF&&head[1]===0xD8?'JPEG':head[0]===0x89&&head[1]===0x50?'PNG':head[0]===0x25&&head[1]===0x50?'PDF':(b.type||'?');
+    let html=`«${esc(f.filename)}» · ${kb(b.size)} · ${kind} · ${sec.toFixed(1)} ثانية (${kb(b.size/Math.max(sec,.01))}/ث)`;
+    if(b.size!==f.filesize&&f.filesize)html+=`\nتنبيه: الحجم المتوقع ${kb(f.filesize)}`;
+    step(6,'ok',html);
+    if(kind==='JPEG'||kind==='PNG'){const img=new Image();img.className='prev';img.src=URL.createObjectURL(b);document.querySelector('.step[data-s="6"] .d').appendChild(img)}
+  }catch(e){step(6,'bad',esc(e.message.startsWith('ردّ')?e.message:'تعذّر التنزيل. إما انقطع الإنترنت، أو أن مودل يمنع تنزيل الملفات من صفحات أخرى (CORS). ('+(e.message||e)+')'),true)}}
+
+$('#go').onclick=run;
+$('#tok').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+$('#copy').onclick=async()=>{const t=['Grade · Moodle test · '+new Date().toLocaleString('en-GB'),'Site: '+($('#site').value||''),...[1,2,3,4,5,6].map(i=>i+'. '+(LOG[i]||'-')),LOG.fn?'Functions: '+LOG.fn:''].filter(Boolean).join('\n');
+  try{await navigator.clipboard.writeText(t);$('#copy').textContent='تم النسخ'}catch(_){prompt('انسخ التقرير:',t)}
+  setTimeout(()=>$('#copy').textContent='نسخ التقرير',1500)};
+</script>
+</body>
+</html>
