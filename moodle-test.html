@@ -54,6 +54,17 @@ img.prev{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-
     <p class="note">المفتاح يُرسل إلى عنوان مودل أعلاه فقط، ولا يُحفظ على الجهاز. أغلق الصفحة بعد الفحص.</p>
   </div>
 
+  <div class="card" id="login">
+    <b>طريقة ثانية: مفتاح جديد باسم المستخدم وكلمة المرور</b>
+    <p class="note" style="margin:4px 0 12px">تطلب الصفحة من مودل مفتاحًا جديدًا كما يفعل تطبيق Moodle الرسمي، ثم تبدأ الفحص به. كلمة المرور تُرسل إلى مودل فقط ولا تُحفظ.</p>
+    <div class="row">
+      <div><label for="usr">اسم المستخدم في مودل</label><input id="usr" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div><label for="pwd">كلمة المرور</label><input id="pwd" type="password" dir="ltr" autocomplete="off"></div>
+      <button id="getTok">احصل على مفتاح وابدأ</button>
+    </div>
+    <div class="step" data-s="0" style="margin-top:8px"><div class="mk">0</div><div class="st"><b>الحصول على المفتاح</b><div class="d">—</div></div></div>
+  </div>
+
   <div class="card" id="steps">
     <div class="step" data-s="1"><div class="mk">1</div><div class="st"><b>الاتصال والمفتاح</b><div class="d">—</div></div></div>
     <div class="step" data-s="2"><div class="mk">2</div><div class="st"><b>مساقاتك</b><div class="d">—</div></div></div>
@@ -96,7 +107,7 @@ async function run(){
   SITE=$('#site').value.trim().replace(/\/+$/,'');TOK=$('#tok').value.trim();
   if(!/^https:\/\//.test(SITE)){alert('اكتب عنوان مودل كاملًا يبدأ بـ https://');return}
   if(!TOK){alert('الصق المفتاح أولًا');return}
-  LOG={};reset(1);$('#go').disabled=true;
+  LOG={0:LOG[0]};reset(1);$('#go').disabled=true;
   try{
     step(1,'run','جارٍ الاتصال…');
     ME=await ws('core_webservice_get_site_info');
@@ -169,9 +180,33 @@ async function download(){
     if(kind==='JPEG'||kind==='PNG'){const img=new Image();img.className='prev';img.src=URL.createObjectURL(b);document.querySelector('.step[data-s="6"] .d').appendChild(img)}
   }catch(e){step(6,'bad',esc(e.message.startsWith('ردّ')?e.message:'تعذّر التنزيل. إما انقطع الإنترنت، أو أن مودل يمنع تنزيل الملفات من صفحات أخرى (CORS). ('+(e.message||e)+')'),true)}}
 
+/* step 0: how this Moodle lets apps sign in (public, no key), then a new mobile key from login/token.php */
+async function getToken(){
+  SITE=$('#site').value.trim().replace(/\/+$/,'');const u=$('#usr').value.trim(),pw=$('#pwd').value;
+  if(!u||!pw){alert('اكتب اسم المستخدم وكلمة المرور');return}
+  $('#getTok').disabled=true;LOG={};reset(1);
+  let cfg='';
+  try{const res=await fetch(SITE+'/lib/ajax/service.php?info=tool_mobile_get_public_config',{method:'POST',body:JSON.stringify([{index:0,methodname:'tool_mobile_get_public_config',args:{}}]),cache:'no-store'});
+    const j=await res.json(),d=j&&j[0]&&j[0].data;
+    if(d){const t={1:'داخل التطبيق (اسم مستخدم وكلمة مرور)',2:'عبر المتصفح',3:'عبر متصفح مدمج'}[d.typeoflogin]||String(d.typeoflogin);
+      cfg=`طريقة دخول التطبيقات في هذا المودل: ${t}`+(d.identityproviders&&d.identityproviders.length?` · مزوّدو دخول: ${d.identityproviders.map(x=>x.name).join('، ')}`:'')+(d.launchurl?'':'')}
+  }catch(_){cfg=''}
+  step(0,'run',(cfg?esc(cfg)+'\n':'')+'جارٍ طلب مفتاح جديد…');
+  try{let res;
+    try{res=await fetch(SITE+'/login/token.php',{method:'POST',body:new URLSearchParams({username:u,password:pw,service:'moodle_mobile_app'}),cache:'no-store'})}
+    catch(e){throw new Error('تعذّر الوصول إلى صفحة الدخول في مودل (ربما يمنعها من صفحات أخرى — CORS، أو لا يوجد إنترنت). ('+(e.message||e)+')')}
+    const j=await res.json().catch(()=>{throw new Error('ردّ صفحة الدخول ليس بصيغة JSON (رمز '+res.status+')')});
+    if(!j.token)throw new Error((j.errorcode||'')+' — '+(j.error||'لم يُرسل مودل مفتاحًا'));
+    $('#pwd').value='';$('#tok').value=j.token;
+    step(0,'ok',(cfg?esc(cfg)+'\n':'')+'حصلنا على مفتاح جديد للخدمة moodle_mobile_app. يبدأ الفحص به الآن.');
+    await run();
+  }catch(e){step(0,'bad',(cfg?esc(cfg)+'\n':'')+esc(e.message),true)}
+  $('#getTok').disabled=false}
+$('#getTok').onclick=getToken;
+$('#pwd').addEventListener('keydown',e=>{if(e.key==='Enter')getToken()});
 $('#go').onclick=run;
 $('#tok').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
-$('#copy').onclick=async()=>{const t=['Grade · Moodle test · '+new Date().toLocaleString('en-GB'),'Site: '+($('#site').value||''),...[1,2,3,4,5,6].map(i=>i+'. '+(LOG[i]||'-')),LOG.fn?'Functions: '+LOG.fn:''].filter(Boolean).join('\n');
+$('#copy').onclick=async()=>{const t=['Grade · Moodle test · '+new Date().toLocaleString('en-GB'),'Site: '+($('#site').value||''),...[0,1,2,3,4,5,6].filter(i=>i||LOG[0]).map(i=>i+'. '+(LOG[i]||'-')),LOG.fn?'Functions: '+LOG.fn:''].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);$('#copy').textContent='تم النسخ'}catch(_){prompt('انسخ التقرير:',t)}
   setTimeout(()=>$('#copy').textContent='نسخ التقرير',1500)};
 </script>
