@@ -1,10 +1,10 @@
-/* Grade · Moodle pull — TEST (step 1). Runs inside a Moodle page you are signed in to (loaded by the Safari bookmark).
-   Read-only: it reads the "View all submissions" table, downloads one file with your open session,
-   and can save a small test ZIP in Moodle's folder format to try in Grade. It never changes anything in Moodle. */
+/* Grade · Moodle pull — step 2. Runs inside a Moodle page you are signed in to (loaded by the Safari bookmark).
+   Read-only: it reads the "View all submissions" table, downloads the files with your open session,
+   and saves a ZIP of all shown submissions in Moodle's folder format. It never changes anything in Moodle. */
 (function(){
 'use strict';
 if(window.__gradePull){window.__gradePull.remove();}
-const VER='test-1';
+const VER='test-2';
 const D=document,LOG=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kb=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';
@@ -34,15 +34,15 @@ box.innerHTML=`<style>
 #gpull button:disabled{opacity:.4}
 #gpull .note{font-size:12px;color:#6b6b6b;margin-top:8px}
 </style>
-<div id="gpull"><div class="hd"><b>Grade · فحص السحب من مودل</b><button class="x" title="إغلاق">✕</button></div>
+<div id="gpull"><div class="hd"><b>Grade · السحب من مودل</b><button class="x" title="إغلاق">✕</button></div>
 <div class="bd">
 <div class="st" data-s="1"><div class="mk">1</div><div class="tx"><b>الصفحة</b><div class="d">—</div></div></div>
 <div class="st" data-s="2"><div class="mk">2</div><div class="tx"><b>الطلاب والملفات في الجدول</b><div class="d">—</div></div></div>
 <div class="st" data-s="3"><div class="mk">3</div><div class="tx"><b>تنزيل ملف واحد بحسابك المفتوح</b><div class="d">—</div></div></div>
 <div class="st" data-s="4"><div class="mk">4</div><div class="tx"><b>حفظ مؤقت للإكمال بعد الانقطاع</b><div class="d">—</div></div></div>
 <div class="st" data-s="5"><div class="mk">5</div><div class="tx"><b>وظائف مودل الداخلية (معلومة إضافية)</b><div class="d">—</div></div></div>
-<div class="btns"><button class="b" id="gpZip" disabled>حفظ ZIP تجريبي (3 طلاب)</button><button class="b g" id="gpCopy">نسخ التقرير</button></div>
-<div class="note">الأداة للقراءة فقط ولا تغيّر شيئًا في مودل. ملف ZIP التجريبي بصيغة مودل نفسها، جرّب استيراده في Grade.</div>
+<div class="btns"><button class="b" id="gpZip" disabled>حفظ ZIP لكل التسليمات</button><button class="b g" id="gpCopy">نسخ التقرير</button></div>
+<div class="note">الأداة للقراءة فقط ولا تغيّر شيئًا في مودل. ملف ZIP بصيغة مودل نفسها، استورده في Grade.</div>
 </div></div>`;
 D.body.appendChild(box);
 const $=s=>box.querySelector(s);
@@ -68,17 +68,20 @@ if(!isGrading)return;
 
 /* ---------- 2. table ---------- */
 const FILE_RE=/\/pluginfile\.php\/\d+\/assignsubmission_file\/submission_files\/\d+\//;
-const rows=[...D.querySelectorAll('table tbody tr')].filter(tr=>tr.querySelector('a[href*="/user/view.php"]')||tr.querySelector('a[href*="user/profile.php"]'));
+const USER_SEL='a[href*="/user/view.php"],a[href*="user/profile.php"]';
+const rows=[...D.querySelectorAll('table tbody tr')].filter(tr=>tr.querySelector(USER_SEL));
+/* the name without the avatar initials */
+const cleanName=a=>{const c=a.cloneNode(true);c.querySelectorAll('.userinitials,img').forEach(e=>e.remove());return c.textContent.trim()};
 const students=rows.map(tr=>{
-  const a=tr.querySelector('a[href*="/user/view.php"],a[href*="user/profile.php"]');
-  const uid=(a.href.match(/[?&]id=(\d+)/)||[])[1]||'';
+  const links=[...tr.querySelectorAll(USER_SEL)];
+  const uid=(links[0].href.match(/[?&]id=(\d+)/)||[])[1]||'';
+  const name=links.map(cleanName).sort((p,q)=>q.length-p.length)[0]||'';
   const files=[...tr.querySelectorAll('a[href*="pluginfile.php"]')].filter(x=>FILE_RE.test(x.href)).map(x=>({url:x.href.replace(/([?&])forcedownload=1&?/,'$1').replace(/[?&]$/,''),name:decodeURIComponent((x.href.split('?')[0].split('/').pop())||'file')}));
   const seen=new Set(),uniq=files.filter(f=>!seen.has(f.url)&&seen.add(f.url));
-  return{uid,name:a.textContent.trim(),files:uniq}}).filter(s=>s.name);
+  return{uid,name,files:uniq}}).filter(s=>s.name);
 const withFiles=students.filter(s=>s.files.length),nFiles=withFiles.reduce((a,s)=>a+s.files.length,0);
 const pager=D.querySelector('.pagination, nav[aria-label*="Page"], .paging');
 const pagerHasMore=pager&&pager.querySelectorAll('a').length>0;
-const perpageSel=D.querySelector('select[name="perpage"]');
 let st2='ok',msg2=`${students.length} طالبًا في الجدول · ${withFiles.length} لديهم ملفات · ${nFiles} ملفًا\nأمثلة: ${esc(withFiles.slice(0,3).map(s=>s.name).join('، ')||'—')}`;
 if(!students.length){st2='bad';msg2='لم أجد طلابًا في الجدول. تأكد أنك في صفحة «عرض جميع التسليمات».'}
 else if(pagerHasMore){st2='warn';msg2+='\nالجدول مقسّم على صفحات: اختر «الكل» في «التسليمات في كل صفحة» أسفل الجدول، ثم اضغط الزر مرة أخرى.'}
@@ -93,15 +96,16 @@ async function fetchFile(f){const res=await fetch(f.url,{credentials:'same-origi
   return res.blob()}
 const kindOf=async b=>{const h=new Uint8Array(await b.slice(0,4).arrayBuffer());return h[0]===0xFF&&h[1]===0xD8?'JPEG':h[0]===0x89&&h[1]===0x50?'PNG':h[0]===0x25&&h[1]===0x50?'PDF':h[0]===0x50&&h[1]===0x4B?'ZIP':(b.type||'?')};
 let sample=null;
+const cache=new Map();
 (async()=>{
   const s=withFiles[0],f=s.files[0];
   step(3,'run',`جارٍ تنزيل «${esc(f.name)}» للطالب ${esc(s.name)}…`);
   const t0=performance.now();
-  try{const b=await fetchFile(f),sec=(performance.now()-t0)/1000,k=await kindOf(b);sample={s,f,b};
+  try{const b=await fetchFile(f),sec=(performance.now()-t0)/1000,k=await kindOf(b);sample={s,f,b};cache.set(f.url,b);
     const d=step(3,'ok',`«${esc(f.name)}» · ${kb(b.size)} · ${k} · ${sec.toFixed(1)} ثانية (${kb(b.size/Math.max(sec,.01))}/ث)`);
     if(k==='JPEG'||k==='PNG'){const im=D.createElement('img');im.src=URL.createObjectURL(b);d.appendChild(im)}
-    $('#gpZip').disabled=false;
   }catch(e){step(3,'bad',esc(e.message||String(e)),true)}
+  $('#gpZip').disabled=false;
   await storeTest();probe();
 })();
 
@@ -127,7 +131,7 @@ async function probe(){
   if(assignid){try{const r=await ajax('mod_assign_list_participants',{assignid,groupid:0,filter:'',onlyids:true});out.push(`✓ mod_assign_list_participants (${r.length})`)}catch(e){out.push('✗ mod_assign_list_participants ('+e.message+')')}}
   step(5,out.some(x=>x[0]==='✓')?'ok':'warn',esc(out.join('\n'))+'\n(هذه معلومة إضافية فقط؛ الفحص يعتمد على الخطوات 1–4)')}
 
-/* ---------- test ZIP in Moodle's folder format (store-only) ---------- */
+/* ---------- ZIP of all submissions in Moodle's folder format (store-only) ---------- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
 function zip(entries){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
   for(const e of entries){const nm=enc.encode(e.name),crc=CRC(e.data),h=new DataView(new ArrayBuffer(30));
@@ -139,12 +143,38 @@ function zip(entries){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
   end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);end.setUint32(12,cdSize,true);end.setUint32(16,off,true);
   return new Blob([...parts,...cd,end],{type:'application/zip'})}
 const safe=s=>s.replace(/[\\/:*?"<>|]+/g,' ').trim();
-$('#gpZip').onclick=async()=>{const btn=$('#gpZip');btn.disabled=true;const take=withFiles.slice(0,3),entries=[];
-  try{for(let i=0;i<take.length;i++){const s=take[i];btn.textContent=`جارٍ التنزيل ${i+1} من ${take.length}…`;
-      for(const f of s.files){const b=(sample&&sample.f===f)?sample.b:await fetchFile(f);entries.push({name:`${safe(s.name)}_${s.uid}_assignsubmission_file_/${safe(f.name)}`,data:new Uint8Array(await b.arrayBuffer())})}}
-    const z=zip(entries),a=D.createElement('a');a.href=URL.createObjectURL(z);a.download=`${safe(assignName.trim()||'Moodle')} - test.zip`;D.body.appendChild(a);a.click();a.remove();
-    btn.textContent=`تم: ${entries.length} ملفًا · ${kb(z.size)}`;LOG.zip=`ZIP ✓ ${entries.length} files ${kb(z.size)}`;
-  }catch(e){btn.textContent='فشل: '+(e.message||e);LOG.zip='ZIP ✗ '+(e.message||e);btn.disabled=false}};
+$('#gpZip').textContent=`حفظ ZIP لكل التسليمات (${nFiles} ملف)`;
+$('#gpZip').onclick=async()=>{
+  if(pagerHasMore&&!confirm('يبدو أن الجدول مقسّم على صفحات. تنزيل المعروض فقط؟'))return;
+  const btn=$('#gpZip');btn.disabled=true;
+  const entries=[],failed=[],used=new Set();let i=0;
+  try{
+    for(const s of withFiles)for(const f of s.files){
+      btn.textContent=`جارٍ التنزيل ${++i} من ${nFiles}…`;
+      try{
+        let b=cache.get(f.url);
+        if(!b){
+          try{b=await fetchFile(f)}catch(_){b=await fetchFile(f)} /* second try */
+          cache.set(f.url,b);
+        }
+        const dir=`${safe(s.name)}_${s.uid}_assignsubmission_file_/`;
+        let path=dir+safe(f.name),n=2;
+        while(used.has(path))path=dir+(n++)+' - '+safe(f.name);
+        used.add(path);
+        entries.push({name:path,data:new Uint8Array(await b.arrayBuffer())});
+      }catch(e){failed.push(`${s.name}: ${f.name}`)}
+    }
+    if(!entries.length)throw new Error('لم ينزل أي ملف');
+    const z=zip(entries),a=D.createElement('a');
+    a.href=URL.createObjectURL(z);
+    a.download=`${safe(assignName.trim()||'Moodle')}${failed.length?' - ناقص':''}.zip`;
+    D.body.appendChild(a);a.click();a.remove();
+    LOG.zip=`ZIP ${failed.length?'!':'✓'} ${entries.length}/${nFiles} files ${kb(z.size)}`;
+    btn.textContent=failed.length?`أعد المحاولة (فشل ${failed.length})`:`تم: ${entries.length} ملف · ${kb(z.size)}`;
+    btn.disabled=!failed.length;
+    if(failed.length)alert('ملفات لم تنزل:\n'+failed.join('\n'));
+  }catch(e){btn.textContent='فشل: '+(e.message||e);LOG.zip='ZIP ✗ '+(e.message||e);btn.disabled=false}
+};
 $('#gpCopy').onclick=async()=>{const t=[`Grade · Moodle pull ${VER} · ${new Date().toLocaleString('en-GB')}`,location.host,...[1,2,3,4,5].map(i=>i+'. '+(LOG[i]||'-')),LOG.zip||''].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);$('#gpCopy').textContent='تم النسخ'}catch(_){prompt('انسخ التقرير:',t)}setTimeout(()=>$('#gpCopy').textContent='نسخ التقرير',1500)};
 })();
