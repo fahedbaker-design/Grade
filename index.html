@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.8.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.9.0">
 <style>
-/* Grade 4 on Studio Core 1.8.0. The plate fills the screen; the cards float over it.
+/* Grade 4 on Studio Core 1.9.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
 :root{--mute:var(--ink2);--bg:var(--btn);--field:var(--btn);--stage:var(--canvas);--h:var(--c);--r:var(--rb);--f12:var(--fs);--f16:var(--f);--p3:color-mix(in srgb,var(--good) 16%,var(--card));--p4:var(--btn);--ok:var(--good);--warn:#c98a12;--btnink:var(--onink)}
 
@@ -189,12 +189,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.8.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.8.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.9.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.9.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.1.0';
+const APP_VER='4.1.1';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
