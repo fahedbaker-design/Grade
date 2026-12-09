@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.9.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.11.0">
 <style>
-/* Grade 4 on Studio Core 1.9.0. The plate fills the screen; the cards float over it.
+/* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
 :root{--mute:var(--ink2);--bg:var(--btn);--field:var(--btn);--stage:var(--canvas);--h:var(--c);--r:var(--rb);--f12:var(--fs);--f16:var(--f);--p3:color-mix(in srgb,var(--good) 16%,var(--card));--p4:var(--btn);--ok:var(--good);--warn:#c98a12;--btnink:var(--onink)}
 
@@ -45,21 +45,23 @@
 .refwin.full img{width:100%;height:100%;max-height:none}
 .refwin.full .rb{top:calc(var(--sat) + 12px)}
 
-/* ---- toolbar: colours and thicknesses ---- */
+/* ---- toolbar: one row that never changes length; tool options open from the tool's own button (Studio.toolPop) ---- */
 #cTools{max-width:calc(100vw - 2 * var(--m) - var(--sal) - var(--sar));overflow-x:auto;scrollbar-width:none}
 #cTools::-webkit-scrollbar{display:none}
-/* narrow screens (portrait): the info lines and the version sit above the toolbar */
-@media (max-width:1000px){.s-bs,.s-be{bottom:calc(var(--sab) + 2 * var(--m) + 48px)}}
-.s-btn .dotc{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.3)}
-.s-btn .dotc.hl{width:9px;height:20px;border-radius:3px}
-.s-btn.on .dotc{box-shadow:0 0 0 2px var(--onink)}
-.s-btn .wbar{display:block;width:18px;border-radius:2px;background:currentColor}
-.s-btn .wbar.ch{width:5px}
-label.s-btn.cust{overflow:hidden}
-label.s-btn.cust input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer}
-.s-btn .cdot{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}
+/* extra rows that Grade adds inside the core tool pop-up: eraser modes (text) and the highlighter angle */
+.s-pop.opt>.r>button.tx{width:auto;padding:0 10px;font-size:var(--fs);white-space:nowrap}
+.s-pop.opt .angs{background:var(--menuh)}
+.s-pop.opt .angs button{color:inherit}
+.s-pop.opt .lab3{font-size:var(--fs);opacity:.7;padding-inline:6px;white-space:nowrap}
+/* guidance in bubbles (as in Check and Organize) */
+.inf{width:24px;height:24px;border:0;background:none;padding:0;display:inline-grid;place-items:center;color:var(--ink3);position:relative;flex:none;vertical-align:middle}
+.inf::after{content:'';position:absolute;inset:-8px}
+.inf svg.i{width:16px;height:16px}
+.s-st .inf{margin-inline-start:-4px}
+.bub{position:fixed;z-index:95;max-width:min(320px,90vw);background:var(--on);color:var(--onink);border-radius:var(--rb);padding:8px 12px;font-size:var(--fs);line-height:1.5;box-shadow:var(--sh)}
+.colb{display:flex;flex-direction:column}
 
-/* ---- grid pop-over (perspective grid settings) ---- */
+/* ---- pop-overs of the toolbar (perspective, grid, image) ---- */
 .pop{position:fixed;z-index:65;background:var(--card);border-radius:10px;box-shadow:var(--sh);padding:6px;display:flex;gap:4px;align-items:center}
 .pop .sep{width:1px;height:20px;background:var(--line2);margin:0 4px;flex:none}
 .angs{display:flex;align-items:center;height:var(--c);background:var(--btn);border-radius:var(--rb);overflow:hidden;flex:none}
@@ -113,7 +115,7 @@ textarea.note{min-height:72px}
 .imgs button.n{min-width:28px;height:28px;padding:0 6px}
 
 /* ---- dialogs (older Grade layout, drawn with the core look) ---- */
-.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.28);display:grid;place-items:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px)}
+.modal{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.28);display:grid;place-items:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px)}
 .box{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--card);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:var(--p);display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
 .box h2{margin:0;font-size:var(--fl);font-weight:600;unicode-bidi:plaintext}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:calc(-1 * var(--p));z-index:3;background:var(--card);margin:calc(-1 * var(--p)) calc(-1 * var(--p)) 0;padding:12px var(--p);border-bottom:1px solid var(--line)}
@@ -162,39 +164,38 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <div class="s-float s-ts">
     <div class="s-card" id="cNav" data-fold="portrait">
       <div class="s-top"><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button><span class="s-title">Grade</span><button class="s-btn" data-s="collapse" data-ic="chevron-up" data-tk="collapse"></button></div>
-      <div id="navBody" style="display:flex;flex-direction:column"></div>
+      <div id="navBody" class="colb"></div>
     </div>
   </div>
 
-  <!-- Properties (end side): the open student -->
+  <!-- Properties (end side): the grading of the open student only (its name is in the Navigator) -->
   <div class="s-float s-te">
     <div class="s-card" id="cProps">
       <div class="s-top">
         <button class="s-btn" id="hUndo" data-act="undo" data-ic="undo-2" data-tk="undo"></button>
         <button class="s-btn" id="hRedo" data-act="redo" data-ic="redo-2" data-tk="redo"></button>
+        <button class="s-btn" id="hFlag" data-act="rev" data-ic="flag" data-tk="rev"></button>
         <span class="sp"></span>
         <button class="s-btn" data-s="collapse" data-ic="chevron-up" data-tk="collapse"></button>
       </div>
-      <div id="panel" style="display:flex;flex-direction:column"></div>
+      <div id="panel" class="colb"></div>
     </div>
   </div>
 
-  <!-- Toolbar (bottom): pens, colours, thicknesses, drawing aids; the last button hides the panels and stays -->
+  <!-- Toolbar (bottom): tools (options from the tool button), drawing aids, image, view; the last button hides the panels and stays -->
   <div class="s-float s-bc s-shrink" id="fTools"><div class="s-card h" id="cTools"></div></div>
-  <div class="s-float s-bs"><div class="s-info" id="s-info"></div></div>
-  <div class="s-float s-be"><div class="s-info" id="s-ver"></div></div>
 
   <input type="file" id="fZip" accept=".zip,application/zip" multiple hidden>
   <input type="file" id="fRef" accept="image/*" hidden>
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.9.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.9.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.11.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.11.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.1.1';
+const APP_VER='4.2.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -202,9 +203,11 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const L=(ar,en)=>Studio.tr(ar,en);
 /* icons: the core's (Lucide + Studio) where one fits; Grade's own drawings for its special tools */
 const GIC={keys:'<path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',fitx:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="8" x="7" y="8" rx="1"/>',pentool:'<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>',ruler:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',"pen":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path>","mark":"<path d=\"m9 11-6 6v3h9l3-3\"></path><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"></path>","plan":"<path d=\"M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z\"></path><path d=\"m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18\"></path><path d=\"m2.3 2.3 7.286 7.286\"></path><circle cx=\"11\" cy=\"11\" r=\"2\"></circle>","line":"<path d=\"M5 19L19 5\"/>","eraser":"<path d=\"m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21\"></path><path d=\"M22 21H7\"></path><path d=\"m5 11 9 9\"></path>","oval":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","rect":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect>","tri":"<path d=\"M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"></path>","undo":"<path d=\"M9 14 4 9l5-5\"></path><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"></path>","redo":"<path d=\"m15 14 5-5-5-5\"></path><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13\"></path>","trash":"<path d=\"M3 6h18\"></path><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"></path><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"></path><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"></line><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"></line>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle>","ref":"<path d=\"M18 22H4a2 2 0 0 1-2-2V6\"></path><path d=\"m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18\"></path><circle cx=\"12\" cy=\"8\" r=\"2\"></circle><rect width=\"16\" height=\"16\" x=\"6\" y=\"2\" rx=\"2\"></rect>","contrast":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 18a6 6 0 0 0 0-12v12z\"></path>","plus":"<path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path>","minus":"<path d=\"M5 12h14\"></path>","import":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"7 10 12 15 17 10\"></polyline><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"></line>","export":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"></line>","flag":"<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"></path><line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"></line>","next":"<path d=\"m9 18 6-6-6-6\"></path>","prev":"<path d=\"m15 18-6-6 6-6\"></path>","close":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","fit":"<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"></path><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"></path><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"></path><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"></path>","focus":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path>","sliders":"<line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"></line><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"></line><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"></line><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"></line><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"></line><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"></line><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"></line><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"></line><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"></line>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path>","rotR":"<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"></path><path d=\"M21 3v5h-5\"></path>","rotL":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path>","mirrorH":"<path d=\"m3 7 5 5-5 5V7\"></path><path d=\"m21 7-5 5 5 5V7\"></path><path d=\"M12 20v2\"></path><path d=\"M12 14v2\"></path><path d=\"M12 8v2\"></path><path d=\"M12 2v2\"></path>","mirrorV":"<path d=\"m17 3-5 5-5-5h10\"></path><path d=\"m17 21-5-5-5 5h10\"></path><path d=\"M4 12H2\"></path><path d=\"M10 12H8\"></path><path d=\"M16 12h-2\"></path><path d=\"M22 12h-2\"></path>","up":"<path d=\"m18 15-6-6-6 6\"></path>","down":"<path d=\"m6 9 6 6 6-6\"></path>","sidebar":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M15 3v18\"></path>","touch":"<path d=\"M22 14a8 8 0 0 1-8 8\"></path><path d=\"M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"></path><path d=\"M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1\"></path><path d=\"M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10\"></path><path d=\"M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"></path>","expand":"<polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","shrink":"<polyline points=\"4 14 10 14 10 20\"></polyline><polyline points=\"20 10 14 10 14 4\"></polyline><line x1=\"14\" x2=\"21\" y1=\"10\" y2=\"3\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","tools":"<path d=\"M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13\"></path><path d=\"m8 6 2-2\"></path><path d=\"m18 16 2-2\"></path><path d=\"m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17\"></path><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path>","list":"<path d=\"M3 6h18\"></path><path d=\"M7 12h10\"></path><path d=\"M10 18h4\"></path>","circ":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","circk":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path>","check":"<path d=\"M20 6 9 17l-5-5\"></path>","page":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M9 15h6\"></path><path d=\"M12 18v-6\"></path>","grid":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M3 15h18\"></path><path d=\"M9 3v18\"></path><path d=\"M15 3v18\"></path>","gsq":"<path d=\"M12 3v18\"></path><path d=\"M3 12h18\"></path><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect>","gnone":"<path d=\"M5 3a2 2 0 0 0-2 2\"></path><path d=\"M19 3a2 2 0 0 1 2 2\"></path><path d=\"M21 19a2 2 0 0 1-2 2\"></path><path d=\"M5 21a2 2 0 0 1-2-2\"></path><path d=\"M9 3h1\"></path><path d=\"M9 21h1\"></path><path d=\"M14 3h1\"></path><path d=\"M14 21h1\"></path><path d=\"M3 9v1\"></path><path d=\"M21 9v1\"></path><path d=\"M3 14v1\"></path><path d=\"M21 14v1\"></path>","magnet":"<path d=\"m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15\"></path><path d=\"m5 8 4 4\"></path><path d=\"m12 15 4 4\"></path>","vp":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"></line><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"></line><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"></line><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"></line>","shape":"<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"></path><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"></rect><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"></circle>","printer":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"></path><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"></path><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"></rect>","sheet":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M8 13h2\"></path><path d=\"M14 13h2\"></path><path d=\"M8 17h2\"></path><path d=\"M14 17h2\"></path>","save":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"></path><line x1=\"12\" x2=\"12\" y1=\"7\" y2=\"13\"></line><line x1=\"15\" x2=\"9\" y1=\"10\" y2=\"10\"></line>","grip":"<circle cx=\"12\" cy=\"9\" r=\"1\"></circle><circle cx=\"19\" cy=\"9\" r=\"1\"></circle><circle cx=\"5\" cy=\"9\" r=\"1\"></circle><circle cx=\"12\" cy=\"15\" r=\"1\"></circle><circle cx=\"19\" cy=\"15\" r=\"1\"></circle><circle cx=\"5\" cy=\"15\" r=\"1\"></circle>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"></circle><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"></path>","move":"<path d=\"M12 2v20\"></path><path d=\"m15 19-3 3-3-3\"></path><path d=\"m19 9 3 3-3 3\"></path><path d=\"M2 12h20\"></path><path d=\"m5 9-3 3 3 3\"></path><path d=\"m9 5 3-3 3 3\"></path>","frame":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"></line><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"></line><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"></line><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"></line>","ext":"<path d=\"M3 21L21 3\" stroke-dasharray=\"2.5 3\"/><circle cx=\"9\" cy=\"15\" r=\"1.6\"/><circle cx=\"15\" cy=\"9\" r=\"1.6\"/>","giso":"<path d=\"M12 3v18M4 7.5l16 9M4 16.5l16-9\"/>","gper":"<path d=\"M3 9h18\"/><circle cx=\"12\" cy=\"9\" r=\"1.5\"/><path d=\"M12 9L4 21M12 9l8 12M12 9l-3 12M12 9l3 12\"/>"};
-const ICMAP={undo:'undo-2',redo:'redo-2',trash:'trash-2',eye:'eye',contrast:'contrast',plus:'plus',minus:'minus',import:'download',export:'upload',flag:'flag',next:'chevron-right',prev:'chevron-left',
+/* 4.2.0: Ortho (horizontal, vertical and 45°, like AutoCAD's Ortho): a right angle with its 45° line */
+GIC.ortho='<path d="M4 4v16h16"/><path d="M4 20 15 9"/>';
+const ICMAP={undo:'undo-2',redo:'redo-2',trash:'trash-2',eye:'eye',contrast:'contrast',plus:'plus',minus:'minus',import:'download',export:'upload',flag:'flag',next:'arrow-down',prev:'arrow-up',
   close:'x',sliders:'sliders-horizontal',moon:'moon',sun:'sun',rotR:'rotate-cw',rotL:'rotate-ccw',mirrorH:'flip-horizontal-2',mirrorV:'flip-vertical-2',up:'chevron-up',down:'chevron-down',
-  touch:'hand',expand:'maximize',shrink:'minimize',list:'list',check:'check',magnet:'magnet',keys:'keyboard',fit:'scan',pen:'pen',mark:'highlighter',eraser:'eraser',ruler:'ruler',save:'download',move:'move',printer:'printer',sheet:'table-2',grid:'perspective'};
+  touch:'hand',expand:'maximize',shrink:'minimize',list:'list',check:'check',magnet:'magnet',keys:'keyboard',fit:'scaling',pen:'pen',mark:'highlighter',eraser:'eraser',ruler:'ruler',save:'download',move:'move',printer:'printer',sheet:'table-2',grid:'perspective'};
 const ic=n=>{const m=ICMAP[n];if(m&&window.STUDIO_ICONS&&STUDIO_ICONS[m])return Studio.ic(m);return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(GIC[n]||'')+'</svg>'};
 function fillIcons(r=document){Studio.icons(r);r.querySelectorAll('[data-gic]').forEach(e=>{if(e.dataset.gicDone===e.dataset.gic)return;const t=document.createElement('template');t.innerHTML=ic(e.dataset.gic);e.prepend(t.content);e.dataset.gicDone=e.dataset.gic})}
 /* tooltip attributes: name|what it does */
@@ -456,6 +459,9 @@ const V={sc:1,tx:0,ty:0,iw:0,ih:0,fit:1,tool:'pen',shape:'oval',pen:{c:'#e5322d'
 /* 3.4.3: thickness in pixels of the drawing area at 100% (the plate fitted in a fixed reference area = the iPad drawing area), so it looks the same on every plate whatever its size or shape */
 const REF_W=1148,REF_H=704,WIDTHS=[1,3,5,7,9],WNAMES=['Thickness 1','Thickness 2','Thickness 3','Thickness 4','Thickness 5'],CHW=[1.5,3,4.5,6,7.5],CHN=['1','2','3','4','5'];
 const isCh=t=>t==='mark'||t==='plan';
+/* 4.2.0: three thicknesses for every tool (user note 2026-12-09). Stored as o.w3 (0..2); older settings (o.wi 0..4) are read once. Strokes keep their own width. */
+const W3=[1.5,3.5,6],CHW3=[2,4,7];
+const wIdx=o=>num(o.w3)?clamp(o.w3,0,2):clamp(Math.round((num(o.wi)?o.wi:1)/2),0,2);
 const COLORS=[['#e5322d','Red'],['#1f5bd8','Blue'],['#1f9d55','Green'],['#111111','Black']];
 const HL_COLORS=[['#fff04d','Yellow'],['#a6f28a','Green'],['#ff9fd0','Pink'],['#8fd6ff','Light blue']];
 const PEN_OF=k=>k==='mark'?V.hl:k==='plan'?V.pl:k==='line'?V.ln:k==='ext'?V.ex:k==='shape'?V.sh:V.pen;
@@ -532,11 +538,22 @@ function samples(s,iw,ih){const p=s.p;if(s.t==='pen'||isCh(s.t))return p;const o
   else if(s.t==='rect'||s.t==='tri'){const[x0,y0,x1,y1]=box(p),C=s.t==='rect'?[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]:[[(x0+x1)/2,y0],[x1,y1],[x0,y1]];C.forEach((c,i)=>seg(c,C[(i+1)%C.length]))}
   else{const cx=(p[0][0]+p[1][0])/2,cy=(p[0][1]+p[1][1])/2,rx=Math.abs(p[1][0]-p[0][0])/2,ry=Math.abs(p[1][1]-p[0][1])/2;for(let i=0;i<36;i++){const a=i/36*6.2832;out.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)])}}
   return out}
-function eraseAt(e){const c=sp(e),r=18/V.sc/V.iw;const keep=V.strokes.filter(s=>!samples(s,V.iw,V.ih).some(q=>Math.hypot(q[0]-c[0],q[1]-c[1])<r));
-  if(keep.length!==V.strokes.length){if(!erasedSnap){snap();erasedSnap=true}V.strokes=keep;persist();redraw()}}
+/* 4.2.0 eraser: 'whole' removes every stroke it touches; 'part' (UI.erM) cuts only the touched part of pens, highlights and straight lines.
+   Extended lines and old shapes are always removed whole. */
+function cutStroke(s,c,r){const hit=q=>Math.hypot(q[0]-c[0],q[1]-c[1])<r;
+  if(!(s.t==='pen'||isCh(s.t)||s.t==='line'))return samples(s,V.iw,V.ih).some(hit)?[]:null;
+  const P=s.p,step=r/2,Q=[];for(let i=0;i<P.length;i++){if(i){const a=P[i-1],b=P[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step);for(let k=1;k<n;k++)Q.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}Q.push(P[i])}
+  if(!Q.some(hit))return null;const runs=[];let cur=[];for(const q of Q){if(hit(q)){if(cur.length)runs.push(cur);cur=[]}else cur.push(q)}if(cur.length)runs.push(cur);
+  return runs.filter(u=>u.length>=2).map(u=>Object.assign({},s,{p:s.t==='line'?[u[0],u[u.length-1]]:u}))}
+function eraseAt(e){const c=sp(e),r=18/V.sc/V.iw,part=UI.erM==='part';let ch=false;const out=[];
+  for(const s of V.strokes){if(part){const k=cutStroke(s,c,r);if(k===null)out.push(s);else{ch=true;out.push(...k)}}
+    else if(samples(s,V.iw,V.ih).some(q=>Math.hypot(q[0]-c[0],q[1]-c[1])<r))ch=true;else out.push(s)}
+  if(ch){if(!erasedSnap){snap();erasedSnap=true}V.strokes=out;persist();redraw()}}
 /* ---------- grids (display + snapping only, never exported) ---------- */
 const SQS=[20,30,45,70,100],PANG=[2,3,5,8,12],gridc=$('#grid');
 if(!UI.grid)UI.grid={t:'none',s:2,n:1};
+/* 4.2.0: a plain square grid (lines or dots) beside the perspective grid; both are shown on screen only, never saved into the image or exported */
+const sqOn=()=>!!(UI.sq&&UI.sq.on),vpSnapOn=()=>UI.grid.t==='per'&&UI.vpSnap!==false;
 function gridFix(){if(UI.grid&&UI.grid.t!=='none'&&UI.grid.t!=='per')UI.grid.t='none'}
 const CMV=[0.25,0.5,1,2,5],INV=[0.125,0.25,0.5,1,2],INL=['1/8','1/4','1/2','1','2'],PXMM=4;
 function gridDef(){const G=UI.grid;if(!G.u)G.u='cm';if(!num(G.cm))G.cm=2;if(!num(G.inch))G.inch=2;return G}
@@ -548,13 +565,14 @@ function imgToScr(p){const im=curIm(),cx=V.iw/2,cy=V.ih/2,a=rotOf()*Math.PI/180;
 const vpList=()=>{const s=curSt(),im=curIm();if(!s||!im)return[];s.vp=s.vp||{};return s.vp[im.id]||(s.vp[im.id]=[])};
 function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const r=stage.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
   if(gov.width!==W||gov.height!==H){gov.width=W;gov.height=H}const g=gov.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);box.innerHTML='';
-  const G=gridDef();if(!V.iw||!V.imgId||G.t==='none')return;g.setTransform(dpr,0,0,dpr,0,0);
+  const G=gridDef();if(!V.iw||!V.imgId||(G.t==='none'&&!sqOn()))return;g.setTransform(dpr,0,0,dpr,0,0);
   const iw=V.iw,ih=V.ih,C=[[0,0],[iw,0],[iw,ih],[0,ih]].map(imgToScr);g.save();g.beginPath();C.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();
   const dark=Studio.theme()==='dark';g.strokeStyle=dark?'rgba(150,185,255,.6)':'rgba(31,91,216,.55)';g.lineWidth=1/dpr;g.beginPath();
   const Ln=(A,B)=>{const a=imgToScr(A),b=imgToScr(B);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])};
   const s=gridSp(),dense=s*V.sc<3,Lg=Math.hypot(iw,ih)*3;
-  if(G.t==='sq'&&!dense){for(let x=0;x<=iw;x+=s)Ln([x,0],[x,ih]);for(let y=0;y<=ih;y+=s)Ln([0,y],[iw,y])}
-  else if(G.t==='iso'&&!dense){const h=s*Math.sqrt(3)/2,k=1/Math.sqrt(3);for(let x=0;x<=iw;x+=h)Ln([x,0],[x,ih]);
+  if(sqOn()&&!dense){if(UI.sq.st==='d'){g.stroke();g.beginPath();g.fillStyle=g.strokeStyle;const d=Math.max(1.5,Math.min(3,s*V.sc/8));if((iw/s)*(ih/s)<60000)for(let x=0;x<=iw;x+=s)for(let y=0;y<=ih;y+=s){const q=imgToScr([x,y]);g.rect(q[0]-d/2,q[1]-d/2,d,d)}g.fill();g.beginPath()}
+    else{for(let x=0;x<=iw;x+=s)Ln([x,0],[x,ih]);for(let y=0;y<=ih;y+=s)Ln([0,y],[iw,y])}}
+  if(G.t==='iso'&&!dense){const h=s*Math.sqrt(3)/2,k=1/Math.sqrt(3);for(let x=0;x<=iw;x+=h)Ln([x,0],[x,ih]);
     for(let c=-iw*k-s;c<=ih+iw*k+s;c+=s){Ln([0,c],[iw,c+iw*k]);Ln([0,c],[iw,c-iw*k])}}
   else if(G.t==='per'){const V2=vpList().map(v=>[v[0]*iw,v[1]*iw]).slice(0,G.n),st=PANG[G.s]*Math.PI/180;
     for(const v of V2)for(let a=0;a<Math.PI*2-1e-6;a+=st)Ln(v,[v[0]+Math.cos(a)*Lg,v[1]+Math.sin(a)*Lg]);
@@ -563,11 +581,16 @@ function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const
     if(V2.length===1)Ln([-Lg,V2[0][1]],[Lg,V2[0][1]]);else if(V2.length>=2){const[a,b]=V2,dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;Ln([a[0]-dx/n*Lg,a[1]-dy/n*Lg],[a[0]+dx/n*Lg,a[1]+dy/n*Lg])}
     box.innerHTML=V2.map((v,i)=>`<div class="vpm" style="left:${v[0]}px;top:${v[1]}px"><span>${i+1}</span></div>`).join('')}
   g.stroke();g.restore()}
+/* 4.2.0 pop-overs: perspective grid (its own snap to vanishing points) and the square grid (lines or dots) */
 function fillGrid(p){const G=UI.grid,per=G.t==='per';
-  p.innerHTML=[['none','gnone',L('بلا شبكة','No grid'),L('إخفاء الشبكة','Hide the grid')],['per','gper',L('شبكة المنظور','Perspective grid'),L('أشعة من نقاط التلاشي التي تضعها على اللوحة','Rays from the vanishing points you place on the plate')]]
+  p.innerHTML=[['none','gnone',L('بلا منظور','No perspective'),L('إخفاء شبكة المنظور','Hide the perspective grid')],['per','gper',L('شبكة المنظور','Perspective grid'),L('أشعة من نقاط التلاشي التي تضعها على اللوحة','Rays from the vanishing points you place on the plate')]]
     .map(([k,i,n,d])=>`<button class="ib ${G.t===k?'on':''}" data-gt="${k}"${T(n,d)}>${ic(i)}</button>`).join('')
-   +(G.t==='none'?'':`<span class="sep"></span>${per?'':`<button class="n ${gridDef().u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button>`}<div class="angs"><button data-gs="1"${T(per?L('أكثف','Denser'):L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${per?PANG[G.s]+'°':G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-gs="-1"${T(per?L('أخف','Sparser'):L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`)
-   +(per?`<span class="sep"></span>${[1,2,3].map(n=>`<button class="n ${G.n===n?'on':''}" data-gn="${n}"${T(L(n===1?'نقطة تلاشي واحدة':n+' نقاط تلاشي',n+(n===1?' vanishing point':' vanishing points')),L('عدد نقاط التلاشي','Number of vanishing points'))}>${n}</button>`).join('')}<button class="ib ${V.tool==='vp'?'on':''}" data-act="vpTool"${T(L('وضع النقاط','Place points'),L('اضغط على اللوحة لوضع نقطة تلاشي، واسحب النقطة لتحريكها','Tap the plate to place a vanishing point; drag a point to move it'))}>${ic('vp')}</button><button class="ib" data-act="vpClear"${T(L('مسح النقاط','Clear points'),L('يزيل نقاط التلاشي من هذه اللوحة','Removes the vanishing points from this plate'))}>${ic('trash')}</button>`:'')}
+   +(per?`<span class="sep"></span><div class="angs"><button data-gs="1"${T(L('أكثف','Denser'),'')}>${ic('plus')}</button><span class="angt">${PANG[G.s]}°</span><button data-gs="-1"${T(L('أخف','Sparser'),'')}>${ic('minus')}</button></div>`
+     +`<span class="sep"></span>${[1,2,3].map(n=>`<button class="n ${G.n===n?'on':''}" data-gn="${n}"${T(L(n===1?'نقطة تلاشي واحدة':n+' نقاط تلاشي',n+(n===1?' vanishing point':' vanishing points')),L('عدد نقاط التلاشي','Number of vanishing points'))}>${n}</button>`).join('')}<button class="ib ${V.tool==='vp'?'on':''}" data-act="vpTool"${T(L('وضع النقاط','Place points'),L('اضغط على اللوحة لوضع نقطة تلاشي، واسحب النقطة لتحريكها','Tap the plate to place a vanishing point; drag a point to move it'))}>${ic('vp')}</button><button class="ib" data-act="vpClear"${T(L('مسح النقاط','Clear points'),L('يزيل نقاط التلاشي من هذه اللوحة','Removes the vanishing points from this plate'))}>${ic('trash')}</button>`
+     +`<span class="sep"></span><button class="ib ${UI.vpSnap!==false?'on':''}" data-act="vpSnap"${T(L('لقط المنظور','Perspective snap'),L('الخط الممتد يلتصق بنقاط التلاشي واتجاهاتها','The extended line sticks to the vanishing points and their directions'))}>${Studio.ic('magnet')}</button>`:'')}
+function fillSq(p){const G=gridDef(),Q=UI.sq||{},on=!!Q.on,st=Q.st==='d'?'d':'l';
+  p.innerHTML=[['off',L('بلا شبكة','No grid'),!on],['l',L('خطوط','Lines'),on&&st==='l'],['d',L('نقاط','Dots'),on&&st==='d']].map(([k,t,o])=>`<button class="n ${o?'on':''}" data-sq="${k}">${esc(t)}</button>`).join('')
+   +(on?`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
 function vpDown(e){const L=vpList(),p=sp(e),r=26/V.sc/V.iw;if(!curIm())return;let k=L.findIndex(v=>Math.hypot(v[0]-p[0],v[1]-p[1])<r);
   if(k<0){if(L.length<UI.grid.n){L.push(p);k=L.length-1}else{let b=1e9;L.forEach((v,i)=>{const d=Math.hypot(v[0]-p[0],v[1]-p[1]);if(d<b){b=d;k=i}});L[k]=p}}
   drawing.vp=k;drawGrid()}
@@ -585,18 +608,19 @@ function snapCands(){const P=[],S2=[],iw=V.iw,ih=V.ih;
     else if(p&&p.length){P.push([p[0],'end'],[p[p.length-1],'end'])}}
   for(let i=0;i<S2.length;i++)for(let j=i+1;j<S2.length;j++){const x=segX(S2[i][0],S2[i][1],S2[j][0],S2[j][1]);if(x)P.push([x,'x'])}
   return P}
-function gridPt(p){const G=UI.grid,s=gridSp()/V.iw;if(G.t==='sq')return[Math.round(p[0]/s)*s,Math.round(p[1]/s)*s];
+function gridPt(p){const G=UI.grid,s=gridSp()/V.iw;if(sqOn())return[Math.round(p[0]/s)*s,Math.round(p[1]/s)*s];
   if(G.t==='iso'){const h=s*Math.sqrt(3)/2,i0=Math.round(p[0]/h);let b=null,bd=1e9;for(let i=i0-1;i<=i0+1;i++){const off=(((i%2)+2)%2)*s/2,j=Math.round((p[1]-off)/s),q=[i*h,j*s+off],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=q}}return b}
   return null}
 function snapPt(p,from){const r=16/V.sc/V.iw,rank={x:0,end:1,mid:2};let best=null,bd=1e9;
-  for(const[q,k]of V.snapC||[]){const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<r){const sc=d/r+rank[k]*.35;if(sc<bd){bd=sc;best={p:q.slice(),k}}}}
+  /* magnet (UI.snap): your own lines and the square grid; perspective snap (UI.vpSnap, in the perspective pop-over): vanishing points and their directions */
+  for(const[q,k]of(UI.snap&&V.snapC)||[]){const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<r){const sc=d/r+rank[k]*.35;if(sc<bd){bd=sc;best={p:q.slice(),k}}}}
   if(best)return best;
-  if(UI.grid.t==='per'){const L=vpList().slice(0,UI.grid.n);for(const v of L)if(Math.hypot(v[0]-p[0],v[1]-p[1])<r)return{p:v.slice(),k:'vp'};
+  if(vpSnapOn()){const L=vpList().slice(0,UI.grid.n);for(const v of L)if(Math.hypot(v[0]-p[0],v[1]-p[1])<r)return{p:v.slice(),k:'vp'};
     if(from){const dirs=L.map(v=>[v[0]-from[0],v[1]-from[1]]);if(UI.grid.n<3)dirs.push([0,1]);if(UI.grid.n===1)dirs.push([1,0]);
       const w=[p[0]-from[0],p[1]-from[1]],wl=Math.hypot(w[0],w[1]);if(wl>1e-6){let bb=null,ba=3*Math.PI/180;
         for(const d of dirs){const dl=Math.hypot(d[0],d[1]);if(dl<1e-9)continue;const cos=(w[0]*d[0]+w[1]*d[1])/(wl*dl),ang=Math.acos(clamp(Math.abs(cos),0,1));if(ang<ba){ba=ang;const t2=(w[0]*d[0]+w[1]*d[1])/(dl*dl);bb={p:[from[0]+d[0]*t2,from[1]+d[1]*t2],k:'dir'}}}
         if(bb)return bb}}}
-  else if(UI.grid.t!=='none'){const q=gridPt(p);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<r)return{p:q,k:'grid'}}
+  if(UI.snap&&sqOn()){const q=gridPt(p);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<r)return{p:q,k:'grid'}}
   return{p,k:null}}
 const SNAPI={end:'<rect x="5" y="5" width="12" height="12"/>',mid:'<path d="M11 4l8 14H3z"/>',x:'<path d="M5 5l12 12M17 5L5 17"/>',grid:'<path d="M11 4v14M4 11h14"/>',vp:'<circle cx="11" cy="11" r="7"/>',dir:'<circle cx="11" cy="11" r="4"/><path d="M11 2v4M11 16v4"/>'};
 function showSnap(r){const m=$('#snapm');if(!r||!r.k){m.hidden=true;return}m.hidden=false;m.style.left=(r.p[0]*V.iw)+'px';m.style.top=(r.p[1]*V.iw)+'px';
@@ -608,8 +632,8 @@ function beginStroke(e){
   if(V.tool==='vp'){vpDown(e);return}
   if(V.tool==='frame'){frameDown(e);return}
   const t=V.tool==='shape'?V.shape:V.tool,o=PEN_OF(curKind());let p=sp(e);
-  if(UI.snap&&SNAPT.includes(V.tool)){V.snapC=snapCands();const r=snapPt(p,null);p=r.p;showSnap(r)}
-  const w=(isCh(t)?CHW:WIDTHS)[clamp(num(o.wi)?o.wi:1,0,4)]/(refFit()*V.iw);
+  if((UI.snap||vpSnapOn())&&SNAPT.includes(V.tool)){V.snapC=UI.snap?snapCands():[];const r=snapPt(p,null);p=r.p;showSnap(r)}
+  const w=(isCh(t)?CHW3:W3)[wIdx(o)]/(refFit()*V.iw);
   drawing.s={t,c:o.c,w,p:(t==='pen'||isCh(t))?[p]:[p,p.slice()]};if(isCh(t))drawing.s.a=o.a||0;if(t==='ext')drawing.s.d=o.d;redraw()}
 function moveStroke(e){
   if(V.tool==='eraser'){eraseAt(e);return}
@@ -617,7 +641,7 @@ function moveStroke(e){
   if(drawing.fr){frameMove(e);return}
   const s=drawing.s;if(!s)return;
   if(s.t==='pen'||isCh(s.t)){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const q of(evs.length?evs:[e]))s.p.push(sp(q))}
-  else{let q=sp(e);if(UI.snap&&V.snapC){const r=snapPt(q,s.p[0]);q=r.p;showSnap(r)}
+  else{let q=sp(e);if(V.snapC){const r=snapPt(q,s.p[0]);q=r.p;showSnap(r)}
     if((V.shift||UI.constrain)&&(s.t==='line'||s.t==='ext'))q=constrain45(s.p[0],q);s.p[1]=q}redraw()}
 /* direction locked to the nearest 45°, measured on screen so it matches what you see even on a rotated or flipped plate */
 function constrain45(a,b){const A=imgToScr([a[0]*V.iw,a[1]*V.iw]),B=imgToScr([b[0]*V.iw,b[1]*V.iw]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<1)return b;
@@ -657,8 +681,8 @@ async function loadView(){
   const tok=++loadTok,s=curSt(),em=$('#empty');drawing=null;pts.clear();gest=null;
   const im=s&&s.imgs[S.cur.img];
   if(!im){V.imgId=null;V.iw=0;pic.removeAttribute('src');pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';V.strokes=[];em.hidden=false;
-    em.innerHTML=!S.ex.length?`<h2>${L('لا توجد تسليمات بعد','No submissions yet')}</h2><div class="small">${L('استورد ملف ZIP نزّلته من مودل.','Import a ZIP downloaded from Moodle.')}</div><div class="row" style="justify-content:center"><button class="btn dark" data-act="import">${ic('import')}${L('استيراد ZIP','Import ZIP')}</button><button class="btn" data-act="pull">${Studio.ic('cloud-download')}${L('سحب من مودل','Pull from Moodle')}</button></div>`
-      :(s?`<h2>${L('لا صورة لهذا الطالب','No image for this student')}</h2><div class="small">${s.skipped?L('التسليم ملف غير مدعوم (مثل Word). يُصحَّح في Check أو في مودل.','The submission is an unsupported file (e.g. Word). Grade it in Check or in Moodle.'):L('لم يسلّم الطالب ملفًا.','The student did not submit a file.')}</div>`:`<h2>${L('اختر طالبًا من القائمة','Choose a student from the list')}</h2>`);
+    em.innerHTML=!S.ex.length?`<h2>${L('لا توجد تسليمات بعد','No submissions yet')}</h2><div class="row" style="justify-content:center"><button class="btn dark" data-act="import">${ic('import')}${L('استيراد ZIP','Import ZIP')}</button><button class="btn" data-act="pull">${Studio.ic('cloud-download')}${L('سحب من مودل','Pull from Moodle')}</button></div>`
+      :(s?`<h2>${L('لا صورة لهذا الطالب','No image for this student')}</h2><div class="s-hint">${s.skipped?L('التسليم ملف غير مدعوم (مثل Word). يُصحَّح في Check أو في مودل.','The submission is an unsupported file (e.g. Word). Grade it in Check or in Moodle.'):L('لم يسلّم الطالب ملفًا.','The student did not submit a file.')}</div>`:`<h2>${L('اختر طالبًا من القائمة','Choose a student from the list')}</h2>`);
     fillIcons(em);renderBar();renderThumbs();loadRef();return}
   em.hidden=true;let u;try{u=await imgUrl(im.id)}catch(err){if(tok!==loadTok)return;V.imgId=null;V.iw=0;pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';em.hidden=false;em.innerHTML=`<h2>${L('تعذّر عرض هذه الصورة','Could not display this image')}</h2><div class="small" dir="auto" style="max-width:520px;user-select:text;-webkit-user-select:text">${esc(err.message||err)}</div><div class="small">${L('صوّر هذا النص وأرسله إلى Claude.','Take a screenshot of this text and send it to Claude.')}</div>`;renderBar();renderThumbs();return}
   if(tok!==loadTok)return;
@@ -737,7 +761,7 @@ function openSettings(){
     if(coEdit){const i=$('#sCoName',m);i.focus();i.select()}};
   const drawChips=()=>{const c=co();$('#sChips',m).value=c?c.chips.join('\n'):''};
   const sumTxt=()=>{$('#sSum',m).textContent=L(`مجموع المعايير ${fmt(sum())}، يُحوَّل إلى درجة من ${fmt(ex.final)}`,`Criteria total ${fmt(sum())}, converted to a final grade out of ${fmt(ex.final)}`)};
-  const drawCrit=()=>{$('#sCrit',m).innerHTML=ex.crit.map((c,i)=>`<div class="crow"><input type="text" value="${esc(c.name)}" data-i="${i}" data-k="name" aria-label="${esc(L('اسم المعيار','Criterion name'))}"><input type="text" inputmode="decimal" autocomplete="off" class="num numin" value="${fmt(c.max)}" data-i="${i}" data-k="max" aria-label="${esc(L('الحد الأعلى','Maximum'))}"><button class="ib" data-del="${i}"${T(L('حذف المعيار','Delete criterion'),'')}>${ic('close')}</button></div>`).join('');sumTxt()};
+  const drawCrit=()=>{$('#sCrit',m).innerHTML=ex.crit.map((c,i)=>`<div class="crow"><input type="text" value="${esc(c.name)}" data-i="${i}" data-k="name" aria-label="${esc(L('اسم المعيار','Criterion name'))}"><input type="text" inputmode="decimal" autocomplete="off" class="num numin" value="${fmt(c.max)}" data-i="${i}" data-k="max" aria-label="${esc(L('الحد الأعلى','Maximum'))}"><button class="ib" data-del="${i}"${T(L('حذف المعيار','Delete criterion'),'')}>${ic('trash')}</button></div>`).join('');sumTxt()};
   drawCo();drawChips();drawCrit();
   m.addEventListener('input',e=>{const t=e.target;
     if(t.dataset.k==='name')ex.crit[+t.dataset.i].name=t.value;
@@ -869,14 +893,18 @@ const STR={
   prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
   rev:['للمراجعة','To review'],revD:['تذكير بالرجوع إلى هذا الطالب','A reminder to come back to this student'],
   addChip:['تعليق جديد','New comment'],addChipD:['يُضاف إلى التعليقات الجاهزة للمساق','Added to the course presets'],
-  grid:['شبكة المنظور','Perspective grid'],gridD:['أشعة من نقاط التلاشي، للعرض والالتقاط فقط · G','Rays from vanishing points; view and snap only · G'],
-  snap:['الالتقاط','Snap'],snapD:['أطراف الخطوط تلتصق بخطوطك والشبكة · S','Line ends stick to your lines and the grid · S'],
-  con:['التقييد','Constrain'],conD:['أفقي وعمودي و45° · Shift','Horizontal, vertical and 45° · Shift'],
+  grid:['شبكة المنظور','Perspective grid'],gridD:['أشعة من نقاط التلاشي، على الشاشة فقط ولا تُصدَّر · G','Rays from vanishing points; on screen only, never exported · G'],
+  sqg:['الشبكة','Grid'],sqgD:['مربعات بخطوط أو نقاط، على الشاشة فقط ولا تُصدَّر','Squares as lines or dots; on screen only, never exported'],
+  snap:['الالتقاط','Snap'],snapD:['أطراف الخط الممتد تلتصق بخطوطك وبالشبكة · S','Extended-line ends stick to your lines and the grid · S'],
+  con:['Ortho','Ortho'],conD:['يقيّد الخط: أفقي وعمودي و45° · Shift','Locks the line: horizontal, vertical and 45° · Shift'],
+  imgT:['الصورة','Image'],imgTD:['تدوير، قلب، تباين، المرجع','Rotate, flip, contrast, reference'],
+  newCo:['مساق جديد','New course'],newCoD:['يضيف مساقًا فارغًا','Adds an empty course'],
+  impEx:['استيراد تمرين','Import an exercise'],impExD:['ملف ZIP نزّلته من مودل','A ZIP downloaded from Moodle'],
+  pickEx:['التمرين','Exercise'],pickExD:['اختر تمرينًا من هذا المساق','Choose an exercise of this course'],
   fit:['ملاءمة','Fit'],fitD:['اللوحة كاملة في المساحة الحرة · F','The whole plate in the free area · F'],
-  tPen:['القلم','Pen'],tPenD:['رسم حر · P','Freehand · P'],tMark:['الهايلايتر','Highlighter'],tMarkD:['تظليل شفاف لا يخفي خطوط الطالب · H','Transparent highlight · H'],
-  tLine:['خط مستقيم','Straight line'],tLineD:['من نقطة إلى نقطة · L','From point to point · L'],tExt:['خط ممتد','Extended line'],tExtD:['يمتد إلى أطراف اللوحة لفحص المنظور · X','Runs to the plate edges to check perspective · X'],
-  tErase:['الممحاة','Eraser'],tEraseD:['تمسح أي تصحيح تلمسه · E','Erases any markup it touches · E'],
-  cust:['لون مخصص','Custom colour'],custD:['اضغط لاستعماله، ثم مرة أخرى لاختيار أي لون','Tap to use it; tap again to choose any colour'],
+  tPen:['القلم','Pen'],tPenD:['رسم حر · P · اضغطه مرة ثانية للون والسماكة','Freehand · P · tap again for colour and thickness'],tMark:['الهايلايتر','Highlighter'],tMarkD:['تظليل شفاف · H · اضغطه مرة ثانية للون والسماكة والميل','Transparent highlight · H · tap again for colour, thickness and angle'],
+  tExt:['خط ممتد','Extended line'],tExtD:['يمتد إلى أطراف اللوحة لفحص المنظور · X · اضغطه مرة ثانية للون والسماكة','Runs to the plate edges to check perspective · X · tap again for colour and thickness'],
+  tErase:['الممحاة','Eraser'],tEraseD:['تمسح التصحيح الذي تلمسه · E · اضغطها مرة ثانية لطريقة المسح','Erases the markup it touches · E · tap again for how it erases'],
   rotL:['تدوير لليسار','Rotate left'],rotR:['تدوير لليمين','Rotate right'],rotD:['90°، يُحفظ ويُطبَّق على الملفات المصدّرة','90°, saved and applied to exported files'],
   flipH:['قلب أفقي','Flip horizontal'],flipV:['قلب عمودي','Flip vertical'],flipD:['يُحفظ ويُطبَّق على الملفات المصدّرة','Saved and applied to exported files'],
   boost:['التباين','Contrast'],boostD:['يُظهر الخطوط الباهتة، للعرض فقط','Brings out faint lines; view only'],
@@ -915,29 +943,31 @@ function curCo(){const ex=curEx();if(ex)return courseOf(ex)||null;return S.co.fi
 const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id:!S.co.some(c=>c.id===e.course));
 function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all.filter(s=>total(s,ex).all).length;return{done,all:all.length,pc:all.length?Math.round(done/all.length*100):0}}
 function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;
-  /* 1. course */
-  let h=SEC(L('المساق','Course'),'',`<button class="s-sel" id="coBtn"><span class="v" dir="auto">${esc(co?cName(co):S.co.length?L('اختر مساقًا','Choose a course'):L('لا مساقات بعد','No courses yet'))}</span>${Studio.ic('chevron-down')}</button>`,0);
-  /* 2. exercises of the course */
-  const exs=co?exOfCo(co):(ex?[ex]:[]);
-  if(!exs.length){h+=SEC(L('التمارين','Exercises'),'',`<div class="s-hint">${esc(L('لا تمارين في هذا المساق. استورد ملف ZIP من مودل من القائمة.','No exercises in this course. Import a Moodle ZIP from the menu.'))}</div>`,0,'n-ex');nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);return}
+  /* 1. course: [picker ▾][+] (user rule 2026-12-08: the + is outside the list) */
+  let h=SEC(L('المساق','Course'),'',`<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="coBtn" style="flex:1;min-width:0"><span class="v" dir="auto">${esc(co?cName(co):S.co.length?L('اختر مساقًا','Choose a course'):L('لا مساقات بعد','No courses yet'))}</span>${Studio.ic('chevron-down')}</button>${B('plus','newCo','newCo')}</div>`,0);
+  /* 2. exercise of the course: [picker ▾][+ = import] */
+  const exs=co?exOfCo(co):(ex?[ex]:[]),pr=ex?exProg(ex):null;
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
-  h+=SEC(L('التمارين','Exercises'),ex?B('sliders-horizontal','set','settings'):'',
-    `<div class="s-list exl">${exs.map(e=>{const pr=exProg(e);return `<button class="s-li${ex&&e.id===ex.id?' on':''}" data-ex="${e.id}"><span class="l" dir="auto">${esc(e.name)}</span><span class="n">${pr.done}/${pr.all}</span></button>`}).join('')}</div>`+
-    (ex?`<div class="prog"><i style="width:${exProg(ex).pc}%"></i></div>
+  h+=SEC(L('التمرين','Exercise'),ex?B('sliders-horizontal','set','settings'):'',
+    `<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="exBtn" style="flex:1;min-width:0"${exs.length?'':' disabled'}><span class="v" dir="auto">${esc(ex?ex.name:exs.length?L('اختر تمرينًا','Choose an exercise'):L('لا تمارين بعد','No exercises yet'))}</span>${pr?`<span class="s-hint num">${pr.done}/${pr.all}</span>`:''}${Studio.ic('chevron-down')}</button>${B('plus','impEx','import')}</div>`+
+    (ex?`<div class="prog"><i style="width:${pr.pc}%"></i></div>
     <div class="mkrow"><span class="s-hint">${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`:''),0,'n-ex');
-  /* 3. students of the exercise */
+  /* 3. students of the exercise; previous / next and the student's images here (the Properties hold only the grading) */
   if(ex){const v=visible(),fl=S.filter;
-  h+=SEC(L('الطلاب','Students')+' · '+v.length,`<div class="s-seg" id="flSeg" style="width:112px;flex:none">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`,
-    `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`,0,'n-st')}
-  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);updMarksBtn();
+  h+=SEC(L('الطلاب','Students')+' · '+v.length,B('arrow-up','prevSt','prevSt')+B('arrow-down','nextSt','nextSt'),
+    `<div class="s-seg" id="flSeg">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`+
+    `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`+
+    `<div class="imgs" id="imgsBox">${imgsHtml()}</div>`,0,'n-st')}
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
   const st=$('.stl',nb);if(st){st.scrollTop=sy;const on=$('.s-li.on',st);if(on&&!keep)on.scrollIntoView({block:'nearest'})}}
-function pickCourse(btn){const items=S.co.map(c=>({v:c.id,t:cName(c)}));items.push({v:'__new',t:'+ '+L('مساق جديد','New course')});
-  Studio.select(btn,items,(curCo()||{}).id,v=>{if(v==='__new'){newCourse();return}openCourse(v)})}
+function pickCourse(btn){Studio.select(btn,S.co.map(c=>({v:c.id,t:cName(c)})),(curCo()||{}).id,v=>openCourse(v))}
+function pickEx(btn){const co=curCo(),exs=co?exOfCo(co):[],cur=curEx();if(!exs.length)return;
+  Studio.select(btn,exs.map(e=>{const pr=exProg(e);return{v:e.id,t:e.name+'  ·  '+pr.done+'/'+pr.all}}),cur?cur.id:'',v=>{if(v===S.cur.ex)return;S.cur.pad=false;S.cur.ex=v;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()})}
 function openCourse(id){S.cur.pad=false;S.cur.co=id;UI.lastCo=id;uiSave();const e=S.ex.find(x=>x.course===id);S.cur.ex=e?e.id:null;const f=e?firstSt():null;S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
 function newCourse(){const m=modal(`<h2>${L('مساق جديد','New course')}</h2><label>${L('اسم المساق','Course name')}<input type="text" id="ncName" placeholder="DARC 1308"></label><div class="row"><button class="btn" id="ncNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn dark" id="ncOk">${L('إضافة','Add')}</button></div>`);
   setTimeout(()=>{const i=$('#ncName',m);if(i)i.focus()},60);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ncNo')m.remove();
-    if(b.id==='ncOk'){const n=$('#ncName',m).value.trim();if(!n){toast(L('اكتب اسم المساق','Type the course name'));return}const c={id:uid(),name:n,chips:[...DEF_CHIPS]};S.co.push(c);UI.lastCo=c.id;uiSave();m.remove();openCourse(c.id);toast(L('أُضيف المساق. استورد تمارينه من القائمة.','Course added. Import its exercises from the menu.'))}})}
+    if(b.id==='ncOk'){const n=$('#ncName',m).value.trim();if(!n){toast(L('اكتب اسم المساق','Type the course name'));return}const c={id:uid(),name:n,chips:[...DEF_CHIPS]};S.co.push(c);UI.lastCo=c.id;uiSave();m.remove();openCourse(c.id);toast(L('أُضيف المساق. استورد تمارينه بزر + بجانب التمرين.','Course added. Import its exercises with the + beside Exercise.'))}})}
 function renderList(){renderNav()}
 function renderTop(){}
 function scrollToCur(){const on=$('#navBody .stl .s-li.on');if(on)on.scrollIntoView({block:'nearest'})}
@@ -948,26 +978,26 @@ function totHtml(t){const sub=t.q?L('تصحيح سريع','Quick grade')+(t.miss
 function imgsHtml(){const s=curSt();if(!s||s.imgs.length<2)return s&&s.skipped?`<span class="s-hint">${esc(L(`${s.skipped} ملف غير مدعوم`,`${s.skipped} unsupported file(s)`))}</span>`:'';
   return s.imgs.map((m,i)=>`<button class="n${i===S.cur.img?' on':''}" data-img="${i}"${T(L('صورة ','Image ')+(i+1),'← →')}>${i+1}</button>`).join('')+(s.skipped?`<span class="s-hint">· ${esc(L(`${s.skipped} غير مدعوم`,`${s.skipped} unsupported`))}</span>`:'')}
 function renderThumbs(){const d=$('#imgsBox');if(d){d.innerHTML=imgsHtml();d.hidden=!d.innerHTML}updInfo()}
+/* guidance in bubbles: a small (i) beside the thing; tapping it shows the text (user rule 2026-12-08, as in Check and Organize) */
+const INF=txt=>`<button class="inf" data-info="${esc(txt)}" aria-label="${esc(L('شرح','Explanation'))}">${Studio.ic('info')}</button>`;
+function infoBub(el){const old=$('#bub');if(old){const same=old.dataset.for===el.dataset.info;old.remove();if(same)return}const b=document.createElement('div');b.id='bub';b.className='bub';b.dataset.for=el.dataset.info;b.dir=document.documentElement.dir;b.textContent=el.dataset.info;document.body.appendChild(b);
+  const r=el.getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;let x=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;b.style.left=x+'px';b.style.top=y+'px'}
+document.addEventListener('click',e=>{const i=e.target.closest&&e.target.closest('[data-info]');if(i){e.preventDefault();e.stopPropagation();infoBub(i);return}const b=$('#bub');if(b)b.remove()},true);
 function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h='';
-  if(!ex||!s){h=SEC(L('لا طالب','No student'),'',`<div class="s-hint">${esc(L('استورد ملف ZIP أو اختر طالبًا من القائمة.','Import a ZIP or choose a student from the list.'))}</div>`,1)}
+  {const fb=$('#hFlag');if(fb){fb.disabled=!s;fb.classList.toggle('on',!!(s&&s.rev))}}
+  if(!ex||!s){h=SEC(L('لا طالب','No student'),INF(L('استورد ملف ZIP بزر + بجانب التمرين، أو اختر طالبًا من لوحة التنقل.','Import a ZIP with the + beside Exercise, or choose a student in the Navigator.')),'',1)}
   else{const t=total(s,ex),qv=qVals(ex),items=ex.items||[],qm=s.qm||[],nl=s.notes||[],chips=(courseOf(ex)||{chips:[]}).chips;
-    h+=`<div class="s-sec"><div class="s-st"><span class="stn" dir="auto">${esc(s.name)}</span>${B('chevron-up','prevSt','prevSt')}${B('chevron-down','nextSt','nextSt')}${B('flag','rev','rev',s.rev?'on':'')}</div>${s.sid?`<div class="s-hint num">${esc(s.sid)}</div>`:''}<div class="imgs" id="imgsBox">${imgsHtml()}</div></div>`;
-    const ql=num(s.q)?`<b>${esc(L(QN[s.q][0],QN[s.q][1]))} · ${fmt(qv[s.q])}</b>`+(t.q&&t.miss?esc(L(` − ${fmt(t.miss*itemPen(ex))} (${t.miss} بند ناقص) = ${fmt(t.fin)}`,` − ${fmt(t.miss*itemPen(ex))} (${t.miss} missing) = ${fmt(t.fin)}`)):''):esc(L('اختر التقدير، أو أدخل المعايير بالأسفل','Choose a level, or fill in the criteria below'));
-    h+=SEC(L('تصحيح سريع','Quick grade'),'',`<div class="qg">${QN.map((q,i)=>`<button data-q="${i}" class="${s.q===i?'on':''}"${T(L(q[0],q[1])+' · '+fmt(qv[i]),'⌥'+(i+1))}>${fmt(qv[i])}</button>`).join('')}</div><div class="qline s-trim">${ql}</div>`+
+    const ql=num(s.q)?`<b>${esc(L(QN[s.q][0],QN[s.q][1]))} · ${fmt(qv[s.q])}</b>`+(t.q&&t.miss?esc(L(` − ${fmt(t.miss*itemPen(ex))} (${t.miss} بند ناقص) = ${fmt(t.fin)}`,` − ${fmt(t.miss*itemPen(ex))} (${t.miss} missing) = ${fmt(t.fin)}`)):''):'';
+    h+=SEC(L('تصحيح سريع','Quick grade'),INF(L('اختر التقدير بزر واحد، أو أدخل المعايير بالأسفل. ⌥1 … ⌥5','Choose a level with one tap, or fill in the criteria below. ⌥1 … ⌥5')),`<div class="qg">${QN.map((q,i)=>`<button data-q="${i}" class="${s.q===i?'on':''}"${T(L(q[0],q[1])+' · '+fmt(qv[i]),'⌥'+(i+1))}>${fmt(qv[i])}</button>`).join('')}</div>${ql?`<div class="qline s-trim">${ql}</div>`:''}`+
       (items.length?`<div class="qi">${items.map((it,i)=>`<label><input type="checkbox" data-qm="${i}" ${qm.includes(i)?'checked':''}><span dir="auto">${esc(it)}</span><span class="s-hint">−${fmt(itemPen(ex))}</span></label>`).join('')}</div>`:''),0,'g-quick');
-    h+=SEC(L('المعايير','Criteria'),'',`<div class="crits${t.q?' dim':''}" style="display:flex;flex-direction:column;gap:8px">${ex.crit.map(c=>{const v=s.sc[c.id];return `<div class="crit"><div class="h"><span dir="auto">${esc(c.name)}</span><span class="small">${esc(L('من ','of '))}${fmt(c.max)}</span></div><div class="stp"><input class="sc-in numin" data-c="${c.id}" type="text" inputmode="decimal" autocomplete="off" value="${num(v)?v:''}" placeholder="—" aria-label="${esc(c.name)}"><div class="ud"><button data-step="${c.id}" data-d="1" aria-label="+">${Studio.ic('chevron-up')}</button><button data-step="${c.id}" data-d="-1" aria-label="−">${Studio.ic('chevron-down')}</button></div></div></div>`}).join('')}</div>
+    h+=SEC(L('المعايير','Criteria'),'',`<div class="crits${t.q?' dim':''}" style="display:flex;flex-direction:column;gap:8px">${ex.crit.map(c=>{const v=s.sc[c.id];return `<div class="crit"><div class="h"><span dir="auto">${esc(c.name)}</span><span class="small">${esc(L('من ','of '))}${fmt(c.max)}</span></div><div class="stp"><input class="sc-in numin" data-c="${c.id}" type="text" inputmode="decimal" autocomplete="off" value="${num(v)?v:''}" placeholder="—" aria-label="${esc(c.name)}"><div class="ud"><button data-step="${c.id}" data-d="1" aria-label="+">${Studio.ic('plus')}</button><button data-step="${c.id}" data-d="-1" aria-label="−">${Studio.ic('minus')}</button></div></div></div>`}).join('')}</div>
       <div class="total ${t.all?'':'part'}" id="totBox">${totHtml(t)}</div>`,0,'g-crit');
-    h+=SEC(L('تعليقات للطالب','Comments for the student'),B('plus','addChip','addChip'),
-      (nl.length?`<div class="pills">${nl.map((n,i)=>`<div class="pill"><span>${esc(n)}</span><button class="s-btn" data-pill="${i}"${T(L('حذف','Delete'),L('يزيل هذا التعليق من الطالب','Removes this comment from the student'))}>${Studio.ic('x')}</button></div>`).join('')}</div>`:'')+
+    h+=SEC(L('تعليقات للطالب','Comments'),INF(L('التعليقات الجاهزة: اضغط للإضافة، ومرة أخرى للإزالة. + يضيف تعليقًا جاهزًا جديدًا للمساق.','Presets: tap to add, tap again to remove. + adds a new preset to the course.'))+B('plus','addChip','addChip'),
+      (nl.length?`<div class="pills">${nl.map((n,i)=>`<div class="pill"><span>${esc(n)}</span><button class="s-btn" data-pill="${i}"${T(L('حذف','Delete'),L('يزيل هذا التعليق من الطالب','Removes this comment from the student'))}>${Studio.ic('trash-2')}</button></div>`).join('')}</div>`:'')+
       `<textarea class="s-text note" id="note" dir="auto" placeholder="${esc(L('تعليق إضافي بالقلم أو لوحة المفاتيح','Extra comment: write with the Pencil or keyboard'))}">${esc(s.note)}</textarea>`+
-      (chips.length?`<div class="s-hint">${esc(L('الجاهزة: اضغط للإضافة، ومرة أخرى للإزالة','Presets: tap to add, tap again to remove'))}</div><div class="cc">${chips.map((c,i)=>`<button class="${nl.includes(c)?'on':''}" data-chip="${i}" dir="auto">${esc(c)}</button>`).join('')}</div>`:''),0,'g-notes');
-    const im=curIm(),seg=(a)=>`<div class="s-row" style="flex-wrap:wrap;gap:4px">${a.map(x=>`<button class="s-btn f${x[3]?' on':''}" data-act="${x[0]}" data-tk="${x[1]}">${x[2]}</button>`).join('')}</div>`;
-    h+=SEC(L('الصورة','Image'),'',seg([['rotL','rotL',ic('rotL')],['rotR','rotR',ic('rotR')],['flipH','flipH',ic('mirrorH'),im&&im.fh],['flipV','flipV',ic('mirrorV'),im&&im.fv]])+
-      seg([['boost','boost',ic('contrast'),V.boost],['hide','hideM',Studio.ic(V.hide?'eye-off':'eye'),V.hide],['fingers','fingers',ic('touch'),V.fingers]].concat(ex.ref?[['ref','ref',Studio.ic('image'),V.ref]]:[]).concat([['clear','clear',Studio.ic('trash-2')]])),0,'g-img')}
+      (chips.length?`<div class="cc">${chips.map((c,i)=>`<button class="${nl.includes(c)?'on':''}" data-chip="${i}" dir="auto">${esc(c)}</button>`).join('')}</div>`:''),0,'g-notes');
+}
   p.innerHTML=h;fillIcons(p);Studio.apply(p);
-  /* the image buttons' tooltips carry the extra description (rotation, flips) */
-  p.querySelectorAll('[data-tk=rotL],[data-tk=rotR]').forEach(b=>b.dataset.tip=Studio.t(b.dataset.tk)+'|'+Studio.t('rotD'));
-  p.querySelectorAll('[data-tk=flipH],[data-tk=flipV]').forEach(b=>b.dataset.tip=Studio.t(b.dataset.tk)+'|'+Studio.t('flipD'));
   updMarksBtn()}
 function refreshTotals(){const s=curSt(),ex=curEx();if(!s||!ex)return;const t=total(s,ex),el=$('#totBox');if(el){el.className='total'+(t.all?'':' part');el.innerHTML=totHtml(t)}
   if(t.q){renderPanel();renderNav();remindMarks();return}
@@ -990,34 +1020,55 @@ function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)ret
     if(b.id==='nOk'){const v=$('#nChip',m).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return}if(!c.chips.includes(v))c.chips.push(v);save();m.remove();renderPanel();toast(L('أُضيف التعليق إلى المساق','Comment added to the course'))}})}
 function renderAll(){if(V.tool==='frame')V.tool='pen';const ex=curEx();if(ex)S.cur.co=ex.course;renderNav();renderPanel();loadView()}
 
-/* ---------- bottom toolbar: tools, colours, thicknesses, drawing aids, hide panels ---------- */
+/* ---------- Toolbar: one row whose length never changes (user note 2026-12-09).
+   Tools: pen, highlighter, extended line, eraser; tapping the chosen tool again opens its options (core 1.11.0 Studio.toolPop).
+   Drawing aids: perspective, grid, snap, Ortho, fit. Image pop-over. Hide markup. Hide panels (stays). ---------- */
 let popFor=null;
 function closePop(){const p=$('#pop');if(p)p.remove();popFor=null}
 function placePop(p,btn){const r=btn.getBoundingClientRect();p.style.left=clamp(r.left+r.width/2-p.offsetWidth/2,8,innerWidth-p.offsetWidth-8)+'px';p.style.top=Math.max(8,r.top-p.offsetHeight-10)+'px'}
-function fillPop(){const p=$('#pop');if(!p)return;if(popFor==='grid'){fillGrid(p);fillIcons(p)}else if(popFor==='col'||popFor==='wid'){const k=curKind(),o=['eraser','vp'].includes(k)?null:PEN_OF(k);if(!o){closePop();return}p.innerHTML=popFor==='col'?colBtns(k,o):widBtns(k,o)}}
-function openPop(k){closePop();const btn=$(`[data-pop="${k}"]`);if(!btn)return;popFor=k;const p=document.createElement('div');p.id='pop';p.className='pop';document.body.appendChild(p);fillPop();placePop(p,btn)}
+function fillImg(p){const ex=curEx(),im=curIm(),b=(act,icn,tk,on)=>`<button class="ib${on?' on':''}" data-act="${act}" data-tk="${tk}"${T(Studio.t(tk),Studio.t(tk+'D')||'')}>${ic(icn)}</button>`;
+  p.innerHTML=b('rotL','rotL','rotL')+b('rotR','rotR','rotR')+b('flipH','mirrorH','flipH',im&&im.fh)+b('flipV','mirrorV','flipV',im&&im.fv)+'<span class="sep"></span>'+b('boost','contrast','boost',V.boost)+(ex&&ex.ref?b('ref','image','ref',V.ref):'');
+  p.querySelectorAll('[data-tk=rotL],[data-tk=rotR]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('rotD'));
+  p.querySelectorAll('[data-tk=flipH],[data-tk=flipV]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('flipD'))}
+function fillPop(){const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
+function openPop(k){closePop();Studio.closePop();const btn=$(`[data-pop="${k}"]`);if(!btn)return;popFor=k;const p=document.createElement('div');p.id='pop';p.className='pop';document.body.appendChild(p);fillPop()}
 document.addEventListener('pointerdown',e=>{if(popFor&&!(e.target.closest&&e.target.closest('#pop,[data-pop]')))closePop()},true);
-const toHex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#111111';
-function colBtns(k,o){const ch=isCh(k),pres=k==='mark'?UI.hlPre:UI.pre,cu=k==='mark'?UI.hlCust:UI.cust;
-  return pres.map((c,i)=>`<button class="s-btn${o.c===c?' on':''}" data-pre="${i}"${T(L('لون ','Colour ')+(i+1),'')}><i class="dotc${ch?' hl':''}" style="background:${c}"></i></button>`).join('')+
-    (o.c===cu&&!pres.includes(cu)?`<label class="s-btn on cust"${T(Studio.t('cust'),Studio.t('custD'))}><i class="dotc${ch?' hl':''}" style="background:${cu}"></i><input type="color" data-cust value="${toHex(cu)}"></label>`:`<button class="s-btn cust" data-custsel${T(Studio.t('cust'),Studio.t('custD'))}><i class="dotc${ch?' hl':''}" style="background:${cu}"></i><span class="cdot"></span></button>`)}
-function widBtns(k,o){const ch=isCh(k),wi=clamp(num(o.wi)?o.wi:1,0,4);return [0,1,2,3,4].map(i=>`<button class="s-btn${wi===i?' on':''}" data-wset="${i}"${T(L('السماكة ','Thickness ')+(i+1),String(i+1))}><i class="wbar${ch?' ch':''}" style="height:${ch?6+i*3:[1,2,3,5,7][i]}px"></i></button>`).join('')}
+function rePlace(p,btn){const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';p.style.top=Math.max(8,r.top-h-8)+'px'}
+const ANG_MIN=-90,ANG_MAX=90;
+/* options of the chosen tool, from its own button: colours (4) and thicknesses (3); the highlighter adds its angle; the eraser its two ways */
+function openToolOpts(btn){closePop();const k=V.tool;
+  if(k==='eraser'){const p=Studio.toolPop(btn,[],null);p.innerHTML='';
+    const r=document.createElement('div');r.className='r';
+    [['part',L('جزء من الخط','Part of a line')],['whole',L('الخط كاملًا','Whole line')]].forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='tx'+((UI.erM==='part'?'part':'whole')===v?' on':'');b.textContent=t;
+      b.onclick=ev=>{ev.stopPropagation();UI.erM=v;uiSave();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};r.appendChild(b)});
+    const r2=document.createElement('div');r2.className='r';const c=document.createElement('button');c.type='button';c.className='tx';c.innerHTML=Studio.ic('trash-2')+' '+esc(L('مسح كل التصحيح','Clear all markup'));
+    c.onclick=ev=>{ev.stopPropagation();Studio.closePop();clearAll()};r2.appendChild(c);
+    p.appendChild(r);p.appendChild(document.createElement('hr'));p.appendChild(r2);rePlace(p,btn);return}
+  const o=PEN_OF(k),ch=isCh(k),pres=k==='mark'?UI.hlPre:UI.pre;
+  const p=Studio.toolPop(btn,[{k:'color',v:o.c,items:pres.map(v=>({v}))},{k:'width',v:wIdx(o),items:[0,1,2].map(i=>({v:i,w:ch?[4,7,10][i]:[1.5,3,5][i],t:L('السماكة ','Thickness ')+(i+1)}))}],
+    (kk,v)=>{if(kk==='color'){o.c=v;Studio.toolDot(btn,v)}else o.w3=+v;penSave()});
+  if(ch){const r=document.createElement('div');r.className='r';const val=()=>(o.a||0)+'°';
+    r.innerHTML=`<span class="lab3">${esc(L('الميل','Angle'))}</span><div class="angs"><button data-d="-15" aria-label="−15°">${ic('minus')}</button><span class="angt">${val()}</span><button data-d="15" aria-label="+15°">${ic('plus')}</button></div>`;
+    r.addEventListener('click',ev=>{const b=ev.target.closest('button[data-d]');if(!b)return;ev.stopPropagation();o.a=clamp((o.a||0)+(+b.dataset.d),ANG_MIN,ANG_MAX);r.querySelector('.angt').textContent=val();penSave()});
+    p.appendChild(document.createElement('hr'));p.appendChild(r)}
+  rePlace(p,btn)}
+function clearAll(){if(V.strokes.length){snap();V.strokes=[];persist();drawInk();toast(L('مُسح كل التصحيح، والتراجع يعيده','All markup cleared — Undo brings it back'))}else toast(L('لا تصحيح على هذه الصورة','No markup on this image'));renderBar()}
 function renderBar(){
-  if(!['pen','mark','line','ext','eraser','vp'].includes(V.tool))V.tool='pen';
-  const k=V.tool,o=['eraser','vp'].includes(k)?null:PEN_OF(k),min=$('#app').classList.contains('s-min'),h=[];
+  if(!['pen','mark','ext','eraser','vp'].includes(V.tool))V.tool='pen';
+  const min=$('#app').classList.contains('s-min'),h=[];
   const tb=(t,g,tk)=>`<button class="s-btn${V.tool===t?' on':''}" data-tool="${t}" data-gic="${g}" data-tk="${tk}"></button>`;
-  h.push(tb('pen','pen','tPen')+tb('mark','mark','tMark')+tb('line','line','tLine')+tb('ext','ext','tExt')+tb('eraser','eraser','tErase'));
-  if(o){const narrow=innerWidth<1000,ch=isCh(k),wi=clamp(num(o.wi)?o.wi:1,0,4);
-    if(narrow)h.push('<span class="s-vsep"></span>'+`<button class="s-btn${popFor==='col'?' on':''}" data-pop="col"${T(L('اللون','Colour'),L('ألوان القلم','Pen colours'))}><i class="dotc${ch?' hl':''}" style="background:${o.c}"></i></button><button class="s-btn${popFor==='wid'?' on':''}" data-pop="wid"${T(L('السماكة','Thickness'),'1–5')}><i class="wbar${ch?' ch':''}" style="height:${ch?6+wi*3:[1,2,3,5,7][wi]}px"></i></button>`);
-    else h.push('<span class="s-vsep"></span>'+colBtns(k,o)+'<span class="s-vsep"></span>'+widBtns(k,o))}
-  h.push('<span class="s-vsep"></span>'+`<button class="s-btn${UI.grid.t!=='none'||V.tool==='vp'?' on':''}" data-pop="grid" data-ic="perspective" data-tk="grid"></button>`+
-    `<button class="s-btn${UI.snap?' on':''}" data-act="snap" data-ic="magnet" data-tk="snap"></button><button class="s-btn${UI.constrain?' on':''}" data-act="constrain" data-ic="ruler" data-tk="con"></button><button class="s-btn" data-act="fit" data-ic="scan" data-tk="fit"></button>`);
+  h.push(tb('pen','pen','tPen')+tb('mark','mark','tMark')+tb('ext','ext','tExt')+tb('eraser','eraser','tErase'));
+  h.push('<span class="s-vsep"></span>'+`<button class="s-btn${UI.grid.t==='per'||V.tool==='vp'?' on':''}" data-pop="per" data-ic="perspective" data-tk="grid"></button>`+
+    `<button class="s-btn${sqOn()?' on':''}" data-pop="sq" data-ic="grid-3x3" data-tk="sqg"></button>`+
+    `<button class="s-btn${UI.snap?' on':''}" data-act="snap" data-ic="magnet" data-tk="snap"></button>`+GB('ortho','con','constrain',UI.constrain?'on':'')+`<button class="s-btn" data-act="fit" data-ic="scaling" data-tk="fit"></button>`);
+  h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button><button class="s-btn${V.hide?' on':''}" data-act="hide" data-ic="${V.hide?'eye-off':'eye'}" data-tk="hideM"></button>`);
   h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
   const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);
+  for(const k of['pen','mark','ext']){const b=c.querySelector(`[data-tool="${k}"]`);if(b)Studio.toolDot(b,PEN_OF(k).c)}
   const hu=$('#hUndo'),hr=$('#hRedo');if(hu)hu.disabled=!V.hist.length;if(hr)hr.disabled=!V.fut.length;
   if(popFor){const b=$(`[data-pop="${popFor}"]`),p=$('#pop');if(b&&p)placePop(p,b)}}
 function rotate(d){const im=curIm();if(!im)return;im.rot=(((im.rot||0)+d)%360+360)%360;save();fitView();drawInk()}
-function flip(k){const im=curIm();if(!im)return;im[k]=!im[k];save();applyT();renderPanel()}
+function flip(k){const im=curIm();if(!im)return;im[k]=!im[k];save();applyT();fillPop()}
 function undo(){if(!V.hist.length)return;V.fut.push(V.strokes);V.strokes=V.hist.pop();persist();drawInk();renderBar()}
 function redo(){if(!V.fut.length)return;V.hist.push(V.strokes);V.strokes=V.fut.pop();persist();drawInk();renderBar()}
 
@@ -1025,10 +1076,10 @@ function redo(){if(!V.fut.length)return;V.hist.push(V.strokes);V.strokes=V.fut.p
 const fmtSize=b=>b>=1048576?(Math.round(b/104857.6)/10)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const typeName=t=>{t=String(t||'').toLowerCase();const m={'image/jpeg':'JPEG','image/jpg':'JPEG','image/png':'PNG','image/heic':'HEIC','image/heif':'HEIF','image/webp':'WEBP','image/gif':'GIF','image/bmp':'BMP','image/tiff':'TIFF'};return m[t]||(t.split('/')[1]||'').toUpperCase()||'Image'};
 let infoId=null,infoB=null;
-function updInfo(){const id=V.imgId,out=[],st=curSt();if(st)out.push(st.name);
+function updInfo(){const id=V.imgId,out=[],st=curSt();if(st&&st.sid)out.push(L('الرقم الجامعي ','Student ID ')+st.sid);
   if(id&&V.iw){if(infoId!==id){infoId=id;infoB=null;getImg(id).then(b=>{if(infoId===id&&b){infoB={size:b.size,type:b.type};updInfo()}}).catch(()=>{})}
-    const im=curIm();out.push(Math.round(V.iw)+' × '+Math.round(V.ih)+' px'+(im&&im.pdf?' · PDF '+im.pdf.p:''));if(infoB)out.push(fmtSize(infoB.size)+' · '+typeName(infoB.type));
-    const n=V.strokes.length;out.push(L(n+' علامة تصحيح',n+(n===1?' mark':' marks'))+' · '+(V.fit?Math.round(V.sc/V.fit*100):100)+'%')}
+    const im=curIm();const LI=x=>'\u2066'+x+'\u2069';out.push(LI(Math.round(V.iw)+' × '+Math.round(V.ih)+' px'+(im&&im.pdf?' · PDF '+im.pdf.p:'')));if(infoB)out.push(LI(fmtSize(infoB.size)+' · '+typeName(infoB.type)));
+    const n=V.strokes.length;out.push(L(n+' علامة تصحيح',n+(n===1?' mark':' marks')))}
   Studio.info(out)}
 {const _d=drawInk;drawInk=function(){const r=_d.apply(this,arguments);updInfo();return r}}
 
@@ -1036,10 +1087,14 @@ function updInfo(){const id=V.imgId,out=[],st=curSt();if(st)out.push(st.name);
 function openMenu(btn){const dark=Studio.theme()==='dark',en=Studio.lang()==='en';
   Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>$('#fZip').click()},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
   {ic:'upload',t:L('تصدير…','Export…'),act:openExport},{ic:'table-2',t:L('ورقة مودل…','Moodle worksheet…'),act:()=>{if(!curEx())return toast(L('اختر تمرينًا أولًا','Choose an exercise first'));$('#fMoodle').click()}},'-',
+  {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings},
   {ic:'message-square-text',t:L('ملاحظات التعديل','Notes for changes'),act:()=>Studio.notes()},
   {ic:dark?'sun':'moon',t:dark?L('المظهر الفاتح','Light appearance'):L('المظهر الداكن','Dark appearance'),act:()=>Studio.setTheme(dark?'light':'dark')},
   {ic:'languages',t:en?'العربية':'English',act:()=>Studio.setLang(en?'ar':'en')},
   {ic:'keyboard',t:L('اختصارات لوحة المفاتيح','Keyboard shortcuts'),kbd:'?',act:showKeys}])}
+/* app settings (core 1.11.0): app-wide choices, and at the bottom the app, version and file info that used to sit at the bottom of the screen */
+function openAppSettings(){const body=`<label class="chk" style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" id="setFing" ${V.fingers?'checked':''}><span>${esc(L('الرسم بالإصبع','Finger drawing'))}</span>${INF(L('الإصبع يرسم، وإصبعان للتحريك والتكبير. القلم يرسم دائمًا.','A finger draws; two fingers pan and zoom. The Pencil always draws.'))}</label>`;
+  const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.onchange=()=>{V.fingers=f.checked;UI.fingers=V.fingers;uiSave()}}
 function openPull(){window.open('./moodle-pull.html','_blank')}
 /* ---------- Send to Marks (Studio bus: organize-inbox repo, marks-index.json + marks-in.json; see handoff/STUDIO_BUS_v1.md) ---------- */
 const BUS_IN='marks-in.json',BUS_IDX='marks-index.json';
@@ -1085,23 +1140,22 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
       catch(err){ex.mkPend=batch;save();m.remove();toast(L('تعذّر الإرسال الآن؛ سيُعاد تلقائيًا عند توفر الإنترنت','Could not send now; it will retry when online'))}}})}
 
 /* ---------- keyboard shortcuts ---------- */
-function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['L',L('خط مستقيم','Straight line')],['X',L('خط ممتد','Extended line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3 · 4 · 5',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('تقييد أثناء الرسم: أفقي، عمودي، 45°','Constrain while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
+function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['X',L('خط ممتد','Extended line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('Ortho أثناء الرسم: أفقي، عمودي، 45°','Ortho while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
   const m=modal(`<div class="mh"><h2>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</h2><button class="ib" id="kX">${ic('close')}</button></div><table class="keys">${rows.map(([k,n])=>`<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(n)}</td></tr>`).join('')}</table><div class="small">${L('تعمل مع لوحة المفاتيح العربية أيضًا.','Works with an Arabic keyboard layout too.')}</div>`);
   m.addEventListener('click',e=>{if(e.target.closest('#kX'))m.remove()})}
 
 /* ---------- wiring ---------- */
 document.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('.modal'))return;
-  const t=e.target.closest('[data-tool],[data-custsel],[data-pre],[data-wset],[data-gu],[data-pop],[data-gt],[data-gs],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-tool],[data-gu],[data-pop],[data-gt],[data-gs],[data-qs],[data-sq],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
   if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
-  else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop();const b=$('[data-pop="grid"]'),pp=$('#pop');if(b&&pp)placePop(pp,b)}
-  else if(d.gs){const G=gridDef(),k=G.t==='per'?'s':G.u==='in'?'inch':'cm';G[k]=clamp(G[k]+(G.t==='per'?-(+d.gs):+d.gs),0,4);uiSave();drawGrid();fillPop()}
+  else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop()}
+  else if(d.gs){const G=gridDef();G.s=clamp(G.s-(+d.gs),0,4);uiSave();drawGrid();fillPop()}
+  else if(d.qs){const G=gridDef(),k=G.u==='in'?'inch':'cm';G[k]=clamp(G[k]+(+d.qs),0,4);uiSave();drawGrid();fillPop()}
+  else if(d.sq){const Q=UI.sq||{};UI.sq={on:d.sq!=='off',st:d.sq==='off'?(Q.st||'l'):d.sq};uiSave();drawGrid();renderBar();fillPop()}
   else if(d.gu){gridDef().u=d.gu;uiSave();drawGrid();fillPop()}
   else if(d.gn){UI.grid.n=+d.gn;uiSave();drawGrid();fillPop()}
-  else if(d.tool){V.tool=d.tool;if(popFor!=='grid')closePop();renderBar()}
-  else if(d.custsel!==undefined){const k=curKind(),o=PEN_OF(k);o.c=k==='mark'?UI.hlCust:UI.cust;penSave();renderBar();fillPop()}
-  else if(d.pre!==undefined){const k=curKind(),o=PEN_OF(k),pres=k==='mark'?UI.hlPre:UI.pre;o.c=pres[+d.pre];penSave();if(popFor==='col')closePop();renderBar()}
-  else if(d.wset!==undefined){PEN_OF(curKind()).wi=+d.wset;penSave();if(popFor==='wid')closePop();renderBar()}
+  else if(d.tool){if(V.tool===d.tool&&d.tool!=='vp'){openToolOpts(t);return}V.tool=d.tool;closePop();Studio.closePop();renderBar()}
   else if(d.step){stepVal(d.step,+d.d)}
   else if(d.q!==undefined){setQuick(+d.q)}
   else if(d.st){selectSt(d.st)}
@@ -1110,36 +1164,37 @@ document.addEventListener('click',e=>{
   else if(d.img!==undefined){S.cur.img=+d.img;save();loadView()}
   else switch(d.act){
     case'undo':undo();break;case'redo':redo();break;
-    case'clear':if(V.strokes.length){snap();V.strokes=[];persist();drawInk();toast(L('مُسح كل التصحيح، والتراجع يعيده','All markup cleared — Undo brings it back'))}else toast(L('لا تصحيح على هذه الصورة','No markup on this image'));renderBar();break;
-    case'fingers':V.fingers=!V.fingers;renderPanel();toast(V.fingers?L('الإصبع يرسم الآن، وإصبعان للتكبير','Finger now draws. Use two fingers to zoom'):L('الإصبع للتحريك والتكبير، والقلم يرسم','Finger pans and zooms; the Pencil draws'));break;
-    case'boost':V.boost=!V.boost;pic.style.filter=V.boost?'contrast(1.4) brightness(1.06) grayscale(.2)':'none';renderPanel();break;
-    case'hide':V.hide=!V.hide;ink.style.opacity=hlc.style.opacity=V.hide?0:1;renderPanel();break;
-    case'ref':V.ref=!V.ref;if(!V.ref)rw.classList.remove('full');renderPanel();loadRef();break;
+    case'clear':clearAll();break;
+    case'fingers':V.fingers=!V.fingers;UI.fingers=V.fingers;uiSave();toast(V.fingers?L('الإصبع يرسم الآن، وإصبعان للتكبير','Finger now draws. Use two fingers to zoom'):L('الإصبع للتحريك والتكبير، والقلم يرسم','Finger pans and zooms; the Pencil draws'));break;
+    case'boost':V.boost=!V.boost;pic.style.filter=V.boost?'contrast(1.4) brightness(1.06) grayscale(.2)':'none';fillPop();break;
+    case'hide':V.hide=!V.hide;ink.style.opacity=hlc.style.opacity=V.hide?0:1;renderBar();break;
+    case'ref':V.ref=!V.ref;if(!V.ref)rw.classList.remove('full');fillPop();loadRef();break;
     case'refFull':rw.classList.add('full');refBtns();break;
     case'refRestore':rw.classList.remove('full');refBtns();refCorner();break;
-    case'refClose':V.ref=false;rw.classList.remove('full');renderPanel();loadRef();break;
+    case'refClose':V.ref=false;rw.classList.remove('full');fillPop();loadRef();break;
     case'rotL':rotate(-90);break;case'rotR':rotate(90);break;
     case'flipH':flip('fh');break;case'flipV':flip('fv');break;
     case'fit':fitView();break;case'keys':showKeys();break;case'nextSt':stepSt(1);break;case'prevSt':stepSt(-1);break;
     case'rev':{const s=curSt();if(s){s.rev=!s.rev;save();renderPanel();renderNav()}}break;
-    case'addChip':addChip();break;case'settings':openSettings();break;case'marks':sendMarks();break;
+    case'addChip':addChip();break;case'newCo':newCourse();break;
+    case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;
     case'constrain':UI.constrain=!UI.constrain;uiSave();renderBar();toast(UI.constrain?L('التقييد مفعّل: أفقي وعمودي و45°','Constrain on: horizontal, vertical and 45°'):L('التقييد متوقف','Constrain off'));break;
-    case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + شبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
+    case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + الشبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
     case'vpTool':V.tool=V.tool==='vp'?'pen':'vp';renderBar();fillPop();if(V.tool==='vp')toast(L('اضغط على اللوحة لوضع نقطة تلاشي، واسحبها لتحريكها','Tap the plate to place a vanishing point; drag it to move it'));break;
     case'vpClear':{const Lp=vpList();Lp.length=0;save();drawGrid()}break;
     case'import':$('#fZip').click();break;case'pull':openPull();break;case'demo':addDemo();break}});
 $('#navBody').addEventListener('change',e=>{if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
-$('#navBody').addEventListener('click',e=>{const c=e.target.closest('#coBtn');if(c){pickCourse(c);return}const x=e.target.closest('[data-ex]');if(x&&x.dataset.ex!==S.cur.ex){S.cur.pad=false;S.cur.ex=x.dataset.ex;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}});
+$('#navBody').addEventListener('click',e=>{const c=e.target.closest('#coBtn');if(c){pickCourse(c);return}const x=e.target.closest('#exBtn');if(x){pickEx(x);return}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
+  if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}{const b=$('#bub');if(b){b.remove();return}}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
   if(e.key==='Shift')V.shift=true;
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('.modal'))return;
   if(e.code==='Space'){e.preventDefault();V.space=true;stage.style.cursor='grab';return}
   if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();setQuick(+e.code.slice(5)-1);return}
-  if(!e.metaKey&&!e.ctrlKey&&!e.altKey){const K={KeyP:'pen',KeyH:'mark',KeyL:'line',KeyX:'ext',KeyE:'eraser'}[e.code];
-    if(K){V.tool=K;closePop();renderBar();return}
-    if(/^Digit[1-5]$/.test(e.code)&&!['eraser','vp'].includes(V.tool)){PEN_OF(curKind()).wi=+e.code.slice(5)-1;penSave();renderBar();return}
+  if(!e.metaKey&&!e.ctrlKey&&!e.altKey){const K={KeyP:'pen',KeyH:'mark',KeyX:'ext',KeyE:'eraser'}[e.code];
+    if(K){V.tool=K;closePop();Studio.closePop();renderBar();return}
+    if(/^Digit[1-3]$/.test(e.code)&&!['eraser','vp'].includes(V.tool)){PEN_OF(curKind()).w3=+e.code.slice(5)-1;penSave();renderBar();toast(L('السماكة ','Thickness ')+e.code.slice(5));return}
     if(e.code==='KeyG'){const G=UI.grid;G.t=G.t==='per'?'none':'per';if(G.t==='none'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();toast(G.t==='per'?L('شبكة المنظور ظاهرة','Perspective grid shown'):L('الشبكة مخفية','Grid hidden'));return}
     if(e.code==='KeyS'){UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل','Snap on'):L('الالتقاط متوقف','Snap off'));return}
     if(e.code==='KeyF'){fitView();return}
@@ -1150,12 +1205,10 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(e.key==='Shift')V.shift=false;if(e.code==='Space'){V.space=false;stage.style.cursor=''}});
 addEventListener('blur',()=>{V.shift=false;V.space=false;stage.style.cursor=''});
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.matches&&t.matches('[data-cust]')){const k=curKind(),o=PEN_OF(k),c=t.value;if(k==='mark')UI.hlCust=c;else UI.cust=c;o.c=c;const i=t.parentElement.querySelector('i');if(i)i.style.background=c;penSave();uiSave();return}
   if(t.classList&&t.classList.contains('numin')){const v=normNum(t.value);if(v!==t.value)t.value=v}
   if(t.id==='note'){const s=curSt();if(s){s.note=t.value;save()}}
   else if(t.classList&&t.classList.contains('sc-in')){const v=t.value.trim()===''?null:parseFloat(t.value);setVal(t.dataset.c,v)}});
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.matches&&t.matches('[data-cust]')){renderBar();fillPop();return}
   if(t.matches&&t.matches('[data-qm]')){const s=curSt();if(!s)return;const i=+t.dataset.qm;s.qm=(s.qm||[]).filter(x=>x!==i);if(t.checked)s.qm.push(i);save();refreshTotals();return}
   if(t.classList&&t.classList.contains('sc-in')){const s=curSt();t.value=num(s.sc[t.dataset.c])?s.sc[t.dataset.c]:''}});
 addEventListener('resize',()=>{closePop();hideTip();setTimeout(()=>{renderBar();if(!V.zoomed)fitView();if(V.ref&&!rw.hidden)refCorner()},120)});
@@ -1168,10 +1221,11 @@ $('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const 
 /* ---------- start ---------- */
 let started=false;
 Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
-  onLang:()=>{if(started){renderNav();renderPanel();renderBar();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
+  onLang:()=>{{const b=document.getElementById('bub');if(b)b.remove()}if(started){renderNav();renderPanel();renderBar();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
+  V.fingers=!!UI.fingers;if(V.tool==='line')V.tool='pen';
   migrate();gridFix();if(/[?&#]sample\b/.test(location.search+location.hash))setTimeout(addDemo,300);S.cur.pad=false;
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}{const e=curEx();if(e)S.cur.co=e.course}
   started=true;renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000)})})();
