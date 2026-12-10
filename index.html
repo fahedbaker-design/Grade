@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.16.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.17.0">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -54,12 +54,6 @@
 .s-pop.opt .angs{background:var(--menuh)}
 .s-pop.opt .angs button{color:inherit}
 .s-pop.opt .lab3{font-size:var(--fs);opacity:.7;padding-inline:6px;white-space:nowrap}
-/* guidance in bubbles (as in Check and Organize) */
-.inf{width:24px;height:24px;border:0;background:none;padding:0;display:inline-grid;place-items:center;color:var(--ink3);position:relative;flex:none;vertical-align:middle}
-.inf::after{content:'';position:absolute;inset:-8px}
-.inf svg.i{width:16px;height:16px}
-.s-st .inf{margin-inline-start:-4px}
-.bub{position:fixed;z-index:95;max-width:min(320px,90vw);background:var(--on);color:var(--onink);border-radius:var(--rb);padding:8px 12px;font-size:var(--fs);line-height:1.5;box-shadow:var(--sh)}
 .colb{display:flex;flex-direction:column}
 
 /* ---- pop-overs of the toolbar (perspective, grid, image) ---- */
@@ -193,12 +187,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.16.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.16.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.17.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.17.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.9.0';
+const APP_VER='4.10.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -733,7 +727,7 @@ function openSettings(){
    <div class="sumrow"><span class="small" id="sSum"></span><button class="btn" id="sAdd">${ic('plus')}${L('إضافة معيار','Add criterion')}</button></div>
    <div class="fld"><span class="lab">${L('التصحيح السريع: درجة كل تقدير من الدرجة النهائية','Quick grading: the mark of each level, out of the final grade')}</span>
      <div class="row">${QN.map((q,i)=>`<label style="flex:1;min-width:64px">${L(q[0],q[1])}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" data-qv="${i}" value="${fmt(qv[i])}"></label>`).join('')}</div>
-     <label class="chk"><input type="checkbox" id="sQNext" ${ex.qNext===false?'':'checked'}> ${L('بعد اختيار التقدير انتقل إلى الطالب التالي','After choosing a level, go to the next student')}</label></div>
+     ${Studio.setRow({label:L('بعد اختيار التقدير انتقل إلى الطالب التالي','After choosing a level, go to the next student'),end:Studio.sw(ex.qNext!==false,'id="sQNext"')})}</div>
    <label>${L('بنود التعليمات (بند في كل سطر). كل بند ناقص يخصم:','Instruction items (one per line). Each missing item takes off:')} <input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sItemPen" value="${fmt(itemPen(ex))}" style="width:72px;display:inline-block"><textarea id="sItems" placeholder="${esc(L('مثال: الإطار ومربع العنوان','e.g. Frame and title block'))}"></textarea></label>
    <div class="grp"><div class="fld"><span class="lab">${L('صورة المرجع','Reference image')}</span><div class="row"><button class="btn" id="sRef">${ex.ref?L('استبدال','Replace'):L('اختيار','Choose')}</button>${ex.ref?`<button class="btn" id="sRefDel">${L('إزالة','Remove')}</button>`:''}</div></div>
      <div class="fld"><span class="lab">${L('النسخة الاحتياطية','Backup')}</span><div class="row"><button class="btn" id="sBak">${L('حفظ','Save')}</button><button class="btn" id="sRest">${L('استعادة','Restore')}</button></div></div><button class="btn danger" id="sDel">${L('حذف هذا التمرين','Delete this exercise')}</button></div>
@@ -746,7 +740,7 @@ function openSettings(){
     if(el){el.textContent=L('المساحة المستعملة','Storage used')+': …'+tail;try{navigator.storage.estimate().then(q=>{el.textContent=L('المساحة المستعملة','Storage used')+': '+fmtSize(q.usage||0)+tail}).catch(()=>{el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail})}catch(e){el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail}}}
   const commitChips=()=>{};
   const commitQuick=()=>{const v=[...m.querySelectorAll('[data-qv]')].map(x=>parseFloat(normNum(x.value)));if(v.every(x=>!isNaN(x)))ex.qv=v.map(x=>clamp(x,0,ex.final));
-    ex.items=$('#sItems',m).value.split('\n').map(x=>x.trim()).filter(Boolean);const ip=parseFloat(normNum($('#sItemPen',m).value));if(!isNaN(ip))ex.itemPen=clamp(ip,0,ex.final);ex.qNext=$('#sQNext',m).checked};
+    ex.items=$('#sItems',m).value.split('\n').map(x=>x.trim()).filter(Boolean);const ip=parseFloat(normNum($('#sItemPen',m).value));if(!isNaN(ip))ex.itemPen=clamp(ip,0,ex.final);ex.qNext=$('#sQNext',m).classList.contains('on')};
   const commitCoName=()=>{const i=$('#sCoName',m);if(i){const c=co();if(c)c.name=i.value.trim()}};
   /* the course field: a list with a pen button inside it; the pen turns the same field into a name box */
   const drawCo=()=>{const c=co();$('#cof',m).innerHTML=coEdit
@@ -879,7 +873,7 @@ function openExport(){
   const all=exStudents(),g=all.filter(s=>total(s,ex).all).length;
   const m=modal(`<div class="mh"><h2>${L('تصدير','Export')}</h2><button class="ib" id="xClose"${T(L('إغلاق','Close'),'')}>${ic('close')}</button></div><div class="small">${L(`اكتمل تصحيح ${g} من ${all.length} طالبًا.`,`${g} of ${all.length} students fully graded.`)}</div>
    <button class="btn dark" id="xZip">${L('ملفات الطلاب المصحّحة (ZIP)','Marked-up student files (ZIP)')}</button>
-   <label class="chk"><input type="checkbox" id="xBand" checked> ${L('إضافة الدرجات والتعليقات أسفل الصورة','Add grades and comments below the image')}</label>
+   ${Studio.setRow({label:L('إضافة الدرجات والتعليقات أسفل الصورة','Add grades and comments below the image'),end:Studio.sw(true,'id="xBand"')})}
    <div class="small">${L('جاهزة للرفع إلى مودل كملفات تغذية راجعة.','Ready to upload to Moodle as feedback files.')}</div>
    <div class="pair"><button class="btn" id="xCsv">${L('كشف الدرجات (CSV)','Grade sheet (CSV)')}</button><button class="btn" id="xMoodle">${ic('sheet')}${L('ورقة مودل','Moodle worksheet')}</button></div>
    <div class="small">${L('اختر ورقة التصحيح التي نزّلتها من مودل، فيملأ التطبيق الدرجات والتعليقات.','Choose the grading worksheet downloaded from Moodle. The app fills in grades and comments.')}</div>`);
@@ -887,7 +881,7 @@ function openExport(){
     if(b.id==='xClose'){m.remove();return}
     if(b.id==='xCsv')exportCsv();
     if(b.id==='xMoodle'){m.remove();$('#fMoodle').click()}
-    if(b.id==='xZip'){const band=$('#xBand',m).checked;m.remove();exportZip(band)}})}
+    if(b.id==='xZip'){const band=$('#xBand',m).classList.contains('on');m.remove();exportZip(band)}})}
 
 
 /* =====================================================================
@@ -1060,10 +1054,7 @@ function imgsHtml(){const s=curSt();if(!s||s.imgs.length<2)return s&&s.skipped?`
   return s.imgs.map((m,i)=>`<button class="n${i===S.cur.img?' on':''}" data-img="${i}"${T(L('صورة ','Image ')+(i+1),'← →')}>${i+1}</button>`).join('')+(s.skipped?`<span class="s-hint">· ${esc(L(`${s.skipped} غير مدعوم`,`${s.skipped} unsupported`))}</span>`:'')}
 function renderThumbs(){const d=$('#imgsBox');if(d){d.innerHTML=imgsHtml();d.hidden=!d.innerHTML}updInfo()}
 /* guidance in bubbles: a small (i) beside the thing; tapping it shows the text (user rule 2026-12-08, as in Check and Organize) */
-const INF=txt=>`<button class="inf" data-info="${esc(txt)}" aria-label="${esc(L('شرح','Explanation'))}">${Studio.ic('info')}</button>`;
-function infoBub(el){const old=$('#bub');if(old){const same=old.dataset.for===el.dataset.info;old.remove();if(same)return}const b=document.createElement('div');b.id='bub';b.className='bub';b.dataset.for=el.dataset.info;b.dir=document.documentElement.dir;b.textContent=el.dataset.info;document.body.appendChild(b);
-  const r=el.getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;let x=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;b.style.left=x+'px';b.style.top=y+'px'}
-document.addEventListener('click',e=>{const i=e.target.closest&&e.target.closest('[data-info]');if(i){e.preventDefault();e.stopPropagation();infoBub(i);return}const b=$('#bub');if(b)b.remove()},true);
+const INF=txt=>Studio.inf(txt);
 function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h='';
   {const fb=$('#hFlag');if(fb){fb.disabled=!s;fb.classList.toggle('on',!!(s&&s.rev))}}
   if(!ex||!s){h=SEC(L('لا طالب','No student'),INF(L('استورد ملف ZIP بزر + بجانب التمرين، أو اختر طالبًا من لوحة التنقل.','Import a ZIP with the + beside Exercise, or choose a student in the Navigator.')),'',1)}
@@ -1173,8 +1164,8 @@ function openMenu(btn){const dark=Studio.theme()==='dark',en=Studio.lang()==='en
   {ic:'languages',t:en?'العربية':'English',act:()=>Studio.setLang(en?'ar':'en')},
   {ic:'keyboard',t:L('اختصارات لوحة المفاتيح','Keyboard shortcuts'),kbd:'?',act:showKeys}])}
 /* app settings (core 1.11.0): app-wide choices, and at the bottom the app, version and file info that used to sit at the bottom of the screen */
-function openAppSettings(){const body=`<label class="chk" style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" id="setFing" ${V.fingers?'checked':''}><span>${esc(L('الرسم بالإصبع','Finger drawing'))}</span>${INF(L('الإصبع يرسم، وإصبعان للتحريك والتكبير. القلم يرسم دائمًا.','A finger draws; two fingers pan and zoom. The Pencil always draws.'))}</label>`;
-  const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.onchange=()=>{V.fingers=f.checked;UI.fingers=V.fingers;uiSave()}}
+function openAppSettings(){const body=Studio.setRow({label:L('الرسم بالإصبع','Finger drawing'),info:L('الإصبع يرسم، وإصبعان للتحريك والتكبير. القلم يرسم دائمًا.','A finger draws; two fingers pan and zoom. The Pencil always draws.'),end:Studio.sw(!!V.fingers,'id="setFing"')});
+  const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.addEventListener('change',e=>{V.fingers=!!(e.detail&&e.detail.value);UI.fingers=V.fingers;uiSave()})}
 function openPull(){window.open('./moodle-pull.html','_blank')}
 /* ---------- Send to Marks (Studio bus: organize-inbox repo, marks-index.json + marks-in.json; see handoff/STUDIO_BUS_v1.md) ---------- */
 /* two buses (Marks 2.5.0): the owner's key reads organize-inbox (marks-index.json, marks-in.json); an assistant's key sees only the private
@@ -1274,7 +1265,7 @@ document.addEventListener('click',e=>{
 $('#navBody').addEventListener('change',e=>{if(e.target.closest('#secSeg')){S.cur.sec=e.detail.value||null;const v=visible();if(v.length&&!v.includes(curSt())){S.cur.st=v[0].id;S.cur.img=0;save();renderAll();return}save();renderNav();return}if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}{const b=$('#bub');if(b){b.remove();return}}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
+  if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
   if(e.key==='Shift')V.shift=true;
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('.modal'))return;
   if(e.code==='Space'){e.preventDefault();V.space=true;stage.style.cursor='grab';return}
@@ -1308,7 +1299,7 @@ $('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const 
 /* ---------- start ---------- */
 let started=false;
 Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
-  onLang:()=>{{const b=document.getElementById('bub');if(b)b.remove()}if(started){renderNav();renderPanel();renderBar();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
+  onLang:()=>{if(started){renderNav();renderPanel();renderBar();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
