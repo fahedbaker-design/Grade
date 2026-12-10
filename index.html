@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.13.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.14.0">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -190,12 +190,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.13.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.13.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.14.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.14.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.2.1';
+const APP_VER='4.3.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -740,7 +740,6 @@ function openSettings(){
      <div class="row">${QN.map((q,i)=>`<label style="flex:1;min-width:64px">${L(q[0],q[1])}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" data-qv="${i}" value="${fmt(qv[i])}"></label>`).join('')}</div>
      <label class="chk"><input type="checkbox" id="sQNext" ${ex.qNext===false?'':'checked'}> ${L('بعد اختيار التقدير انتقل إلى الطالب التالي','After choosing a level, go to the next student')}</label></div>
    <label>${L('بنود التعليمات (بند في كل سطر). كل بند ناقص يخصم:','Instruction items (one per line). Each missing item takes off:')} <input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sItemPen" value="${fmt(itemPen(ex))}" style="width:72px;display:inline-block"><textarea id="sItems" placeholder="${esc(L('مثال: الإطار ومربع العنوان','e.g. Frame and title block'))}"></textarea></label>
-   <label>${L('التعليقات الجاهزة للمساق (تعليق في كل سطر، مشتركة بين تمارين المساق)','Course presets (one per line, shared by all exercises in the course)')}<textarea id="sChips"></textarea></label>
    <div class="grp"><div class="fld"><span class="lab">${L('صورة المرجع','Reference image')}</span><div class="row"><button class="btn" id="sRef">${ex.ref?L('استبدال','Replace'):L('اختيار','Choose')}</button>${ex.ref?`<button class="btn" id="sRefDel">${L('إزالة','Remove')}</button>`:''}</div></div>
      <div class="fld"><span class="lab">${L('النسخة الاحتياطية','Backup')}</span><div class="row"><button class="btn" id="sBak">${L('حفظ','Save')}</button><button class="btn" id="sRest">${L('استعادة','Restore')}</button></div></div><button class="btn danger" id="sDel">${L('حذف هذا التمرين','Delete this exercise')}</button></div>
    <div class="row"><span class="small">Grade ${APP_VER}</span></div>
@@ -750,16 +749,16 @@ function openSettings(){
 
   {const nIm=S.st.reduce((a,s)=>a+(s.imgs?s.imgs.length:0),0)+(S.pad&&S.pad.imgs?S.pad.imgs.length:0),tail=L(` · ${S.ex.length} تمرين · ${nIm} صورة`,` · ${S.ex.length} exercise${S.ex.length===1?'':'s'} · ${nIm} image${nIm===1?'':'s'}`),el=$('#sStore',m);
     if(el){el.textContent=L('المساحة المستعملة','Storage used')+': …'+tail;try{navigator.storage.estimate().then(q=>{el.textContent=L('المساحة المستعملة','Storage used')+': '+fmtSize(q.usage||0)+tail}).catch(()=>{el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail})}catch(e){el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail}}}
-  const commitChips=()=>{const c=co();if(c)c.chips=$('#sChips',m).value.split('\n').map(x=>x.trim()).filter(Boolean)};
+  const commitChips=()=>{};
   const commitQuick=()=>{const v=[...m.querySelectorAll('[data-qv]')].map(x=>parseFloat(normNum(x.value)));if(v.every(x=>!isNaN(x)))ex.qv=v.map(x=>clamp(x,0,ex.final));
     ex.items=$('#sItems',m).value.split('\n').map(x=>x.trim()).filter(Boolean);const ip=parseFloat(normNum($('#sItemPen',m).value));if(!isNaN(ip))ex.itemPen=clamp(ip,0,ex.final);ex.qNext=$('#sQNext',m).checked};
   const commitCoName=()=>{const i=$('#sCoName',m);if(i){const c=co();if(c)c.name=i.value.trim()}};
   /* the course field: a list with a pen button inside it; the pen turns the same field into a name box */
   const drawCo=()=>{const c=co();$('#cof',m).innerHTML=coEdit
       ?`<input type="text" id="sCoName" value="${esc(c?c.name:'')}" placeholder="${esc(L('اسم المساق، مثل DARC 1308','Course name, e.g. DARC 1308'))}"><button class="ib" id="sCoOk"${T(L('حفظ الاسم','Save name'),L('يحفظ اسم المساق','Saves the course name'))}>${ic('check')}</button>`
-      :`<select id="sCo" aria-label="Course">${S.co.map(x=>`<option value="${x.id}" ${x.id===ex.course?'selected':''}>${esc(cName(x))}</option>`).join('')}<option value="__new">+ ${L('مساق جديد','New course')}</option></select><span class="chev">${ic('down')}</span><button class="ib" id="sCoEdit"${T(L('تغيير اسم المساق','Rename course'),L('يحوّل الحقل إلى خانة لكتابة اسم المساق','Turns the field into a text box for the course name'))}>${ic('pen')}</button>`;
+      :`<select id="sCo" aria-label="Course">${S.co.map(x=>`<option value="${x.id}" ${x.id===ex.course?'selected':''}>${esc(cName(x))}</option>`).join('')}<option value="__new">+ ${L('مساق جديد','New course')}</option></select><span class="chev">${ic('down')}</span>`;
     if(coEdit){const i=$('#sCoName',m);i.focus();i.select()}};
-  const drawChips=()=>{const c=co();$('#sChips',m).value=c?c.chips.join('\n'):''};
+  const drawChips=()=>{};
   const sumTxt=()=>{$('#sSum',m).textContent=L(`مجموع المعايير ${fmt(sum())}، يُحوَّل إلى درجة من ${fmt(ex.final)}`,`Criteria total ${fmt(sum())}, converted to a final grade out of ${fmt(ex.final)}`)};
   const drawCrit=()=>{$('#sCrit',m).innerHTML=ex.crit.map((c,i)=>`<div class="crow"><input type="text" value="${esc(c.name)}" data-i="${i}" data-k="name" aria-label="${esc(L('اسم المعيار','Criterion name'))}"><input type="text" inputmode="decimal" autocomplete="off" class="num numin" value="${fmt(c.max)}" data-i="${i}" data-k="max" aria-label="${esc(L('الحد الأعلى','Maximum'))}"><button class="ib" data-del="${i}"${T(L('حذف المعيار','Delete criterion'),'')}>${ic('trash')}</button></div>`).join('');sumTxt()};
   drawCo();drawChips();drawCrit();
@@ -898,6 +897,7 @@ const STR={
   snap:['الالتقاط','Snap'],snapD:['أطراف الخط الممتد تلتصق بخطوطك وبالشبكة · S','Extended-line ends stick to your lines and the grid · S'],
   con:['Ortho','Ortho'],conD:['يقيّد الخط: أفقي وعمودي و45° · Shift','Locks the line: horizontal, vertical and 45° · Shift'],
   imgT:['الصورة','Image'],imgTD:['تدوير، قلب، تباين، المرجع','Rotate, flip, contrast, reference'],
+  coSet:['المساق','Course'],coSetD:['اسم المساق وتعليقاته الجاهزة','The course name and its preset comments'],
   newCo:['مساق جديد','New course'],newCoD:['يضيف مساقًا فارغًا','Adds an empty course'],
   impEx:['استيراد تمرين','Import an exercise'],impExD:['ملف ZIP نزّلته من مودل','A ZIP downloaded from Moodle'],
   pickEx:['التمرين','Exercise'],pickExD:['اختر تمرينًا من هذا المساق','Choose an exercise of this course'],
@@ -943,13 +943,13 @@ function curCo(){const ex=curEx();if(ex)return courseOf(ex)||null;return S.co.fi
 const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id:!S.co.some(c=>c.id===e.course));
 function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all.filter(s=>total(s,ex).all).length;return{done,all:all.length,pc:all.length?Math.round(done/all.length*100):0}}
 function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;
-  /* 1. course: [picker ▾][+] (user rule 2026-12-08: the + is outside the list) */
-  let h=SEC(L('المساق','Course'),'',`<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="coBtn" style="flex:1;min-width:0"><span class="v" dir="auto">${esc(co?cName(co):S.co.length?L('اختر مساقًا','Choose a course'):L('لا مساقات بعد','No courses yet'))}</span>${Studio.ic('chevron-down')}</button>${B('plus','newCo','newCo')}</div>`,0);
+  /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
+  let h=SEC(L('المساقات','Courses'),(co?B('sliders-horizontal','coSet','coSet'):'')+'<button class="s-btn" id="bAdd"></button>',`<div id="coTree"></div>`,0);
   /* 2. exercise of the course: [picker ▾][+ = import] */
   const exs=co?exOfCo(co):(ex?[ex]:[]),pr=ex?exProg(ex):null;
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
   h+=SEC(L('التمرين','Exercise'),ex?B('sliders-horizontal','set','settings'):'',
-    `<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="exBtn" style="flex:1;min-width:0"${exs.length?'':' disabled'}><span class="v" dir="auto">${esc(ex?ex.name:exs.length?L('اختر تمرينًا','Choose an exercise'):L('لا تمارين بعد','No exercises yet'))}</span>${pr?`<span class="s-hint num">${pr.done}/${pr.all}</span>`:''}${Studio.ic('chevron-down')}</button>${B('plus','impEx','import')}</div>`+
+    `<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="exBtn" style="flex:1;min-width:0"${exs.length?'':' disabled'}><span class="v" dir="auto">${esc(ex?ex.name:exs.length?L('اختر تمرينًا','Choose an exercise'):L('لا تمارين بعد','No exercises yet'))}</span>${pr?`<span class="s-hint num">${pr.done}/${pr.all}</span>`:''}${Studio.ic('chevron-down')}</button></div>`+
     (ex?`<div class="prog"><i style="width:${pr.pc}%"></i></div>
     <div class="mkrow"><span class="s-hint">${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`:''),0,'n-ex');
   /* 3. students of the exercise; previous / next and the student's images here (the Properties hold only the grading) */
@@ -958,8 +958,42 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
     `<div class="s-seg" id="flSeg">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`+
     `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`+
     `<div class="imgs" id="imgsBox">${imgsHtml()}</div>`,0,'n-st')}
-  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);Studio.addMenu($('#bAdd',nb),addItems);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
   const st=$('.stl',nb);if(st){st.scrollTop=sy;const on=$('.s-li.on',st);if(on&&!keep)on.scrollIntoView({block:'nearest'})}}
+/* the tree comes from Marks (organize-inbox/marks-index.json: insts, terms, courses); a Grade course is matched to a Marks
+   course by c.mk, then by an exercise linked to one of its columns, then by code or name. Grade-only courses go under «بلا فصل». */
+const IDXK='grade-mkidx';let MKI=null;try{MKI=JSON.parse(localStorage.getItem(IDXK)||'null')}catch(e){}
+async function loadIdx(){if(!navigator.onLine||!Studio.gh().token)return;try{const f=await Studio.ghFile(BUS_IDX);if(!f.text)return;const o=JSON.parse(f.text);if(MKI&&MKI.at===o.at)return;MKI=o;localStorage.setItem(IDXK,JSON.stringify(o));if(started)renderNav()}catch(e){}}
+const nrm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+function mkOf(c){const L2=(MKI&&MKI.courses)||[];if(c.mk&&L2.some(m=>m.id===c.mk))return c.mk;
+  const e=S.ex.find(x=>x.course===c.id&&x.mk&&L2.some(m=>m.id===x.mk.course));if(e)return e.mk.course;
+  const n=nrm(c.name);if(!n)return null;const m=L2.find(m=>(m.code&&nrm(m.code)===n)||(m.name&&nrm(m.name)===n)||(m.code&&m.name&&nrm(m.code+' '+m.name)===n));return m?m.id:null}
+function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co){const m=mkOf(c);if(m&&!gOf[m])gOf[m]=c}
+  const used=new Set(Object.values(gOf).map(c=>c.id)),cnt=c=>{const n=S.ex.filter(e=>e.course===c.id).length;return n||''};
+  const leaf=m=>{const g=gOf[m.id];return g?{id:'g:'+g.id,ic:'file',t:m.name||m.code||cName(g),n:m.name&&m.code?m.code:cnt(g)}:{id:'m:'+m.id,ic:'file',t:m.name||m.code,n:m.name&&m.code?m.code:''}};
+  const own=S.co.filter(c=>!used.has(c.id)).map(c=>({id:'g:'+c.id,ic:'file',t:cName(c),n:cnt(c)}));
+  const insts=I.insts||[],terms=I.terms||[];
+  if(!insts.length&&!terms.length)return MC.map(leaf).concat(own);
+  const tIds=new Set(terms.map(t=>t.id)),iIds=new Set(insts.map(i=>i.id));
+  const tNode=t=>({id:'t:'+t.id,t:t.name,kids:MC.filter(m=>m.term===t.id).map(leaf)});
+  const out=insts.map(i=>({id:'i:'+i.id,t:i.name,logo:i.logo||'',kids:terms.filter(t=>t.inst===i.id).map(tNode)}));
+  const noInst=terms.filter(t=>!iIds.has(t.inst)).map(tNode);if(noInst.length)out.push({id:'_ni',t:L('بلا مؤسسة','No institution'),noSet:1,kids:noInst});
+  const noTerm=MC.filter(m=>!tIds.has(m.term)).map(leaf).concat(own);if(noTerm.length)out.push({id:'_nt',t:L('بلا فصل','No term'),ic:'folder',noSet:1,kids:noTerm});
+  return out}
+function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes();
+  if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
+  /* institutions and terms are set in Marks (it owns the tree), so here they only fold */
+  Studio.tree(el,nodes,{key:'grade',sel:co?'g:'+co.id:null,onPick:nd=>{const [k,id]=[nd.id.slice(0,1),nd.id.slice(2)];
+    if(k==='g'){if(!co||co.id!==id)openCourse(id);return}
+    const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id)}})}
+const addItems=()=>[{ic:'file',t:L('مساق','Course'),act:newCourse},{ic:'archive',t:L('تمرين','Exercise'),act:()=>$('#fZip').click()}];
+/* course settings: its name and the preset comments its exercises share */
+function courseSettings(){const c=curCo();if(!c)return;
+  const m=modal(`<div class="mh"><h2>${L('إعدادات المساق','Course settings')}</h2><button class="ib" id="cX"${T(L('إغلاق','Close'),L('يحفظ التغييرات ويغلق','Saves changes and closes'))}>${ic('close')}</button></div>
+   <label>${L('اسم المساق','Course name')}<input type="text" id="cName" value="${esc(c.name||'')}" placeholder="DARC 1308"></label>
+   <label>${L('التعليقات الجاهزة (تعليق في كل سطر، مشتركة بين تمارين المساق)','Presets (one per line, shared by all exercises in the course)')}<textarea id="cChips"></textarea></label>`);
+  $('#cChips',m).value=c.chips.join('\n');
+  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id!=='cX')return;c.name=$('#cName',m).value.trim();c.chips=$('#cChips',m).value.split('\n').map(x=>x.trim()).filter(Boolean);save();m.remove();renderAll()})}
 function pickCourse(btn){Studio.select(btn,S.co.map(c=>({v:c.id,t:cName(c)})),(curCo()||{}).id,v=>openCourse(v))}
 function pickEx(btn){const co=curCo(),exs=co?exOfCo(co):[],cur=curEx();if(!exs.length)return;
   Studio.select(btn,exs.map(e=>{const pr=exProg(e);return{v:e.id,t:e.name+'  ·  '+pr.done+'/'+pr.all}}),cur?cur.id:'',v=>{if(v===S.cur.ex)return;S.cur.pad=false;S.cur.ex=v;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()})}
@@ -1176,7 +1210,7 @@ document.addEventListener('click',e=>{
     case'flipH':flip('fh');break;case'flipV':flip('fv');break;
     case'fit':fitView();break;case'keys':showKeys();break;case'nextSt':stepSt(1);break;case'prevSt':stepSt(-1);break;
     case'rev':{const s=curSt();if(s){s.rev=!s.rev;save();renderPanel();renderNav()}}break;
-    case'addChip':addChip();break;case'newCo':newCourse();break;
+    case'addChip':addChip();break;case'newCo':newCourse();break;case'coSet':courseSettings();break;
     case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;
     case'constrain':UI.constrain=!UI.constrain;uiSave();renderBar();toast(UI.constrain?L('التقييد مفعّل: أفقي وعمودي و45°','Constrain on: horizontal, vertical and 45°'):L('التقييد متوقف','Constrain off'));break;
     case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + الشبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
@@ -1184,7 +1218,7 @@ document.addEventListener('click',e=>{
     case'vpClear':{const Lp=vpList();Lp.length=0;save();drawGrid()}break;
     case'import':$('#fZip').click();break;case'pull':openPull();break;case'demo':addDemo();break}});
 $('#navBody').addEventListener('change',e=>{if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
-$('#navBody').addEventListener('click',e=>{const c=e.target.closest('#coBtn');if(c){pickCourse(c);return}const x=e.target.closest('#exBtn');if(x){pickEx(x);return}});
+$('#navBody').addEventListener('click',e=>{const x=e.target.closest('#exBtn');if(x){pickEx(x);return}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}{const b=$('#bub');if(b){b.remove();return}}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
@@ -1228,7 +1262,8 @@ Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeRe
   V.fingers=!!UI.fingers;if(V.tool==='line')V.tool='pen';
   migrate();gridFix();if(/[?&#]sample\b/.test(location.search+location.hash))setTimeout(addDemo,300);S.cur.pad=false;
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}{const e=curEx();if(e)S.cur.co=e.course}
-  started=true;renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000)})})();
+  started=true;renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000);loadIdx()})})();
+addEventListener('online',()=>setTimeout(loadIdx,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIdx()});
 </script>
 </body>
 </html>
