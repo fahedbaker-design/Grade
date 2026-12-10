@@ -197,7 +197,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.7.1';
+const APP_VER='4.8.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -974,7 +974,7 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
   /* the chosen exercise (picked in the tree): its progress and Marks link; its settings open from its row's press-and-hold menu */
   if(ex)h+=SEC(esc(ex.name),'',`<div class="prog"><i style="width:${pr.pc}%"></i></div>
-    <div class="mkrow"><span class="s-hint">${esc(pr.done+'/'+pr.all)}${ex.sec?' · '+esc(L('شعبة ','Section ')+ex.sec):''} · ${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`,0,'n-ex');
+    <div class="mkrow"><span class="s-hint">${esc(pr.done+'/'+pr.all)}${ex.sec?' · '+esc(L('شعبة ','Section ')+ex.sec):''} · ${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')+(ex.mkSent.rej?L(' · رفضه Marks (',' · refused by Marks (')+(ex.mkSent.rej==='locked'?L('مقفل','locked'):L('غير مفتوح','not open'))+')':'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`,0,'n-ex');
   /* 3. students of the exercise; previous / next and the student's images here (the Properties hold only the grading) */
   if(ex){const v=visible(),fl=S.filter;
   h+=SEC(L('الطلاب','Students')+' · '+v.length,B('arrow-up','prevSt','prevSt')+B('arrow-down','nextSt','nextSt'),
@@ -986,7 +986,12 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
 /* the tree comes from Marks (organize-inbox/marks-index.json: insts, terms, courses); a Grade course is matched to a Marks
    course by c.mk, then by an exercise linked to one of its columns, then by code or name. Grade-only courses stand at the top level. */
 const IDXK='grade-mkidx';let MKI=null;try{MKI=JSON.parse(localStorage.getItem(IDXK)||'null')}catch(e){}
-async function loadIdx(){if(!navigator.onLine||!Studio.gh().token)return;try{const f=await Studio.ghFile(BUS_IDX);if(!f.text)return;const o=JSON.parse(f.text);if(MKI&&MKI.at===o.at)return;MKI=o;localStorage.setItem(IDXK,JSON.stringify(o));if(started)renderNav()}catch(e){}}
+/* Marks marks a batch it refused (course not open to assistants, or locked): done.rejected 'closed' | 'locked'; Grade shows it on the exercise */
+async function checkRejected(){const B=busOf();if(!S.ex.some(e=>e.mkSent&&e.mkSent.id&&!e.mkSent.rej))return;let o=null;try{const f=await Studio.ghFile(B.inn,B.repo||undefined);o=f.text?JSON.parse(f.text):null}catch(e){return}
+  const R=new Map(((o&&o.batches)||[]).filter(x=>x.done&&x.done.rejected).map(x=>[x.id,x.done.rejected]));let n=0;
+  for(const e of S.ex){const k=e.mkSent&&R.get(e.mkSent.id);if(k&&!e.mkSent.rej){e.mkSent.rej=k;n++}}
+  if(n){save();renderNav();toast(L('رفض Marks درجات تمرين: المساق غير مفتوح للمساعدين أو مقفل','Marks refused an exercise\'s marks: the course is not open to assistants, or locked'))}}
+async function loadIdx(){if(!navigator.onLine||!Studio.gh().token)return;setTimeout(checkRejected,2000);try{const o=await readIdx();if(!o)return;if(MKI&&MKI.at===o.at)return;MKI=o;localStorage.setItem(IDXK,JSON.stringify(o));if(started)renderNav()}catch(e){}}
 const nrm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
 function mkOf(c){const L2=(MKI&&MKI.courses)||[];if(c.mk&&L2.some(m=>m.id===c.mk))return c.mk;
   const e=S.ex.find(x=>x.course===c.id&&x.mk&&L2.some(m=>m.id===x.mk.course));if(e)return e.mk.course;
@@ -1191,7 +1196,12 @@ function openAppSettings(){const body=`<label class="chk" style="display:flex;al
   const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.onchange=()=>{V.fingers=f.checked;UI.fingers=V.fingers;uiSave()}}
 function openPull(){window.open('./moodle-pull.html','_blank')}
 /* ---------- Send to Marks (Studio bus: organize-inbox repo, marks-index.json + marks-in.json; see handoff/STUDIO_BUS_v1.md) ---------- */
-const BUS_IN='marks-in.json',BUS_IDX='marks-index.json';
+/* two buses (Marks 2.5.0): the owner's key reads organize-inbox (marks-index.json, marks-in.json); an assistant's key sees only the private
+   marks-bus repo (index.json with the courses open to assistants, in.json). A key that can't see organize-inbox gets 404 there, so Grade falls back to marks-bus. */
+const BUSES={inbox:{repo:null,idx:'marks-index.json',inn:'marks-in.json'},bus:{repo:'marks-bus',idx:'index.json',inn:'in.json'}};
+const busOf=()=>BUSES[localStorage.getItem('grade-bus')==='bus'?'bus':'inbox'];
+async function readIdx(){for(const k of['inbox','bus']){const B=BUSES[k];let f=null;try{f=await Studio.ghFile(B.idx,B.repo||undefined)}catch(e){continue}
+  if(f&&f.text){try{localStorage.setItem('grade-bus',k)}catch(e){}return JSON.parse(f.text)}}return null}
 const mkRows=ex=>S.st.filter(s=>s.ex===ex.id&&hasFiles(s)).map(s=>({s,t:total(s,ex)})).filter(x=>x.t.all).map(({s,t})=>({sid:s.sid||'',name:s.name,mark:t.fin}));
 const mkSig=rows=>rows.map(r=>r.sid+':'+r.name+':'+r.mark).join('|');
 function exComplete(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s));return all.length>0&&all.every(s=>total(s,ex).all)}
@@ -1201,11 +1211,11 @@ const reminded=new Set();
 function remindMarks(){updMarksBtn();const ex=curEx();if(!ex||reminded.has(ex.id)||!exComplete(ex)||!mkUnsent(ex))return;reminded.add(ex.id);
   toast(L('اكتمل تصحيح التمرين','Exercise fully graded'),[[L('إرسال إلى Marks','Send to Marks'),sendMarks]])}
 async function ghTry(fn){for(let k=0;k<3;k++){try{return await fn()}catch(e){if((e.status!==409&&e.status!==422)||k===2)throw e}}}
-async function pushBatch(b){await ghTry(async()=>{const f=await Studio.ghFile(BUS_IN);let o={batches:[]};try{if(f.text)o=JSON.parse(f.text)}catch(e){}o.batches=(o.batches||[]).filter(x=>x.id!==b.id);
+async function pushBatch(b){const B=busOf();await ghTry(async()=>{const f=await Studio.ghFile(B.inn,B.repo||undefined);let o={batches:[]};try{if(f.text)o=JSON.parse(f.text)}catch(e){}o.batches=(o.batches||[]).filter(x=>x.id!==b.id);
   /* keep the file small: drop batches Marks has finished more than 30 days ago */
   const old=Date.now()-30*864e5;o.batches=o.batches.filter(x=>!(x.done&&Date.parse(x.done.at||0)<old));o.batches.push(b);
-  return Studio.ghPut(BUS_IN,JSON.stringify(o,null,1),f.sha,'Grade → Marks: '+(b.ex&&b.ex.name||''))})}
-async function retryPending(){if(!navigator.onLine||!Studio.gh().token)return;for(const ex of S.ex){if(!ex.mkPend)continue;try{await pushBatch(ex.mkPend);ex.mkSent={at:ex.mkPend.at,sig:ex.mkPend.sig,n:ex.mkPend.rows.length};delete ex.mkPend;save();renderNav();updMarksBtn()}catch(e){}}}
+  return Studio.ghPut(B.inn,JSON.stringify(o,null,1),f.sha,'Grade → Marks: '+(b.ex&&b.ex.name||''),B.repo||undefined)})}
+async function retryPending(){if(!navigator.onLine||!Studio.gh().token)return;for(const ex of S.ex){if(!ex.mkPend)continue;try{await pushBatch(ex.mkPend);ex.mkSent={id:ex.mkPend.id,at:ex.mkPend.at,sig:ex.mkPend.sig,n:ex.mkPend.rows.length};delete ex.mkPend;save();renderNav();updMarksBtn()}catch(e){}}}
 addEventListener('online',()=>setTimeout(retryPending,1500));
 function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا أولًا','Choose an exercise first'));return}
   const rows=mkRows(ex),all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)).length;
@@ -1213,7 +1223,7 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
    <div>${esc(exLabel(ex))}</div><div class="small">${L(`${rows.length} من ${all} طالبًا اكتمل تصحيحهم؛ تُرسل درجاتهم فقط، من ${fmt(num(ex.final)?ex.final:10)}.`,`${rows.length} of ${all} students fully graded; only their marks are sent, out of ${fmt(num(ex.final)?ex.final:10)}.`)}</div>
    <div class="fld"><span class="lab">${L('العمود في Marks','Column in Marks')}</span><div class="row"><button class="btn" id="kPick" style="flex:1;justify-content:flex-start">${esc(ex.mk?(ex.mk.cname+' · '+ex.mk.colname):L('اختر المساق والعمود…','Choose the course and column…'))}</button>${ex.mk?`<button class="ib" id="kUnlink"${T(L('إلغاء الربط','Unlink'),'')}>${Studio.ic('x')}</button>`:''}</div>
    <div class="small" id="kHint">${L('يُربط التمرين بعموده مرة واحدة. بلا ربط، يسألك Marks عن العمود عند الاستلام.','The exercise is linked to its column once. Without a link, Marks asks for the column when it receives the marks.')}</div></div>
-   ${Studio.gh().token?'':`<div class="fld"><span class="lab">${L('مفتاح GitHub (مرة واحدة، نفس مفتاح Organize)','GitHub key (once; the same key as Organize)')}</span><div class="s-field"><input type="password" id="kTok" data-key autocomplete="off" placeholder="github_pat_…" style="direction:ltr"></div></div>`}
+   ${Studio.gh().token?'':`<div class="fld"><span class="lab">${L('مفتاح GitHub (مرة واحدة: مفتاحك، أو مفتاح المساعدين)','GitHub key (once: yours, or the assistants\' key)')}</span><div class="s-field"><input type="password" id="kTok" data-key autocomplete="off" placeholder="github_pat_…" style="direction:ltr"></div></div>`}
    <div class="small">${L('تصل الدرجات إلى Marks عند فتحه، ويضعها في العمود المرتبط. لا يكتب Marks فوق درجة أدخلتها بيدك دون أن يسألك.','The marks reach Marks when you open it, and go into the linked column. Marks never writes over a mark you typed without asking.')}</div>
    <div class="row"><span style="flex:1"></span><button class="btn dark" id="kSend" ${rows.length?'':'disabled'}>${Studio.ic('send')}${L('إرسال','Send')}</button></div>`);
   {const k=$('#kTok',m);if(k)Studio.secret(k)}
@@ -1222,7 +1232,7 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
     if(b.id==='kX'){m.remove();return}
     if(b.id==='kUnlink'){delete ex.mk;save();m.remove();renderNav();sendMarks();return}
     if(b.id==='kPick'){saveTok();if(!Studio.gh().token){toast(L('الصق مفتاح GitHub أولًا','Paste the GitHub key first'));return}
-      b.disabled=true;let idx=null;try{const f=await Studio.ghFile(BUS_IDX);idx=f.text?JSON.parse(f.text):null}catch(err){}b.disabled=false;
+      b.disabled=true;let idx=null;try{idx=await readIdx();if(idx){MKI=idx;localStorage.setItem(IDXK,JSON.stringify(idx))}}catch(err){}b.disabled=false;
       const cols=[];(idx&&idx.courses||[]).forEach(c=>(c.cols||[]).forEach(col=>cols.push({v:c.id+'|'+col.id,t:(c.name||c.code||'')+' · '+(col.name||'')+(col.max?' ('+col.max+')':''),c,col})));
       if(!cols.length){$('#kHint',m).textContent=L('لم تصل قائمة المساقات من Marks بعد. افتح Marks مرة بعد تحديثه لينشرها، أو أرسل بلا ربط.','The course list from Marks has not arrived yet. Open Marks once after its update so it publishes it, or send without a link.');return}
       Studio.select(b,cols,ex.mk?ex.mk.course+'|'+ex.mk.col:'',(v,it)=>{ex.mk={course:it.c.id,col:it.col.id,cname:it.c.name||it.c.code||'',colname:it.col.name||''};save();b.textContent=ex.mk.cname+' · '+ex.mk.colname;renderNav()});return}
@@ -1231,7 +1241,7 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
       batch.sig=mkSig(r);
       if(!Studio.gh().token){toast(L('الصق مفتاح GitHub أولًا','Paste the GitHub key first'));return}
       b.disabled=true;b.textContent=L('جارٍ الإرسال…','Sending…');
-      try{await pushBatch(batch);ex.mkSent={at:batch.at,sig:batch.sig,n:r.length};delete ex.mkPend;save();m.remove();renderNav();updMarksBtn();toast(L(`أُرسلت درجات ${r.length} طالبًا إلى Marks`,`Sent ${r.length} marks to Marks`))}
+      try{await pushBatch(batch);ex.mkSent={id:batch.id,at:batch.at,sig:batch.sig,n:r.length};delete ex.mkPend;save();m.remove();renderNav();updMarksBtn();toast(L(`أُرسلت درجات ${r.length} طالبًا إلى Marks`,`Sent ${r.length} marks to Marks`))}
       catch(err){ex.mkPend=batch;save();m.remove();toast(L('تعذّر الإرسال الآن؛ سيُعاد تلقائيًا عند توفر الإنترنت','Could not send now; it will retry when online'))}}})}
 
 /* ---------- keyboard shortcuts ---------- */
