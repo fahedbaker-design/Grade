@@ -24,6 +24,7 @@
 #pic{box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 2px 10px rgba(0,0,0,.08)}
 #hl,#ink{position:absolute;inset:0;width:100%;height:100%;display:block}#ink{z-index:3}#hl{z-index:1;mix-blend-mode:multiply}
 #gov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#gbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #grid,#hl,#ink,#vps,#snapm{pointer-events:none}
 #vps{position:absolute;left:0;top:0}
 #pframe{position:absolute;border:calc(1.5px * var(--inv,1)) dashed #c0392b;pointer-events:none}
@@ -154,6 +155,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 <body>
 <div class="s-app" id="app">
   <div class="s-stage" id="stage">
+    <canvas id="gbg"></canvas>
     <div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
     <canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas>
     <div class="empty" id="empty"></div>
@@ -567,13 +569,12 @@ function imgToScr(p){const im=curIm(),cx=V.iw/2,cy=V.ih/2,a=rotOf()*Math.PI/180;
 const vpList=()=>{const s=curSt(),im=curIm();if(!s||!im)return[];s.vp=s.vp||{};return s.vp[im.id]||(s.vp[im.id]=[])};
 function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const r=stage.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
   if(gov.width!==W||gov.height!==H){gov.width=W;gov.height=H}const g=gov.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);box.innerHTML='';
-  const G=gridDef();if(!V.iw||!V.imgId||(G.t==='none'&&!sqOn()))return;g.setTransform(dpr,0,0,dpr,0,0);
+  drawSq(W,H,dpr,r);
+  const G=gridDef();if(!V.iw||!V.imgId||G.t==='none')return;g.setTransform(dpr,0,0,dpr,0,0);
   const iw=V.iw,ih=V.ih,C=[[0,0],[iw,0],[iw,ih],[0,ih]].map(imgToScr);g.save();g.beginPath();C.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();
   const dark=Studio.theme()==='dark';g.strokeStyle=dark?'rgba(150,185,255,.6)':'rgba(31,91,216,.55)';g.lineWidth=1/dpr;g.beginPath();
   const Ln=(A,B)=>{const a=imgToScr(A),b=imgToScr(B);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])};
   const s=gridSp(),dense=s*V.sc<3,Lg=Math.hypot(iw,ih)*3;
-  if(sqOn()&&!dense){if(UI.sq.st==='d'){g.stroke();g.beginPath();g.fillStyle=g.strokeStyle;const d=Math.max(1.5,Math.min(3,s*V.sc/8));if((iw/s)*(ih/s)<60000)for(let x=0;x<=iw;x+=s)for(let y=0;y<=ih;y+=s){const q=imgToScr([x,y]);g.rect(q[0]-d/2,q[1]-d/2,d,d)}g.fill();g.beginPath()}
-    else{for(let x=0;x<=iw;x+=s)Ln([x,0],[x,ih]);for(let y=0;y<=ih;y+=s)Ln([0,y],[iw,y])}}
   if(G.t==='iso'&&!dense){const h=s*Math.sqrt(3)/2,k=1/Math.sqrt(3);for(let x=0;x<=iw;x+=h)Ln([x,0],[x,ih]);
     for(let c=-iw*k-s;c<=ih+iw*k+s;c+=s){Ln([0,c],[iw,c+iw*k]);Ln([0,c],[iw,c-iw*k])}}
   else if(G.t==='per'){const V2=vpList().map(v=>[v[0]*iw,v[1]*iw]).slice(0,G.n),st=PANG[G.s]*Math.PI/180;
@@ -583,6 +584,18 @@ function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const
     if(V2.length===1)Ln([-Lg,V2[0][1]],[Lg,V2[0][1]]);else if(V2.length>=2){const[a,b]=V2,dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;Ln([a[0]-dx/n*Lg,a[1]-dy/n*Lg],[a[0]+dx/n*Lg,a[1]+dy/n*Lg])}
     box.innerHTML=V2.map((v,i)=>`<div class="vpm" style="left:${v[0]}px;top:${v[1]}px"><span>${i+1}</span></div>`).join('')}
   g.stroke();g.restore()}
+/* 4.3.0 square grid (user 2026-12-10): on the grey background behind the plate, across the whole workspace, never on the image;
+   its centre is the plate's centre; the two centre lines are darker, and the horizontal one is numbered every 5 squares to both sides */
+function drawSq(W,H,dpr,r){const cv=$('#gbg');if(!cv)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+  if(!sqOn()||!V.iw||!V.imgId)return;const s=gridSp();if(s*V.sc<4)return;g.setTransform(dpr,0,0,dpr,0,0);
+  const c=imgToScr([V.iw/2,V.ih/2]),a=imgToScr([V.iw/2+s,V.ih/2]),b=imgToScr([V.iw/2,V.ih/2+s]),ux=[a[0]-c[0],a[1]-c[1]],uy=[b[0]-c[0],b[1]-c[1]];
+  const step=Math.hypot(ux[0],ux[1]),N=Math.ceil(Math.hypot(r.width,r.height)/step)+1,far=N*1.5;
+  const P=(i,j)=>[c[0]+i*ux[0]+j*uy[0],c[1]+i*ux[1]+j*uy[1]],dark=Studio.theme()==='dark',col=dark?'150,185,255':'31,91,216';
+  if(UI.sq.st==='d'){if((2*N+1)**2<120000){g.fillStyle=`rgba(${col},.6)`;const d=Math.max(1.5,Math.min(3,step/8));g.beginPath();for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const q=P(i,j);g.rect(q[0]-d/2,q[1]-d/2,d,d)}g.fill()}}
+  else{g.strokeStyle=`rgba(${col},.35)`;g.lineWidth=1;g.beginPath();for(let k=-N;k<=N;k++){if(!k)continue;let p=P(k,-far),q=P(k,far);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);p=P(-far,k);q=P(far,k);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.stroke()}
+  g.strokeStyle=`rgba(${col},.85)`;g.lineWidth=1.25;g.beginPath();let p=P(0,-far),q=P(0,far);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);p=P(-far,0);q=P(far,0);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();
+  g.fillStyle=`rgba(${col},.95)`;g.font='600 11px -apple-system,system-ui,sans-serif';g.textAlign='center';g.textBaseline='top';const ev=step<12?10:5;
+  for(let k=-N;k<=N;k++){if(!k||k%ev)continue;const t=P(k,0);g.fillText(String(Math.abs(k)),t[0],t[1]+4)}}
 /* 4.2.0 pop-overs: perspective grid (its own snap to vanishing points) and the square grid (lines or dots) */
 function fillGrid(p){const G=UI.grid,per=G.t==='per';
   /* the toolbar button turns the grid on (and opens this) and off; no «none» choice in here (user 2026-12-10) */
