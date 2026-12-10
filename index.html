@@ -197,7 +197,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.6.0';
+const APP_VER='4.7.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -805,7 +805,19 @@ function confirmDelete(ex,sm){const st=S.st.filter(s=>s.ex===ex.id),ni=st.reduce
    <div class="row"><button class="btn" id="dNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn danger" id="dYes">${L('حذف','Delete')}</button></div>`);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dNo')m.remove();
     if(b.id==='dYes'){for(const s of st)for(const im of s.imgs)delImg(im.id);if(ex.ref)delImg(ex.ref.id);S.st=S.st.filter(s=>s.ex!==ex.id);S.ex=S.ex.filter(x=>x.id!==ex.id);
-      S.cur.ex=S.ex[0]?S.ex[0].id:null;S.cur.st=null;const f=firstSt();if(f)S.cur.st=f.id;save();m.remove();sm.remove();renderAll();toast(L('حُذف التمرين','Exercise deleted'))}})}
+      S.cur.ex=S.ex[0]?S.ex[0].id:null;S.cur.st=null;const f=firstSt();if(f)S.cur.st=f.id;save();m.remove();if(sm)sm.remove();renderAll();toast(L('حُذف التمرين','Exercise deleted'))}})}
+/* delete a course with its exercises, students and images on this device; a course from Marks stays in Marks and in the tree */
+function confirmDeleteCourse(c){const exs=S.ex.filter(e=>e.course===c.id),st=S.st.filter(s=>exs.some(e=>e.id===s.ex)),ni=st.reduce((a,s)=>a+s.imgs.length,0),fromMk=!!mkOf(c);
+  const m=modal(`<h2>${L('حذف المساق نهائيًا؟','Delete the course permanently?')}</h2><div>${esc(cName(c))}</div><div class="small">${L('سيُحذف من هذا الجهاز:','This will be deleted from this device:')}</div>
+   <ul class="dl"><li>${L(`${exs.length} تمرين`,`${exs.length} exercises`)}</li><li>${L(`${st.length} طالبًا و${ni} صورة مع درجاتهم وتصحيحهم`,`${st.length} students and ${ni} images with their grades and markup`)}</li><li>${L('التعليقات الجاهزة للمساق','The course presets')}</li></ul>
+   ${fromMk?`<div class="small">${L('المساق نفسه يبقى في Marks وفي الشجرة، ويُحذف من Grade فقط.','The course itself stays in Marks and in the tree; it is only removed from Grade.')}</div>`:''}
+   <div class="small">${L('لا يمكن التراجع عن هذا. احفظ نسخة احتياطية أولًا إن احتجت.','This cannot be undone. Save a backup first if you need one.')}</div>
+   <div class="row"><button class="btn" id="dNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn danger" id="dYes">${L('حذف','Delete')}</button></div>`);
+  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dNo')m.remove();
+    if(b.id==='dYes'){for(const s of st)for(const im of s.imgs)delImg(im.id);for(const x of exs)if(x.ref)delImg(x.ref.id);
+      const ids=new Set(exs.map(x=>x.id));S.st=S.st.filter(s=>!ids.has(s.ex));S.ex=S.ex.filter(x=>!ids.has(x.id));S.co=S.co.filter(x=>x.id!==c.id);
+      if(UI.lastCo===c.id){UI.lastCo=null;uiSave()}if(S.cur.co===c.id||ids.has(S.cur.ex)){S.cur.co=null;S.cur.ex=null;S.cur.st=null}
+      save();m.remove();renderAll();toast(L('حُذف المساق','Course deleted'))}})}
 function backup(){const cn=id=>{const c=S.co.find(x=>x.id===id);return c?c.name:''};
   saveFile('grade-backup.json',new Blob([JSON.stringify({v:3,app:APP_VER,co:S.co.map(c=>({name:c.name,chips:c.chips})),ex:S.ex.map(e=>({name:e.name,course:cn(e.course),sec:e.sec||'',final:e.final,crit:e.crit,qv:e.qv,items:e.items,itemPen:e.itemPen,qNext:e.qNext,mk:e.mk})),st:S.st.map(s=>({ex:(S.ex.find(e=>e.id===s.ex)||{}).name,folder:s.folder,sc:s.sc,q:s.q,qm:s.qm,note:s.note,notes:s.notes||[],rev:s.rev,rot:s.imgs.map(m=>m.rot||0),fh:s.imgs.map(m=>!!m.fh),fv:s.imgs.map(m=>!!m.fv),ann:Object.fromEntries(s.imgs.map((m,i)=>[i,s.ann[m.id]||[]]))}))})],{type:'application/json'}))}
 async function restore(file){try{const o=JSON.parse(await file.text());let n=0;const seen=new Set();
@@ -1004,7 +1016,9 @@ function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes(
   /* institutions and terms are set in Marks (it owns the tree), so here they only fold */
   const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
   Studio.tree(el,nodes,{key:'grade',sel:ex?'e:'+ex.id:co?'g:'+co.id:null,
-    menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);return k==='g:'?[{...set[0],act:()=>courseSettings(id)}]:k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}},{ic:'move',t:L('نقل','Move'),act:()=>moveMenu(id,el.querySelector(`[data-tid="e:${id}"]`)||el)}]:[]},
+    menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
+      return k==='g:'?[{...set[0],act:()=>courseSettings(id)},'-',{...del,act:()=>{const c=S.co.find(x=>x.id===id);if(c)confirmDeleteCourse(c)}}]
+        :k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}},{ic:'move',t:L('نقل','Move'),act:()=>moveMenu(id,el.querySelector(`[data-tid="e:${id}"]`)||el)},'-',{...del,act:()=>{const x=S.ex.find(e=>e.id===id);if(x)confirmDelete(x)}}]:[]},
     /* drag an exercise onto another course to move it (user 2026-12-10); nothing else moves here (Marks owns the tree) */
     canDrop:(nd,t)=>nd.id.startsWith('e:')&&!!t&&/^[gm]:/.test(t.id)&&t.id!=='g:'+((S.ex.find(x=>x.id===nd.id.slice(2))||{}).course),
     onMove:(nd,t)=>{if(t)moveEx(nd.id.slice(2),t.id)},
