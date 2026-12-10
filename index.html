@@ -197,7 +197,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.5.0';
+const APP_VER='4.6.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -985,9 +985,10 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   /* exercises are rows of the tree too, under their section or straight under the course (user 2026-12-10) */
   const exNode=e=>{const pr=exProg(e);return{id:'e:'+e.id,ic:'clipboard-check',t:e.short||e.name,n:pr.all?pr.done+'/'+pr.all:''}};
   /* sections are not a level of the tree: an exercise belongs to the course; sections filter the students (user 2026-12-10) */
-  const withEx=(nd,g)=>{const kids=g?S.ex.filter(e=>e.course===g.id).map(exNode):[];if(kids.length){nd.pick=true;nd.kids=kids}return nd};
+  /* every course is a pickable folder, so an exercise can be dropped on it, even an empty one */
+  const withEx=(nd,g)=>{nd.pick=true;nd.kids=g?S.ex.filter(e=>e.course===g.id).map(exNode):[];return nd};
   const leaf=m=>{const g=gOf[m.id];return g?withEx({id:'g:'+g.id,ic:'file',t:m.name||m.code||cName(g),n:m.name&&m.code?m.code:''},g)
-    :{id:'m:'+m.id,ic:'file',t:m.name||m.code,n:m.name&&m.code?m.code:''}};
+    :withEx({id:'m:'+m.id,ic:'file',t:m.name||m.code,n:m.name&&m.code?m.code:''},null)};
   const own=S.co.filter(c=>!used.has(c.id)).map(c=>withEx({id:'g:'+c.id,ic:'file',t:cName(c)},c));
   const insts=I.insts||[],terms=I.terms||[];
   if(!insts.length&&!terms.length)return MC.map(leaf).concat(own);
@@ -1003,7 +1004,10 @@ function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes(
   /* institutions and terms are set in Marks (it owns the tree), so here they only fold */
   const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
   Studio.tree(el,nodes,{key:'grade',sel:ex?'e:'+ex.id:co?'g:'+co.id:null,
-    menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);return k==='g:'?[{...set[0],act:()=>courseSettings(id)}]:k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}}]:[]},
+    menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);return k==='g:'?[{...set[0],act:()=>courseSettings(id)}]:k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}},{ic:'move',t:L('نقل','Move'),act:()=>moveMenu(id,el.querySelector(`[data-tid="e:${id}"]`)||el)}]:[]},
+    /* drag an exercise onto another course to move it (user 2026-12-10); nothing else moves here (Marks owns the tree) */
+    canDrop:(nd,t)=>nd.id.startsWith('e:')&&!!t&&/^[gm]:/.test(t.id)&&t.id!=='g:'+((S.ex.find(x=>x.id===nd.id.slice(2))||{}).course),
+    onMove:(nd,t)=>{if(t)moveEx(nd.id.slice(2),t.id)},
     onPick:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);
       if(k==='e:'){openEx(id);return}
       if(k==='g:'){if(!co||co.id!==id||ex)openCourse(id);return}
@@ -1011,6 +1015,15 @@ function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes(
 /* the section filter above the students: only when the exercise's students come from more than one section (core .s-seg) */
 function secSegHtml(ex){const L2=secsOfEx(ex);if(L2.length<2){if(S.cur.sec&&!L2.includes(S.cur.sec))S.cur.sec=null;return''}
   return `<div class="s-seg" id="secSeg">${['',...L2].map(x=>`<button data-v="${esc(x)}" class="${(S.cur.sec||'')===x?'on':''}">${esc(x||L('الكل','All'))}</button>`).join('')}</div>`}
+/* move an exercise to another course: «m:» is a Marks course with no Grade course yet (made now); its section is read again */
+function courseFor(tid){const k=tid.slice(0,2),id=tid.slice(2);if(k==='g:')return S.co.find(c=>c.id===id)||null;
+  const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return null;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);return c}
+function moveEx(id,tid){const ex=S.ex.find(x=>x.id===id),c=ex&&courseFor(tid);if(!c||ex.course===c.id)return;
+  ex.course=c.id;delete ex.secMan;autoSec(ex);
+  if(S.cur.ex===id)S.cur.co=c.id;save();renderAll();toast(L('نُقل التمرين إلى ','Exercise moved to ')+cName(c))}
+function moveMenu(id,at){const ex=S.ex.find(x=>x.id===id);if(!ex)return;const items=[];
+  (function walk(L2){for(const n of L2){if(/^[gm]:/.test(n.id)&&n.id!=='g:'+ex.course)items.push({v:n.id,t:n.t+(n.n?' · '+n.n:'')});if(n.kids&&!/^[gm]:/.test(n.id))walk(n.kids)}})(treeNodes());
+  if(!items.length){toast(L('لا مساق آخر','No other course'));return}Studio.select(at,items,'',v=>moveEx(id,v))}
 function openEx(id){const e=S.ex.find(x=>x.id===id);if(!e||(S.cur.ex===id&&!S.cur.pad))return;S.cur.pad=false;S.cur.sec=null;S.cur.co=e.course;S.cur.ex=id;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
 /* sections come from the Marks roster (marks-index courses[].stu {sid,name,sec}): a student is found by id, then by name */
 const nrmName=x=>String(x||'').normalize('NFKC').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
