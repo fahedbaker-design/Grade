@@ -900,7 +900,6 @@ const STR={
   snap:['الالتقاط','Snap'],snapD:['أطراف الخط الممتد تلتصق بخطوطك وبالشبكة · S','Extended-line ends stick to your lines and the grid · S'],
   con:['Ortho','Ortho'],conD:['يقيّد الخط: أفقي وعمودي و45° · Shift','Locks the line: horizontal, vertical and 45° · Shift'],
   imgT:['الصورة','Image'],imgTD:['تدوير، قلب، تباين، المرجع','Rotate, flip, contrast, reference'],
-  coSet:['المساق','Course'],coSetD:['اسم المساق وتعليقاته الجاهزة','The course name and its preset comments'],
   newCo:['مساق جديد','New course'],newCoD:['يضيف مساقًا فارغًا','Adds an empty course'],
   impEx:['استيراد تمرين','Import an exercise'],impExD:['ملف ZIP نزّلته من مودل','A ZIP downloaded from Moodle'],
   pickEx:['التمرين','Exercise'],pickExD:['اختر تمرينًا من هذا المساق','Choose an exercise of this course'],
@@ -947,7 +946,8 @@ const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id&&(!S.cur.sec||(e.sec||'')===
 function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all.filter(s=>total(s,ex).all).length;return{done,all:all.length,pc:all.length?Math.round(done/all.length*100):0}}
 function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;
   /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
-  let h=SEC(L('المساقات','Courses'),co?B('sliders-horizontal','coSet','coSet'):'',`<div id="coTree"></div>`,0);
+  /* no title row and no divider: the tree starts at the top of the card; a course's settings open from its press-and-hold menu (user 2026-12-10) */
+  let h=`<div class="s-sec"><div id="coTree"></div></div>`;
   /* 2. exercise of the course: [picker ▾][+ = import] */
   const exs=co?exOfCo(co):(ex?[ex]:[]),pr=ex?exProg(ex):null;
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
@@ -991,7 +991,7 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
 function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes();
   if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
   /* institutions and terms are set in Marks (it owns the tree), so here they only fold */
-  Studio.tree(el,nodes,{key:'grade',sel:co?(S.cur.sec?'s:'+co.id+':'+S.cur.sec:'g:'+co.id):null,onPick:nd=>{const k=nd.id.slice(0,1),r=nd.id.slice(2),j=r.indexOf(':'),id=k==='s'||k==='x'?r.slice(0,j):r,sec=k==='s'||k==='x'?r.slice(j+1):null;
+  Studio.tree(el,nodes,{key:'grade',menu:nd=>nd.id.startsWith('g:')?[{ic:'sliders-horizontal',t:Studio.t('itemSet'),act:()=>courseSettings(nd.id.slice(2))}]:[],sel:co?(S.cur.sec?'s:'+co.id+':'+S.cur.sec:'g:'+co.id):null,onPick:nd=>{const k=nd.id.slice(0,1),r=nd.id.slice(2),j=r.indexOf(':'),id=k==='s'||k==='x'?r.slice(0,j):r,sec=k==='s'||k==='x'?r.slice(j+1):null;
     if(k==='g'||k==='s'){if(!co||co.id!==id||(S.cur.sec||null)!==sec)openCourse(id,sec);return}
     const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id,sec)}})}
 /* the sections a course knows: from Marks and from its exercises */
@@ -1000,7 +1000,7 @@ function secsOf(cid){const c=S.co.find(x=>x.id===cid),set=new Set();if(c){const 
 const secList=(id,cid)=>`<datalist id="${id}">${secsOf(cid).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 const addItems=()=>[{ic:'file',t:L('مساق','Course'),act:newCourse},{ic:'archive',t:L('تمرين','Exercise'),act:()=>$('#fZip').click()}];
 /* course settings: its name and the preset comments its exercises share */
-function courseSettings(){const c=curCo();if(!c)return;
+function courseSettings(id){const c=id?S.co.find(x=>x.id===id):curCo();if(!c)return;
   const m=modal(`<div class="mh"><h2>${L('إعدادات المساق','Course settings')}</h2><button class="ib" id="cX"${T(L('إغلاق','Close'),L('يحفظ التغييرات ويغلق','Saves changes and closes'))}>${ic('close')}</button></div>
    <label>${L('اسم المساق','Course name')}<input type="text" id="cName" value="${esc(c.name||'')}" placeholder="DARC 1308"></label>
    <label>${L('التعليقات الجاهزة (تعليق في كل سطر، مشتركة بين تمارين المساق)','Presets (one per line, shared by all exercises in the course)')}<textarea id="cChips"></textarea></label>`);
@@ -1222,7 +1222,7 @@ document.addEventListener('click',e=>{
     case'flipH':flip('fh');break;case'flipV':flip('fv');break;
     case'fit':fitView();break;case'keys':showKeys();break;case'nextSt':stepSt(1);break;case'prevSt':stepSt(-1);break;
     case'rev':{const s=curSt();if(s){s.rev=!s.rev;save();renderPanel();renderNav()}}break;
-    case'addChip':addChip();break;case'newCo':newCourse();break;case'coSet':courseSettings();break;
+    case'addChip':addChip();break;case'newCo':newCourse();break;
     case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;
     case'constrain':UI.constrain=!UI.constrain;uiSave();renderBar();toast(UI.constrain?L('التقييد مفعّل: أفقي وعمودي و45°','Constrain on: horizontal, vertical and 45°'):L('التقييد متوقف','Constrain off'));break;
     case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + الشبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
