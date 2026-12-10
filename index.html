@@ -197,7 +197,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.3.0';
+const APP_VER='4.4.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -914,7 +914,6 @@ const STR={
   imgT:['الصورة','Image'],imgTD:['تدوير، قلب، تباين، المرجع','Rotate, flip, contrast, reference'],
   newCo:['مساق جديد','New course'],newCoD:['يضيف مساقًا فارغًا','Adds an empty course'],
   impEx:['استيراد تمرين','Import an exercise'],impExD:['ملف ZIP نزّلته من مودل','A ZIP downloaded from Moodle'],
-  pickEx:['التمرين','Exercise'],pickExD:['اختر تمرينًا من هذا المساق','Choose an exercise of this course'],
   fit:['ملاءمة','Fit'],fitD:['اللوحة كاملة في المساحة الحرة · F','The whole plate in the free area · F'],
   tPen:['القلم','Pen'],tPenD:['رسم حر · P · اضغطه مرة ثانية للون والسماكة','Freehand · P · tap again for colour and thickness'],tMark:['الهايلايتر','Highlighter'],tMarkD:['تظليل شفاف · H · اضغطه مرة ثانية للون والسماكة والميل','Transparent highlight · H · tap again for colour, thickness and angle'],
   tLine:['خط مستقيم','Straight line'],tLineD:['من نقطة إلى نقطة · L · اضغطه مرة ثانية للون والسماكة','From point to point · L · tap again for colour and thickness'],
@@ -961,12 +960,11 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
   /* no title row and no divider: the tree starts at the top of the card; a course's settings open from its press-and-hold menu (user 2026-12-10) */
   let h=`<div class="s-sec"><div id="coTree"></div></div>`;
   /* 2. exercise of the course: [picker ▾][+ = import] */
-  const exs=co?exOfCo(co):(ex?[ex]:[]),pr=ex?exProg(ex):null;
+  const pr=ex?exProg(ex):null;
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
-  h+=SEC(L('التمرين','Exercise'),ex?B('sliders-horizontal','set','settings'):'',
-    `<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="exBtn" style="flex:1;min-width:0"${exs.length?'':' disabled'}><span class="v" dir="auto">${esc(ex?ex.name:exs.length?L('اختر تمرينًا','Choose an exercise'):L('لا تمارين بعد','No exercises yet'))}</span>${pr?`<span class="s-hint num">${pr.done}/${pr.all}</span>`:''}${Studio.ic('chevron-down')}</button></div>`+
-    (ex?`<div class="prog"><i style="width:${pr.pc}%"></i></div>
-    <div class="mkrow"><span class="s-hint">${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`:''),0,'n-ex');
+  /* the chosen exercise (picked in the tree): its progress and Marks link; its settings open from its row's press-and-hold menu */
+  if(ex)h+=SEC(esc(ex.name),'',`<div class="prog"><i style="width:${pr.pc}%"></i></div>
+    <div class="mkrow"><span class="s-hint">${esc(pr.done+'/'+pr.all)} · ${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`,0,'n-ex');
   /* 3. students of the exercise; previous / next and the student's images here (the Properties hold only the grading) */
   if(ex){const v=visible(),fl=S.filter;
   h+=SEC(L('الطلاب','Students')+' · '+v.length,B('arrow-up','prevSt','prevSt')+B('arrow-down','nextSt','nextSt'),
@@ -986,11 +984,14 @@ function mkOf(c){const L2=(MKI&&MKI.courses)||[];if(c.mk&&L2.some(m=>m.id===c.mk
 function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co){const m=mkOf(c);if(m&&!gOf[m])gOf[m]=c}
   const used=new Set(Object.values(gOf).map(c=>c.id)),cnt=c=>{const n=S.ex.filter(e=>e.course===c.id).length;return n||''};
   /* sections (الشعب) under a course: Marks' secs and the ones its Grade exercises carry (user decision 2026-12-10) */
-  const withSecs=(nd,pre,ms,g)=>{const set=new Set(ms||[]);if(g)S.ex.forEach(e=>{if(e.course===g.id&&e.sec)set.add(e.sec)});const L3=[...set].sort(natCmp);
-    if(L3.length){nd.pick=true;nd.kids=L3.map(x=>({id:pre+x,t:x}))}return nd};
-  const leaf=m=>{const g=gOf[m.id];return g?withSecs({id:'g:'+g.id,ic:'file',t:m.name||m.code||cName(g),n:m.name&&m.code?m.code:cnt(g)},'s:'+g.id+':',m.secs,g)
+  /* exercises are rows of the tree too, under their section or straight under the course (user 2026-12-10) */
+  const exNode=e=>{const pr=exProg(e);return{id:'e:'+e.id,ic:'clipboard-check',t:e.short||e.name,n:pr.all?pr.done+'/'+pr.all:''}};
+  const withSecs=(nd,pre,ms,g)=>{const set=new Set(ms||[]),mine=g?S.ex.filter(e=>e.course===g.id):[];mine.forEach(e=>{if(e.sec)set.add(e.sec)});
+    const kids=[...set].sort(natCmp).map(x=>({id:pre+x,ic:'users-round',t:x,kids:mine.filter(e=>e.sec===x).map(exNode)})).concat(mine.filter(e=>!e.sec).map(exNode));
+    if(kids.length){nd.pick=true;nd.kids=kids}return nd};
+  const leaf=m=>{const g=gOf[m.id];return g?withSecs({id:'g:'+g.id,ic:'file',t:m.name||m.code||cName(g),n:m.name&&m.code?m.code:''},'s:'+g.id+':',m.secs,g)
     :withSecs({id:'m:'+m.id,ic:'file',t:m.name||m.code,n:m.name&&m.code?m.code:''},'x:'+m.id+':',m.secs,null)};
-  const own=S.co.filter(c=>!used.has(c.id)).map(c=>withSecs({id:'g:'+c.id,ic:'file',t:cName(c),n:cnt(c)},'s:'+c.id+':',null,c));
+  const own=S.co.filter(c=>!used.has(c.id)).map(c=>withSecs({id:'g:'+c.id,ic:'file',t:cName(c)},'s:'+c.id+':',null,c));
   const insts=I.insts||[],terms=I.terms||[];
   if(!insts.length&&!terms.length)return MC.map(leaf).concat(own);
   const tIds=new Set(terms.map(t=>t.id)),iIds=new Set(insts.map(i=>i.id));
@@ -1003,9 +1004,14 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
 function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes();
   if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
   /* institutions and terms are set in Marks (it owns the tree), so here they only fold */
-  Studio.tree(el,nodes,{key:'grade',menu:nd=>nd.id.startsWith('g:')?[{ic:'sliders-horizontal',t:Studio.t('itemSet'),act:()=>courseSettings(nd.id.slice(2))}]:[],sel:co?(S.cur.sec?'s:'+co.id+':'+S.cur.sec:'g:'+co.id):null,onPick:nd=>{const k=nd.id.slice(0,1),r=nd.id.slice(2),j=r.indexOf(':'),id=k==='s'||k==='x'?r.slice(0,j):r,sec=k==='s'||k==='x'?r.slice(j+1):null;
-    if(k==='g'||k==='s'){if(!co||co.id!==id||(S.cur.sec||null)!==sec)openCourse(id,sec);return}
-    const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id,sec)}})}
+  const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
+  Studio.tree(el,nodes,{key:'grade',sel:ex?'e:'+ex.id:co?'g:'+co.id:null,
+    menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);return k==='g:'?[{...set[0],act:()=>courseSettings(id)}]:k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}}]:[]},
+    onPick:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);
+      if(k==='e:'){openEx(id);return}
+      if(k==='g:'){if(!co||co.id!==id||ex)openCourse(id);return}
+      const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id)}})}
+function openEx(id){const e=S.ex.find(x=>x.id===id);if(!e||(S.cur.ex===id&&!S.cur.pad))return;S.cur.pad=false;S.cur.sec=null;S.cur.co=e.course;S.cur.ex=id;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
 /* the sections a course knows: from Marks and from its exercises */
 function secsOf(cid){const c=S.co.find(x=>x.id===cid),set=new Set();if(c){const mid=mkOf(c),m=mid&&((MKI&&MKI.courses)||[]).find(x=>x.id===mid);if(m)(m.secs||[]).forEach(x=>set.add(x))}
   S.ex.forEach(e=>{if(e.course===cid&&e.sec)set.add(e.sec)});return[...set].sort(natCmp)}
@@ -1019,9 +1025,7 @@ function courseSettings(id){const c=id?S.co.find(x=>x.id===id):curCo();if(!c)ret
   $('#cChips',m).value=c.chips.join('\n');
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id!=='cX')return;c.name=$('#cName',m).value.trim();c.chips=$('#cChips',m).value.split('\n').map(x=>x.trim()).filter(Boolean);save();m.remove();renderAll()})}
 function pickCourse(btn){Studio.select(btn,S.co.map(c=>({v:c.id,t:cName(c)})),(curCo()||{}).id,v=>openCourse(v))}
-function pickEx(btn){const co=curCo(),exs=co?exOfCo(co):[],cur=curEx();if(!exs.length)return;
-  Studio.select(btn,exs.map(e=>{const pr=exProg(e);return{v:e.id,t:e.name+'  ·  '+pr.done+'/'+pr.all}}),cur?cur.id:'',v=>{if(v===S.cur.ex)return;S.cur.pad=false;S.cur.ex=v;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()})}
-function openCourse(id,sec){S.cur.pad=false;S.cur.co=id;S.cur.sec=sec||null;UI.lastCo=id;uiSave();const e=S.ex.find(x=>x.course===id&&(!sec||(x.sec||'')===sec));S.cur.ex=e?e.id:null;const f=e?firstSt():null;S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
+function openCourse(id){S.cur.pad=false;S.cur.co=id;S.cur.sec=null;UI.lastCo=id;uiSave();const e=null;S.cur.ex=null;const f=e?firstSt():null;S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
 function newCourse(){const m=modal(`<h2>${L('مساق جديد','New course')}</h2><label>${L('اسم المساق','Course name')}<input type="text" id="ncName" placeholder="DARC 1308"></label><div class="row"><button class="btn" id="ncNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn dark" id="ncOk">${L('إضافة','Add')}</button></div>`);
   setTimeout(()=>{const i=$('#ncName',m);if(i)i.focus()},60);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ncNo')m.remove();
@@ -1245,7 +1249,6 @@ document.addEventListener('click',e=>{
     case'vpClear':{const Lp=vpList();Lp.length=0;save();drawGrid()}break;
     case'import':$('#fZip').click();break;case'pull':openPull();break;case'demo':addDemo();break}});
 $('#navBody').addEventListener('change',e=>{if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
-$('#navBody').addEventListener('click',e=>{const x=e.target.closest('#exBtn');if(x){pickEx(x);return}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}{const b=$('#bub');if(b){b.remove();return}}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
