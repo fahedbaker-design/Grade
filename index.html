@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.13.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.14.0">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -24,6 +24,7 @@
 #pic{box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 2px 10px rgba(0,0,0,.08)}
 #hl,#ink{position:absolute;inset:0;width:100%;height:100%;display:block}#ink{z-index:3}#hl{z-index:1;mix-blend-mode:multiply}
 #gov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#gbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #grid,#hl,#ink,#vps,#snapm{pointer-events:none}
 #vps{position:absolute;left:0;top:0}
 #pframe{position:absolute;border:calc(1.5px * var(--inv,1)) dashed #c0392b;pointer-events:none}
@@ -154,6 +155,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 <body>
 <div class="s-app" id="app">
   <div class="s-stage" id="stage">
+    <canvas id="gbg"></canvas>
     <div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
     <canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas>
     <div class="empty" id="empty"></div>
@@ -163,7 +165,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <!-- Navigator (start side): course → exercises → students -->
   <div class="s-float s-ts">
     <div class="s-card" id="cNav" data-fold="portrait">
-      <div class="s-top"><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button><span class="s-title">Grade</span><button class="s-btn" data-s="collapse" data-ic="chevron-up" data-tk="collapse"></button></div>
+      <div class="s-top"><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button><span class="s-title">Grade</span><button class="s-btn" id="bAdd"></button></div>
       <div id="navBody" class="colb"></div>
     </div>
   </div>
@@ -190,12 +192,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.13.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.13.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.14.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.14.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.2.1';
+const APP_VER='4.3.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -388,18 +390,20 @@ function askCourse(names){return new Promise(res=>{
   const m=modal(`<h2>${L('مساق التمرين','Exercise course')}</h2><div class="small">${names.length>1?L('تمارين جديدة','New exercises'):L('تمرين جديد','New exercise')}: ${names.map(esc).join('، ')}</div>
    <label>${L('لأي مساق يتبع؟','Which course does it belong to?')}<select id="aCo">${S.co.map(c=>`<option value="${c.id}" ${c.id===last?'selected':''}>${esc(cName(c))}</option>`).join('')}<option value="__new" ${last==='__new'?'selected':''}>+ ${L('مساق جديد','New course')}</option></select></label>
    <label id="aNewL">${L('اسم المساق الجديد','New course name')}<input type="text" id="aNew" placeholder="DARC 1308"></label>
+   <label>${L('الشعبة','Section')}<input type="text" id="aSec" list="aSecL" autocomplete="off" placeholder="${esc(L('بلا شعبة','No section'))}"><span id="aSecW"></span></label>
    <div class="small">${L('تمارين المساق الواحد تشترك في التعليقات الجاهزة.','Exercises in the same course share the preset comments.')}</div>
    <div class="row"><button class="btn" id="aNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn dark" id="aOk">${L('متابعة','Continue')}</button></div>`);
-  const sync=()=>{$('#aNewL',m).hidden=$('#aCo',m).value!=='__new'};sync();m.addEventListener('change',sync);
+  const sync=()=>{const v=$('#aCo',m).value;$('#aNewL',m).hidden=v!=='__new';$('#aSecW',m).innerHTML=secList('aSecL',v)};sync();
+  $('#aSec',m).value=last===S.cur.co&&S.cur.sec?S.cur.sec:'';m.addEventListener('change',e=>{if(e.target.id==='aCo'){sync();$('#aSec',m).value=''}});
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='aNo'){m.remove();res(null)}
-    if(b.id==='aOk'){let v=$('#aCo',m).value;if(v==='__new'){const c={id:uid(),name:$('#aNew',m).value.trim(),chips:DEF_CHIPS.slice()};S.co.push(c);v=c.id}UI.lastCo=v;uiSave();m.remove();res(v)}})})}
+    if(b.id==='aOk'){let v=$('#aCo',m).value;if(v==='__new'){const c={id:uid(),name:$('#aNew',m).value.trim(),chips:DEF_CHIPS.slice()};S.co.push(c);v=c.id}UI.lastCo=v;uiSave();const sec=$('#aSec',m).value.trim();m.remove();res({co:v,sec})}})})}
 async function importZips(files){
   const plan=[];
   try{for(const file of files)plan.push({file,ens:(await zipEntries(file)).filter(JUNK)})}catch(err){toast(err.message||L('تعذّر الاستيراد','Import failed'));return}
   const fresh=new Set();
   for(const{file,ens}of plan)for(const e of ens){const p=e.name.split('/');p.pop();if(!p.length)continue;const n=placeOf(file,p).exName;if(!S.ex.find(x=>x.name===n))fresh.add(n)}
-  let coId=null;if(fresh.size){coId=await askCourse([...fresh]);if(!coId)return}
+  let coId=null,secN='';if(fresh.size){const a=await askCourse([...fresh]);if(!a)return;coId=a.co;secN=a.sec}
   const b=busy(L('قراءة الملف','Reading the file'));let add=0,skipped=0,fail=0,first=null,newSt=0,firstErr='';
   try{
     for(const{file,ens}of plan){
@@ -410,7 +414,7 @@ async function importZips(files){
       const list=[...groups.values()].sort((a,b)=>natCmp(a.folder,b.folder));let done=0;const tot=ens.length||1;
       for(const g of list){
         let ex=S.ex.find(x=>x.name===g.exName);
-        if(!ex){ex={id:uid(),name:g.exName,short:g.exName.split(/[-\/]/).pop().trim()||g.exName,course:coId,final:10,crit:DEF_CRIT(),ref:null};S.ex.push(ex)}
+        if(!ex){ex={id:uid(),name:g.exName,short:g.exName.split(/[-\/]/).pop().trim()||g.exName,course:coId,sec:secN,final:10,crit:DEF_CRIT(),ref:null};S.ex.push(ex)}
         if(!first)first=ex.id;
         let st=S.st.find(s=>s.ex===ex.id&&s.folder===g.folder);
         if(st){const bl=st.imgs.length?await getImg(st.imgs[0].id):null;if(st.imgs.length&&bl&&bl.size>0){done+=g.items.length;continue}st.imgs=[];st.skipped=0;st.miss=false}
@@ -565,13 +569,12 @@ function imgToScr(p){const im=curIm(),cx=V.iw/2,cy=V.ih/2,a=rotOf()*Math.PI/180;
 const vpList=()=>{const s=curSt(),im=curIm();if(!s||!im)return[];s.vp=s.vp||{};return s.vp[im.id]||(s.vp[im.id]=[])};
 function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const r=stage.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
   if(gov.width!==W||gov.height!==H){gov.width=W;gov.height=H}const g=gov.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);box.innerHTML='';
-  const G=gridDef();if(!V.iw||!V.imgId||(G.t==='none'&&!sqOn()))return;g.setTransform(dpr,0,0,dpr,0,0);
+  drawSq(W,H,dpr,r);
+  const G=gridDef();if(!V.iw||!V.imgId||G.t==='none')return;g.setTransform(dpr,0,0,dpr,0,0);
   const iw=V.iw,ih=V.ih,C=[[0,0],[iw,0],[iw,ih],[0,ih]].map(imgToScr);g.save();g.beginPath();C.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();
   const dark=Studio.theme()==='dark';g.strokeStyle=dark?'rgba(150,185,255,.6)':'rgba(31,91,216,.55)';g.lineWidth=1/dpr;g.beginPath();
   const Ln=(A,B)=>{const a=imgToScr(A),b=imgToScr(B);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])};
   const s=gridSp(),dense=s*V.sc<3,Lg=Math.hypot(iw,ih)*3;
-  if(sqOn()&&!dense){if(UI.sq.st==='d'){g.stroke();g.beginPath();g.fillStyle=g.strokeStyle;const d=Math.max(1.5,Math.min(3,s*V.sc/8));if((iw/s)*(ih/s)<60000)for(let x=0;x<=iw;x+=s)for(let y=0;y<=ih;y+=s){const q=imgToScr([x,y]);g.rect(q[0]-d/2,q[1]-d/2,d,d)}g.fill();g.beginPath()}
-    else{for(let x=0;x<=iw;x+=s)Ln([x,0],[x,ih]);for(let y=0;y<=ih;y+=s)Ln([0,y],[iw,y])}}
   if(G.t==='iso'&&!dense){const h=s*Math.sqrt(3)/2,k=1/Math.sqrt(3);for(let x=0;x<=iw;x+=h)Ln([x,0],[x,ih]);
     for(let c=-iw*k-s;c<=ih+iw*k+s;c+=s){Ln([0,c],[iw,c+iw*k]);Ln([0,c],[iw,c-iw*k])}}
   else if(G.t==='per'){const V2=vpList().map(v=>[v[0]*iw,v[1]*iw]).slice(0,G.n),st=PANG[G.s]*Math.PI/180;
@@ -581,16 +584,27 @@ function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const
     if(V2.length===1)Ln([-Lg,V2[0][1]],[Lg,V2[0][1]]);else if(V2.length>=2){const[a,b]=V2,dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;Ln([a[0]-dx/n*Lg,a[1]-dy/n*Lg],[a[0]+dx/n*Lg,a[1]+dy/n*Lg])}
     box.innerHTML=V2.map((v,i)=>`<div class="vpm" style="left:${v[0]}px;top:${v[1]}px"><span>${i+1}</span></div>`).join('')}
   g.stroke();g.restore()}
+/* 4.3.0 square grid (user 2026-12-10): on the grey background behind the plate, across the whole workspace, never on the image;
+   its centre is the plate's centre; the two centre lines are darker, and the horizontal one is numbered every 5 squares to both sides */
+function drawSq(W,H,dpr,r){const cv=$('#gbg');if(!cv)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+  if(!sqOn()||!V.iw||!V.imgId)return;const s=gridSp();if(s*V.sc<4)return;g.setTransform(dpr,0,0,dpr,0,0);
+  const c=imgToScr([V.iw/2,V.ih/2]),a=imgToScr([V.iw/2+s,V.ih/2]),b=imgToScr([V.iw/2,V.ih/2+s]),ux=[a[0]-c[0],a[1]-c[1]],uy=[b[0]-c[0],b[1]-c[1]];
+  const step=Math.hypot(ux[0],ux[1]),N=Math.ceil(Math.hypot(r.width,r.height)/step)+1,far=N*1.5;
+  const P=(i,j)=>[c[0]+i*ux[0]+j*uy[0],c[1]+i*ux[1]+j*uy[1]],dark=Studio.theme()==='dark',col=dark?'150,185,255':'31,91,216';
+  if(UI.sq.st==='d'){if((2*N+1)**2<120000){g.fillStyle=`rgba(${col},.6)`;const d=Math.max(1.5,Math.min(3,step/8));g.beginPath();for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const q=P(i,j);g.rect(q[0]-d/2,q[1]-d/2,d,d)}g.fill()}}
+  else{g.strokeStyle=`rgba(${col},.35)`;g.lineWidth=1;g.beginPath();for(let k=-N;k<=N;k++){if(!k)continue;let p=P(k,-far),q=P(k,far);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);p=P(-far,k);q=P(far,k);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.stroke()}
+  g.strokeStyle=`rgba(${col},.85)`;g.lineWidth=1.25;g.beginPath();let p=P(0,-far),q=P(0,far);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);p=P(-far,0);q=P(far,0);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();
+  g.fillStyle=`rgba(${col},.95)`;g.font='600 11px -apple-system,system-ui,sans-serif';g.textAlign='center';g.textBaseline='top';const ev=step<12?10:5;
+  for(let k=-N;k<=N;k++){if(!k||k%ev)continue;const t=P(k,0);g.fillText(String(Math.abs(k)),t[0],t[1]+4)}}
 /* 4.2.0 pop-overs: perspective grid (its own snap to vanishing points) and the square grid (lines or dots) */
 function fillGrid(p){const G=UI.grid,per=G.t==='per';
-  p.innerHTML=[['none','gnone',L('بلا منظور','No perspective'),L('إخفاء شبكة المنظور','Hide the perspective grid')],['per','gper',L('شبكة المنظور','Perspective grid'),L('أشعة من نقاط التلاشي التي تضعها على اللوحة','Rays from the vanishing points you place on the plate')]]
-    .map(([k,i,n,d])=>`<button class="ib ${G.t===k?'on':''}" data-gt="${k}"${T(n,d)}>${ic(i)}</button>`).join('')
-   +(per?`<span class="sep"></span><div class="angs"><button data-gs="1"${T(L('أكثف','Denser'),'')}>${ic('plus')}</button><span class="angt">${PANG[G.s]}°</span><button data-gs="-1"${T(L('أخف','Sparser'),'')}>${ic('minus')}</button></div>`
+  /* the toolbar button turns the grid on (and opens this) and off; no «none» choice in here (user 2026-12-10) */
+  p.innerHTML=(per?`<div class="angs"><button data-gs="1"${T(L('أكثف','Denser'),'')}>${ic('plus')}</button><span class="angt">${PANG[G.s]}°</span><button data-gs="-1"${T(L('أخف','Sparser'),'')}>${ic('minus')}</button></div>`
      +`<span class="sep"></span>${[1,2,3].map(n=>`<button class="n ${G.n===n?'on':''}" data-gn="${n}"${T(L(n===1?'نقطة تلاشي واحدة':n+' نقاط تلاشي',n+(n===1?' vanishing point':' vanishing points')),L('عدد نقاط التلاشي','Number of vanishing points'))}>${n}</button>`).join('')}<button class="ib ${V.tool==='vp'?'on':''}" data-act="vpTool"${T(L('وضع النقاط','Place points'),L('اضغط على اللوحة لوضع نقطة تلاشي، واسحب النقطة لتحريكها','Tap the plate to place a vanishing point; drag a point to move it'))}>${ic('vp')}</button><button class="ib" data-act="vpClear"${T(L('مسح النقاط','Clear points'),L('يزيل نقاط التلاشي من هذه اللوحة','Removes the vanishing points from this plate'))}>${ic('trash')}</button>`
-     +`<span class="sep"></span><button class="ib ${UI.vpSnap!==false?'on':''}" data-act="vpSnap"${T(L('لقط المنظور','Perspective snap'),L('الخط الممتد يلتصق بنقاط التلاشي واتجاهاتها','The extended line sticks to the vanishing points and their directions'))}>${Studio.ic('magnet')}</button>`:'')}
+     +`<span class="sep"></span><button class="ib ${UI.vpSnap!==false?'on':''}" data-act="vpSnap"${T(L('لقط المنظور','Perspective snap'),L('الخط المستقيم يلتصق بنقاط التلاشي واتجاهاتها','The straight line sticks to the vanishing points and their directions'))}>${Studio.ic('magnet')}</button>`:'')}
 function fillSq(p){const G=gridDef(),Q=UI.sq||{},on=!!Q.on,st=Q.st==='d'?'d':'l';
-  p.innerHTML=[['off',L('بلا شبكة','No grid'),!on],['l',L('خطوط','Lines'),on&&st==='l'],['d',L('نقاط','Dots'),on&&st==='d']].map(([k,t,o])=>`<button class="n ${o?'on':''}" data-sq="${k}">${esc(t)}</button>`).join('')
-   +(on?`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
+  p.innerHTML=(on?[['l','grid-3x3',L('خطوط','Lines')],['d','ellipsis',L('نقاط','Dots')]].map(([k,i,t])=>`<button class="ib ${st===k?'on':''}" data-sq="${k}"${T(t,'')}>${Studio.ic(i)}</button>`).join('')
+   +`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
 function vpDown(e){const L=vpList(),p=sp(e),r=26/V.sc/V.iw;if(!curIm())return;let k=L.findIndex(v=>Math.hypot(v[0]-p[0],v[1]-p[1])<r);
   if(k<0){if(L.length<UI.grid.n){L.push(p);k=L.length-1}else{let b=1e9;L.forEach((v,i)=>{const d=Math.hypot(v[0]-p[0],v[1]-p[1]);if(d<b){b=d;k=i}});L[k]=p}}
   drawing.vp=k;drawGrid()}
@@ -734,13 +748,13 @@ function openSettings(){
   const m=modal(`<div class="mh"><h2>${L('إعدادات التمرين','Exercise settings')}</h2><button class="ib" id="sX"${T(L('إغلاق','Close'),L('يحفظ التغييرات ويغلق','Saves changes and closes'))}>${ic('close')}</button></div>
    <div class="g2"><label>${L('اسم التمرين','Exercise name')}<input type="text" id="sName" value="${esc(ex.name)}"></label><label>${L('الدرجة النهائية','Final grade')}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sFinal" value="${fmt(ex.final)}"></label></div>
    <div class="fld"><span class="lab">${L('المساق','Course')}</span><div class="cof" id="cof"></div></div>
+   <label>${L('الشعبة','Section')}<input type="text" id="sSec" list="sSecL" autocomplete="off" value="${esc(ex.sec||'')}" placeholder="${esc(L('بلا شعبة','No section'))}">${secList('sSecL',ex.course)}</label>
    <div class="fld"><span class="lab">${L('المعايير (الاسم والحد الأعلى لكل معيار)','Criteria (name and maximum for each)')}</span><div id="sCrit" class="clist"></div></div>
    <div class="sumrow"><span class="small" id="sSum"></span><button class="btn" id="sAdd">${ic('plus')}${L('إضافة معيار','Add criterion')}</button></div>
    <div class="fld"><span class="lab">${L('التصحيح السريع: درجة كل تقدير من الدرجة النهائية','Quick grading: the mark of each level, out of the final grade')}</span>
      <div class="row">${QN.map((q,i)=>`<label style="flex:1;min-width:64px">${L(q[0],q[1])}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" data-qv="${i}" value="${fmt(qv[i])}"></label>`).join('')}</div>
      <label class="chk"><input type="checkbox" id="sQNext" ${ex.qNext===false?'':'checked'}> ${L('بعد اختيار التقدير انتقل إلى الطالب التالي','After choosing a level, go to the next student')}</label></div>
    <label>${L('بنود التعليمات (بند في كل سطر). كل بند ناقص يخصم:','Instruction items (one per line). Each missing item takes off:')} <input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sItemPen" value="${fmt(itemPen(ex))}" style="width:72px;display:inline-block"><textarea id="sItems" placeholder="${esc(L('مثال: الإطار ومربع العنوان','e.g. Frame and title block'))}"></textarea></label>
-   <label>${L('التعليقات الجاهزة للمساق (تعليق في كل سطر، مشتركة بين تمارين المساق)','Course presets (one per line, shared by all exercises in the course)')}<textarea id="sChips"></textarea></label>
    <div class="grp"><div class="fld"><span class="lab">${L('صورة المرجع','Reference image')}</span><div class="row"><button class="btn" id="sRef">${ex.ref?L('استبدال','Replace'):L('اختيار','Choose')}</button>${ex.ref?`<button class="btn" id="sRefDel">${L('إزالة','Remove')}</button>`:''}</div></div>
      <div class="fld"><span class="lab">${L('النسخة الاحتياطية','Backup')}</span><div class="row"><button class="btn" id="sBak">${L('حفظ','Save')}</button><button class="btn" id="sRest">${L('استعادة','Restore')}</button></div></div><button class="btn danger" id="sDel">${L('حذف هذا التمرين','Delete this exercise')}</button></div>
    <div class="row"><span class="small">Grade ${APP_VER}</span></div>
@@ -750,16 +764,16 @@ function openSettings(){
 
   {const nIm=S.st.reduce((a,s)=>a+(s.imgs?s.imgs.length:0),0)+(S.pad&&S.pad.imgs?S.pad.imgs.length:0),tail=L(` · ${S.ex.length} تمرين · ${nIm} صورة`,` · ${S.ex.length} exercise${S.ex.length===1?'':'s'} · ${nIm} image${nIm===1?'':'s'}`),el=$('#sStore',m);
     if(el){el.textContent=L('المساحة المستعملة','Storage used')+': …'+tail;try{navigator.storage.estimate().then(q=>{el.textContent=L('المساحة المستعملة','Storage used')+': '+fmtSize(q.usage||0)+tail}).catch(()=>{el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail})}catch(e){el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail}}}
-  const commitChips=()=>{const c=co();if(c)c.chips=$('#sChips',m).value.split('\n').map(x=>x.trim()).filter(Boolean)};
+  const commitChips=()=>{};
   const commitQuick=()=>{const v=[...m.querySelectorAll('[data-qv]')].map(x=>parseFloat(normNum(x.value)));if(v.every(x=>!isNaN(x)))ex.qv=v.map(x=>clamp(x,0,ex.final));
     ex.items=$('#sItems',m).value.split('\n').map(x=>x.trim()).filter(Boolean);const ip=parseFloat(normNum($('#sItemPen',m).value));if(!isNaN(ip))ex.itemPen=clamp(ip,0,ex.final);ex.qNext=$('#sQNext',m).checked};
   const commitCoName=()=>{const i=$('#sCoName',m);if(i){const c=co();if(c)c.name=i.value.trim()}};
   /* the course field: a list with a pen button inside it; the pen turns the same field into a name box */
   const drawCo=()=>{const c=co();$('#cof',m).innerHTML=coEdit
       ?`<input type="text" id="sCoName" value="${esc(c?c.name:'')}" placeholder="${esc(L('اسم المساق، مثل DARC 1308','Course name, e.g. DARC 1308'))}"><button class="ib" id="sCoOk"${T(L('حفظ الاسم','Save name'),L('يحفظ اسم المساق','Saves the course name'))}>${ic('check')}</button>`
-      :`<select id="sCo" aria-label="Course">${S.co.map(x=>`<option value="${x.id}" ${x.id===ex.course?'selected':''}>${esc(cName(x))}</option>`).join('')}<option value="__new">+ ${L('مساق جديد','New course')}</option></select><span class="chev">${ic('down')}</span><button class="ib" id="sCoEdit"${T(L('تغيير اسم المساق','Rename course'),L('يحوّل الحقل إلى خانة لكتابة اسم المساق','Turns the field into a text box for the course name'))}>${ic('pen')}</button>`;
+      :`<select id="sCo" aria-label="Course">${S.co.map(x=>`<option value="${x.id}" ${x.id===ex.course?'selected':''}>${esc(cName(x))}</option>`).join('')}<option value="__new">+ ${L('مساق جديد','New course')}</option></select><span class="chev">${ic('down')}</span>`;
     if(coEdit){const i=$('#sCoName',m);i.focus();i.select()}};
-  const drawChips=()=>{const c=co();$('#sChips',m).value=c?c.chips.join('\n'):''};
+  const drawChips=()=>{};
   const sumTxt=()=>{$('#sSum',m).textContent=L(`مجموع المعايير ${fmt(sum())}، يُحوَّل إلى درجة من ${fmt(ex.final)}`,`Criteria total ${fmt(sum())}, converted to a final grade out of ${fmt(ex.final)}`)};
   const drawCrit=()=>{$('#sCrit',m).innerHTML=ex.crit.map((c,i)=>`<div class="crow"><input type="text" value="${esc(c.name)}" data-i="${i}" data-k="name" aria-label="${esc(L('اسم المعيار','Criterion name'))}"><input type="text" inputmode="decimal" autocomplete="off" class="num numin" value="${fmt(c.max)}" data-i="${i}" data-k="max" aria-label="${esc(L('الحد الأعلى','Maximum'))}"><button class="ib" data-del="${i}"${T(L('حذف المعيار','Delete criterion'),'')}>${ic('trash')}</button></div>`).join('');sumTxt()};
   drawCo();drawChips();drawCrit();
@@ -782,7 +796,7 @@ function openSettings(){
     if(b.id==='sBak'){commitChips();commitCoName();commitQuick();backup()}
     if(b.id==='sRest')$('#fBak').click();
     if(b.id==='sDel'){commitChips();commitCoName();confirmDelete(ex,m)}
-    if(b.id==='sX'){ex.name=$('#sName',m).value.trim()||ex.name;commitChips();commitCoName();commitQuick();
+    if(b.id==='sX'){ex.name=$('#sName',m).value.trim()||ex.name;ex.sec=$('#sSec',m).value.trim();commitChips();commitCoName();commitQuick();
       for(const s of exStudents())for(const c2 of ex.crit)if(num(s.sc[c2.id])&&s.sc[c2.id]>c2.max)s.sc[c2.id]=c2.max;
       save();m.remove();renderAll()}});
 }
@@ -795,11 +809,11 @@ function confirmDelete(ex,sm){const st=S.st.filter(s=>s.ex===ex.id),ni=st.reduce
     if(b.id==='dYes'){for(const s of st)for(const im of s.imgs)delImg(im.id);if(ex.ref)delImg(ex.ref.id);S.st=S.st.filter(s=>s.ex!==ex.id);S.ex=S.ex.filter(x=>x.id!==ex.id);
       S.cur.ex=S.ex[0]?S.ex[0].id:null;S.cur.st=null;const f=firstSt();if(f)S.cur.st=f.id;save();m.remove();sm.remove();renderAll();toast(L('حُذف التمرين','Exercise deleted'))}})}
 function backup(){const cn=id=>{const c=S.co.find(x=>x.id===id);return c?c.name:''};
-  saveFile('grade-backup.json',new Blob([JSON.stringify({v:3,app:APP_VER,co:S.co.map(c=>({name:c.name,chips:c.chips})),ex:S.ex.map(e=>({name:e.name,course:cn(e.course),final:e.final,crit:e.crit,qv:e.qv,items:e.items,itemPen:e.itemPen,qNext:e.qNext,mk:e.mk})),st:S.st.map(s=>({ex:(S.ex.find(e=>e.id===s.ex)||{}).name,folder:s.folder,sc:s.sc,q:s.q,qm:s.qm,note:s.note,notes:s.notes||[],rev:s.rev,rot:s.imgs.map(m=>m.rot||0),fh:s.imgs.map(m=>!!m.fh),fv:s.imgs.map(m=>!!m.fv),ann:Object.fromEntries(s.imgs.map((m,i)=>[i,s.ann[m.id]||[]]))}))})],{type:'application/json'}))}
+  saveFile('grade-backup.json',new Blob([JSON.stringify({v:3,app:APP_VER,co:S.co.map(c=>({name:c.name,chips:c.chips})),ex:S.ex.map(e=>({name:e.name,course:cn(e.course),sec:e.sec||'',final:e.final,crit:e.crit,qv:e.qv,items:e.items,itemPen:e.itemPen,qNext:e.qNext,mk:e.mk})),st:S.st.map(s=>({ex:(S.ex.find(e=>e.id===s.ex)||{}).name,folder:s.folder,sc:s.sc,q:s.q,qm:s.qm,note:s.note,notes:s.notes||[],rev:s.rev,rot:s.imgs.map(m=>m.rot||0),fh:s.imgs.map(m=>!!m.fh),fv:s.imgs.map(m=>!!m.fv),ann:Object.fromEntries(s.imgs.map((m,i)=>[i,s.ann[m.id]||[]]))}))})],{type:'application/json'}))}
 async function restore(file){try{const o=JSON.parse(await file.text());let n=0;const seen=new Set();
   for(const r of o.st||[]){const ex=S.ex.find(e=>e.name===r.ex);if(!ex)continue;const s=S.st.find(x=>x.ex===ex.id&&x.folder===r.folder);if(!s)continue;
     if(!seen.has(ex.id)){seen.add(ex.id);const src=(o.ex||[]).find(e=>e.name===r.ex);
-      if(src){if(src.crit)ex.crit=src.crit;for(const k of['qv','items','itemPen','qNext','mk'])if(src[k]!=null)ex[k]=src[k];if(num(src.final))ex.final=src.final;const c=courseOf(ex),bc=(o.co||[]).find(x=>x.name===src.course),chips=bc?bc.chips:src.chips;if(c&&chips)for(const p of chips)if(!c.chips.includes(p))c.chips.push(p)}}
+      if(src){if(src.crit)ex.crit=src.crit;for(const k of['qv','items','itemPen','qNext','mk','sec'])if(src[k]!=null)ex[k]=src[k];if(num(src.final))ex.final=src.final;const c=courseOf(ex),bc=(o.co||[]).find(x=>x.name===src.course),chips=bc?bc.chips:src.chips;if(c&&chips)for(const p of chips)if(!c.chips.includes(p))c.chips.push(p)}}
     s.sc=r.sc||{};if(r.q!=null)s.q=r.q;if(r.qm)s.qm=r.qm;s.note=r.note||'';s.notes=r.notes||[];s.rev=!!r.rev;
     s.imgs.forEach((m,i)=>{s.ann[m.id]=(r.ann&&r.ann[i])||[];if(r.rot&&r.rot[i])m.rot=r.rot[i];if(r.fh)m.fh=!!r.fh[i];if(r.fv)m.fv=!!r.fv[i]});n++}
   save();renderAll();toast(L(`استُعيدت بيانات ${n} طالبًا`,`Restored data for ${n} students`))}catch(e){toast(L('ملف النسخة الاحتياطية غير صالح','Invalid backup file'))}}
@@ -903,7 +917,7 @@ const STR={
   pickEx:['التمرين','Exercise'],pickExD:['اختر تمرينًا من هذا المساق','Choose an exercise of this course'],
   fit:['ملاءمة','Fit'],fitD:['اللوحة كاملة في المساحة الحرة · F','The whole plate in the free area · F'],
   tPen:['القلم','Pen'],tPenD:['رسم حر · P · اضغطه مرة ثانية للون والسماكة','Freehand · P · tap again for colour and thickness'],tMark:['الهايلايتر','Highlighter'],tMarkD:['تظليل شفاف · H · اضغطه مرة ثانية للون والسماكة والميل','Transparent highlight · H · tap again for colour, thickness and angle'],
-  tExt:['خط ممتد','Extended line'],tExtD:['يمتد إلى أطراف اللوحة لفحص المنظور · X · اضغطه مرة ثانية للون والسماكة','Runs to the plate edges to check perspective · X · tap again for colour and thickness'],
+  tLine:['خط مستقيم','Straight line'],tLineD:['من نقطة إلى نقطة · L · اضغطه مرة ثانية للون والسماكة','From point to point · L · tap again for colour and thickness'],
   tErase:['الممحاة','Eraser'],tEraseD:['تمسح التصحيح الذي تلمسه · E · اضغطها مرة ثانية لطريقة المسح','Erases the markup it touches · E · tap again for how it erases'],
   rotL:['تدوير لليسار','Rotate left'],rotR:['تدوير لليمين','Rotate right'],rotD:['90°، يُحفظ ويُطبَّق على الملفات المصدّرة','90°, saved and applied to exported files'],
   flipH:['قلب أفقي','Flip horizontal'],flipV:['قلب عمودي','Flip vertical'],flipD:['يُحفظ ويُطبَّق على الملفات المصدّرة','Saved and applied to exported files'],
@@ -940,16 +954,17 @@ function visible(){const ex=curEx();if(!FL[S.filter])S.filter='all';const v=exSt
 const exLabel=e=>(e.short&&e.short!==e.name?e.short+' — '+e.name:e.name);
 /* Navigator: course → exercises → students (the same order in every course app) */
 function curCo(){const ex=curEx();if(ex)return courseOf(ex)||null;return S.co.find(c=>c.id===S.cur.co)||null}
-const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id:!S.co.some(c=>c.id===e.course));
+const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id&&(!S.cur.sec||(e.sec||'')===S.cur.sec):!S.co.some(c=>c.id===e.course));
 function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all.filter(s=>total(s,ex).all).length;return{done,all:all.length,pc:all.length?Math.round(done/all.length*100):0}}
 function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;
-  /* 1. course: [picker ▾][+] (user rule 2026-12-08: the + is outside the list) */
-  let h=SEC(L('المساق','Course'),'',`<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="coBtn" style="flex:1;min-width:0"><span class="v" dir="auto">${esc(co?cName(co):S.co.length?L('اختر مساقًا','Choose a course'):L('لا مساقات بعد','No courses yet'))}</span>${Studio.ic('chevron-down')}</button>${B('plus','newCo','newCo')}</div>`,0);
+  /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
+  /* no title row and no divider: the tree starts at the top of the card; a course's settings open from its press-and-hold menu (user 2026-12-10) */
+  let h=`<div class="s-sec"><div id="coTree"></div></div>`;
   /* 2. exercise of the course: [picker ▾][+ = import] */
   const exs=co?exOfCo(co):(ex?[ex]:[]),pr=ex?exProg(ex):null;
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
   h+=SEC(L('التمرين','Exercise'),ex?B('sliders-horizontal','set','settings'):'',
-    `<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="exBtn" style="flex:1;min-width:0"${exs.length?'':' disabled'}><span class="v" dir="auto">${esc(ex?ex.name:exs.length?L('اختر تمرينًا','Choose an exercise'):L('لا تمارين بعد','No exercises yet'))}</span>${pr?`<span class="s-hint num">${pr.done}/${pr.all}</span>`:''}${Studio.ic('chevron-down')}</button>${B('plus','impEx','import')}</div>`+
+    `<div class="s-row" style="flex-wrap:nowrap"><button class="s-sel" id="exBtn" style="flex:1;min-width:0"${exs.length?'':' disabled'}><span class="v" dir="auto">${esc(ex?ex.name:exs.length?L('اختر تمرينًا','Choose an exercise'):L('لا تمارين بعد','No exercises yet'))}</span>${pr?`<span class="s-hint num">${pr.done}/${pr.all}</span>`:''}${Studio.ic('chevron-down')}</button></div>`+
     (ex?`<div class="prog"><i style="width:${pr.pc}%"></i></div>
     <div class="mkrow"><span class="s-hint">${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`:''),0,'n-ex');
   /* 3. students of the exercise; previous / next and the student's images here (the Properties hold only the grading) */
@@ -958,12 +973,55 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
     `<div class="s-seg" id="flSeg">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`+
     `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`+
     `<div class="imgs" id="imgsBox">${imgsHtml()}</div>`,0,'n-st')}
-  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
   const st=$('.stl',nb);if(st){st.scrollTop=sy;const on=$('.s-li.on',st);if(on&&!keep)on.scrollIntoView({block:'nearest'})}}
+/* the tree comes from Marks (organize-inbox/marks-index.json: insts, terms, courses); a Grade course is matched to a Marks
+   course by c.mk, then by an exercise linked to one of its columns, then by code or name. Grade-only courses stand at the top level. */
+const IDXK='grade-mkidx';let MKI=null;try{MKI=JSON.parse(localStorage.getItem(IDXK)||'null')}catch(e){}
+async function loadIdx(){if(!navigator.onLine||!Studio.gh().token)return;try{const f=await Studio.ghFile(BUS_IDX);if(!f.text)return;const o=JSON.parse(f.text);if(MKI&&MKI.at===o.at)return;MKI=o;localStorage.setItem(IDXK,JSON.stringify(o));if(started)renderNav()}catch(e){}}
+const nrm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+function mkOf(c){const L2=(MKI&&MKI.courses)||[];if(c.mk&&L2.some(m=>m.id===c.mk))return c.mk;
+  const e=S.ex.find(x=>x.course===c.id&&x.mk&&L2.some(m=>m.id===x.mk.course));if(e)return e.mk.course;
+  const n=nrm(c.name);if(!n)return null;const m=L2.find(m=>(m.code&&nrm(m.code)===n)||(m.name&&nrm(m.name)===n)||(m.code&&m.name&&nrm(m.code+' '+m.name)===n));return m?m.id:null}
+function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co){const m=mkOf(c);if(m&&!gOf[m])gOf[m]=c}
+  const used=new Set(Object.values(gOf).map(c=>c.id)),cnt=c=>{const n=S.ex.filter(e=>e.course===c.id).length;return n||''};
+  /* sections (الشعب) under a course: Marks' secs and the ones its Grade exercises carry (user decision 2026-12-10) */
+  const withSecs=(nd,pre,ms,g)=>{const set=new Set(ms||[]);if(g)S.ex.forEach(e=>{if(e.course===g.id&&e.sec)set.add(e.sec)});const L3=[...set].sort(natCmp);
+    if(L3.length){nd.pick=true;nd.kids=L3.map(x=>({id:pre+x,t:x}))}return nd};
+  const leaf=m=>{const g=gOf[m.id];return g?withSecs({id:'g:'+g.id,ic:'file',t:m.name||m.code||cName(g),n:m.name&&m.code?m.code:cnt(g)},'s:'+g.id+':',m.secs,g)
+    :withSecs({id:'m:'+m.id,ic:'file',t:m.name||m.code,n:m.name&&m.code?m.code:''},'x:'+m.id+':',m.secs,null)};
+  const own=S.co.filter(c=>!used.has(c.id)).map(c=>withSecs({id:'g:'+c.id,ic:'file',t:cName(c),n:cnt(c)},'s:'+c.id+':',null,c));
+  const insts=I.insts||[],terms=I.terms||[];
+  if(!insts.length&&!terms.length)return MC.map(leaf).concat(own);
+  const tIds=new Set(terms.map(t=>t.id)),iIds=new Set(insts.map(i=>i.id));
+  const tNode=t=>({id:'t:'+t.id,t:t.name,kids:MC.filter(m=>m.term===t.id).map(leaf)});
+  const out=insts.map(i=>({id:'i:'+i.id,t:i.name,logo:i.logo||'',kids:terms.filter(t=>t.inst===i.id).map(tNode)}));
+  /* a term in no institution and a course in no term stand at the top level (user decision 2026-12-10) */
+  out.push(...terms.filter(t=>!iIds.has(t.inst)).map(t=>({...tNode(t),ic:'folder'})));
+  out.push(...MC.filter(m=>!tIds.has(m.term)).map(leaf),...own);
+  return out}
+function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes();
+  if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
+  /* institutions and terms are set in Marks (it owns the tree), so here they only fold */
+  Studio.tree(el,nodes,{key:'grade',menu:nd=>nd.id.startsWith('g:')?[{ic:'sliders-horizontal',t:Studio.t('itemSet'),act:()=>courseSettings(nd.id.slice(2))}]:[],sel:co?(S.cur.sec?'s:'+co.id+':'+S.cur.sec:'g:'+co.id):null,onPick:nd=>{const k=nd.id.slice(0,1),r=nd.id.slice(2),j=r.indexOf(':'),id=k==='s'||k==='x'?r.slice(0,j):r,sec=k==='s'||k==='x'?r.slice(j+1):null;
+    if(k==='g'||k==='s'){if(!co||co.id!==id||(S.cur.sec||null)!==sec)openCourse(id,sec);return}
+    const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id,sec)}})}
+/* the sections a course knows: from Marks and from its exercises */
+function secsOf(cid){const c=S.co.find(x=>x.id===cid),set=new Set();if(c){const mid=mkOf(c),m=mid&&((MKI&&MKI.courses)||[]).find(x=>x.id===mid);if(m)(m.secs||[]).forEach(x=>set.add(x))}
+  S.ex.forEach(e=>{if(e.course===cid&&e.sec)set.add(e.sec)});return[...set].sort(natCmp)}
+const secList=(id,cid)=>`<datalist id="${id}">${secsOf(cid).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+const addItems=()=>[{ic:'file',t:L('مساق','Course'),act:newCourse},{ic:'archive',t:L('تمرين','Exercise'),act:()=>$('#fZip').click()}];
+/* course settings: its name and the preset comments its exercises share */
+function courseSettings(id){const c=id?S.co.find(x=>x.id===id):curCo();if(!c)return;
+  const m=modal(`<div class="mh"><h2>${L('إعدادات المساق','Course settings')}</h2><button class="ib" id="cX"${T(L('إغلاق','Close'),L('يحفظ التغييرات ويغلق','Saves changes and closes'))}>${ic('close')}</button></div>
+   <label>${L('اسم المساق','Course name')}<input type="text" id="cName" value="${esc(c.name||'')}" placeholder="DARC 1308"></label>
+   <label>${L('التعليقات الجاهزة (تعليق في كل سطر، مشتركة بين تمارين المساق)','Presets (one per line, shared by all exercises in the course)')}<textarea id="cChips"></textarea></label>`);
+  $('#cChips',m).value=c.chips.join('\n');
+  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id!=='cX')return;c.name=$('#cName',m).value.trim();c.chips=$('#cChips',m).value.split('\n').map(x=>x.trim()).filter(Boolean);save();m.remove();renderAll()})}
 function pickCourse(btn){Studio.select(btn,S.co.map(c=>({v:c.id,t:cName(c)})),(curCo()||{}).id,v=>openCourse(v))}
 function pickEx(btn){const co=curCo(),exs=co?exOfCo(co):[],cur=curEx();if(!exs.length)return;
   Studio.select(btn,exs.map(e=>{const pr=exProg(e);return{v:e.id,t:e.name+'  ·  '+pr.done+'/'+pr.all}}),cur?cur.id:'',v=>{if(v===S.cur.ex)return;S.cur.pad=false;S.cur.ex=v;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()})}
-function openCourse(id){S.cur.pad=false;S.cur.co=id;UI.lastCo=id;uiSave();const e=S.ex.find(x=>x.course===id);S.cur.ex=e?e.id:null;const f=e?firstSt():null;S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
+function openCourse(id,sec){S.cur.pad=false;S.cur.co=id;S.cur.sec=sec||null;UI.lastCo=id;uiSave();const e=S.ex.find(x=>x.course===id&&(!sec||(x.sec||'')===sec));S.cur.ex=e?e.id:null;const f=e?firstSt():null;S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
 function newCourse(){const m=modal(`<h2>${L('مساق جديد','New course')}</h2><label>${L('اسم المساق','Course name')}<input type="text" id="ncName" placeholder="DARC 1308"></label><div class="row"><button class="btn" id="ncNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn dark" id="ncOk">${L('إضافة','Add')}</button></div>`);
   setTimeout(()=>{const i=$('#ncName',m);if(i)i.focus()},60);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ncNo')m.remove();
@@ -1018,7 +1076,7 @@ function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)ret
   setTimeout(()=>{const t=$('#nChip',m);if(t)t.focus()},60);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='nNo')m.remove();
     if(b.id==='nOk'){const v=$('#nChip',m).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return}if(!c.chips.includes(v))c.chips.push(v);save();m.remove();renderPanel();toast(L('أُضيف التعليق إلى المساق','Comment added to the course'))}})}
-function renderAll(){if(V.tool==='frame')V.tool='pen';const ex=curEx();if(ex)S.cur.co=ex.course;renderNav();renderPanel();loadView()}
+function renderAll(){if(V.tool==='frame')V.tool='pen';const ex=curEx();if(ex){S.cur.co=ex.course;if(S.cur.sec&&(ex.sec||'')!==S.cur.sec)S.cur.sec=ex.sec||null}renderNav();renderPanel();loadView()}
 
 /* ---------- Toolbar: one row whose length never changes (user note 2026-12-09).
    Tools: pen, highlighter, extended line, eraser; tapping the chosen tool again opens its options (core 1.11.0 Studio.toolPop).
@@ -1039,11 +1097,11 @@ const ANG_MIN=-90,ANG_MAX=90;
 function openToolOpts(btn){closePop();const k=V.tool;
   if(k==='eraser'){const p=Studio.toolPop(btn,[],null);p.innerHTML='';
     const r=document.createElement('div');r.className='r';
-    [['part',L('جزء من الخط','Part of a line')],['whole',L('الخط كاملًا','Whole line')]].forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='tx'+((UI.erM==='part'?'part':'whole')===v?' on':'');b.textContent=t;
+    [['part','scissors',L('جزء من الخط','Part of a line'),L('تمسح الجزء الذي تمرّ عليه فقط','Erases only the part you pass over')],['whole','spline',L('الخط كاملًا','Whole line'),L('تمسح كل خط تلمسه','Erases every line it touches')]].forEach(([v,i,t,dd])=>{const b=document.createElement('button');b.type='button';b.className='s-btn'+((UI.erM==='part'?'part':'whole')===v?' on':'');b.innerHTML=Studio.ic(i);b.dataset.tip=t+'|'+dd;b.setAttribute('aria-label',t);
       b.onclick=ev=>{ev.stopPropagation();UI.erM=v;uiSave();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};r.appendChild(b)});
-    const r2=document.createElement('div');r2.className='r';const c=document.createElement('button');c.type='button';c.className='tx';c.innerHTML=Studio.ic('trash-2')+' '+esc(L('مسح كل التصحيح','Clear all markup'));
+    const r2=document.createElement('div');r2.className='r';const c=document.createElement('button');c.type='button';c.className='s-btn';c.innerHTML=Studio.ic('trash-2');c.dataset.tip=L('مسح الكل','Clear all')+'|'+L('يمسح كل التصحيح عن هذه اللوحة','Clears all the markup on this plate');c.setAttribute('aria-label',L('مسح الكل','Clear all'));
     c.onclick=ev=>{ev.stopPropagation();Studio.closePop();clearAll()};r2.appendChild(c);
-    p.appendChild(r);p.appendChild(document.createElement('hr'));p.appendChild(r2);rePlace(p,btn);return}
+    r.appendChild(r2.firstChild);p.appendChild(r);rePlace(p,btn);return}
   const o=PEN_OF(k),ch=isCh(k),pres=k==='mark'?UI.hlPre:UI.pre;
   const p=Studio.toolPop(btn,[{k:'color',v:o.c,items:pres.map(v=>({v}))},{k:'width',v:wIdx(o),items:[0,1,2].map(i=>({v:i,w:ch?[4,7,10][i]:[1.5,3,5][i],t:L('السماكة ','Thickness ')+(i+1)}))}],
     (kk,v)=>{if(kk==='color'){o.c=v;Studio.toolDot(btn,v)}else o.w3=+v;penSave()});
@@ -1054,17 +1112,17 @@ function openToolOpts(btn){closePop();const k=V.tool;
   rePlace(p,btn)}
 function clearAll(){if(V.strokes.length){snap();V.strokes=[];persist();drawInk();toast(L('مُسح كل التصحيح، والتراجع يعيده','All markup cleared — Undo brings it back'))}else toast(L('لا تصحيح على هذه الصورة','No markup on this image'));renderBar()}
 function renderBar(){
-  if(!['pen','mark','ext','eraser','vp'].includes(V.tool))V.tool='pen';
+  if(!['pen','mark','line','eraser','vp'].includes(V.tool))V.tool='pen';
   const min=$('#app').classList.contains('s-min'),h=[];
   const tb=(t,g,tk)=>`<button class="s-btn${V.tool===t?' on':''}" data-tool="${t}" data-gic="${g}" data-tk="${tk}"></button>`;
-  h.push(tb('pen','pen','tPen')+tb('mark','mark','tMark')+tb('ext','ext','tExt')+tb('eraser','eraser','tErase'));
+  h.push(tb('pen','pen','tPen')+tb('mark','mark','tMark')+tb('line','line','tLine')+tb('eraser','eraser','tErase'));
   h.push('<span class="s-vsep"></span>'+`<button class="s-btn${UI.grid.t==='per'||V.tool==='vp'?' on':''}" data-pop="per" data-ic="perspective" data-tk="grid"></button>`+
     `<button class="s-btn${sqOn()?' on':''}" data-pop="sq" data-ic="grid-3x3" data-tk="sqg"></button>`+
     `<button class="s-btn${UI.snap?' on':''}" data-act="snap" data-ic="magnet" data-tk="snap"></button>`+GB('ortho','con','constrain',UI.constrain?'on':'')+`<button class="s-btn" data-act="fit" data-ic="scaling" data-tk="fit"></button>`);
   h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button><button class="s-btn${V.hide?' on':''}" data-act="hide" data-ic="${V.hide?'eye-off':'eye'}" data-tk="hideM"></button>`);
   h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
   const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);
-  for(const k of['pen','mark','ext']){const b=c.querySelector(`[data-tool="${k}"]`);if(b)Studio.toolDot(b,PEN_OF(k).c)}
+  for(const k of['pen','mark','line']){const b=c.querySelector(`[data-tool="${k}"]`);if(b)Studio.toolDot(b,PEN_OF(k).c)}
   const hu=$('#hUndo'),hr=$('#hRedo');if(hu)hu.disabled=!V.hist.length;if(hr)hr.disabled=!V.fut.length;
   if(popFor){const b=$(`[data-pop="${popFor}"]`),p=$('#pop');if(b&&p)placePop(p,b)}}
 function rotate(d){const im=curIm();if(!im)return;im.rot=(((im.rot||0)+d)%360+360)%360;save();fitView();drawInk()}
@@ -1140,7 +1198,7 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
       catch(err){ex.mkPend=batch;save();m.remove();toast(L('تعذّر الإرسال الآن؛ سيُعاد تلقائيًا عند توفر الإنترنت','Could not send now; it will retry when online'))}}})}
 
 /* ---------- keyboard shortcuts ---------- */
-function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['X',L('خط ممتد','Extended line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('Ortho أثناء الرسم: أفقي، عمودي، 45°','Ortho while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
+function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['L',L('خط مستقيم','Straight line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('Ortho أثناء الرسم: أفقي، عمودي، 45°','Ortho while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
   const m=modal(`<div class="mh"><h2>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</h2><button class="ib" id="kX">${ic('close')}</button></div><table class="keys">${rows.map(([k,n])=>`<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(n)}</td></tr>`).join('')}</table><div class="small">${L('تعمل مع لوحة المفاتيح العربية أيضًا.','Works with an Arabic keyboard layout too.')}</div>`);
   m.addEventListener('click',e=>{if(e.target.closest('#kX'))m.remove()})}
 
@@ -1148,7 +1206,10 @@ function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايل
 document.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('.modal'))return;
   const t=e.target.closest('[data-tool],[data-gu],[data-pop],[data-gt],[data-gs],[data-qs],[data-sq],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
-  if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
+  if(d.pop==='sq'||d.pop==='per'){const k=d.pop;let on;
+    if(k==='sq'){const Q=UI.sq||{};on=!Q.on;UI.sq={on,st:Q.st||'l'}}else{on=UI.grid.t!=='per';UI.grid.t=on?'per':'none';if(!on&&V.tool==='vp')V.tool='pen'}
+    uiSave();drawGrid();renderBar();if(on)openPop(k);else closePop()}
+  else if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
   else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop()}
   else if(d.gs){const G=gridDef();G.s=clamp(G.s-(+d.gs),0,4);uiSave();drawGrid();fillPop()}
   else if(d.qs){const G=gridDef(),k=G.u==='in'?'inch':'cm';G[k]=clamp(G[k]+(+d.qs),0,4);uiSave();drawGrid();fillPop()}
@@ -1184,7 +1245,7 @@ document.addEventListener('click',e=>{
     case'vpClear':{const Lp=vpList();Lp.length=0;save();drawGrid()}break;
     case'import':$('#fZip').click();break;case'pull':openPull();break;case'demo':addDemo();break}});
 $('#navBody').addEventListener('change',e=>{if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
-$('#navBody').addEventListener('click',e=>{const c=e.target.closest('#coBtn');if(c){pickCourse(c);return}const x=e.target.closest('#exBtn');if(x){pickEx(x);return}});
+$('#navBody').addEventListener('click',e=>{const x=e.target.closest('#exBtn');if(x){pickEx(x);return}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}{const b=$('#bub');if(b){b.remove();return}}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
@@ -1192,7 +1253,7 @@ document.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('.modal'))return;
   if(e.code==='Space'){e.preventDefault();V.space=true;stage.style.cursor='grab';return}
   if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();setQuick(+e.code.slice(5)-1);return}
-  if(!e.metaKey&&!e.ctrlKey&&!e.altKey){const K={KeyP:'pen',KeyH:'mark',KeyX:'ext',KeyE:'eraser'}[e.code];
+  if(!e.metaKey&&!e.ctrlKey&&!e.altKey){const K={KeyP:'pen',KeyH:'mark',KeyL:'line',KeyE:'eraser'}[e.code];
     if(K){V.tool=K;closePop();Studio.closePop();renderBar();return}
     if(/^Digit[1-3]$/.test(e.code)&&!['eraser','vp'].includes(V.tool)){PEN_OF(curKind()).w3=+e.code.slice(5)-1;penSave();renderBar();toast(L('السماكة ','Thickness ')+e.code.slice(5));return}
     if(e.code==='KeyG'){const G=UI.grid;G.t=G.t==='per'?'none':'per';if(G.t==='none'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();toast(G.t==='per'?L('شبكة المنظور ظاهرة','Perspective grid shown'):L('الشبكة مخفية','Grid hidden'));return}
@@ -1225,10 +1286,11 @@ Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeRe
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
-  V.fingers=!!UI.fingers;if(V.tool==='line')V.tool='pen';
+  V.fingers=!!UI.fingers;if(V.tool==='ext')V.tool='line';
   migrate();gridFix();if(/[?&#]sample\b/.test(location.search+location.hash))setTimeout(addDemo,300);S.cur.pad=false;
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}{const e=curEx();if(e)S.cur.co=e.course}
-  started=true;renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000)})})();
+  started=true;Studio.addMenu($('#bAdd'),addItems);renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000);loadIdx()})})();
+addEventListener('online',()=>setTimeout(loadIdx,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIdx()});
 </script>
 </body>
 </html>
