@@ -197,7 +197,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.4.0';
+const APP_VER='4.5.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -390,21 +390,19 @@ function askCourse(names){return new Promise(res=>{
   const m=modal(`<h2>${L('مساق التمرين','Exercise course')}</h2><div class="small">${names.length>1?L('تمارين جديدة','New exercises'):L('تمرين جديد','New exercise')}: ${names.map(esc).join('، ')}</div>
    <label>${L('لأي مساق يتبع؟','Which course does it belong to?')}<select id="aCo">${S.co.map(c=>`<option value="${c.id}" ${c.id===last?'selected':''}>${esc(cName(c))}</option>`).join('')}<option value="__new" ${last==='__new'?'selected':''}>+ ${L('مساق جديد','New course')}</option></select></label>
    <label id="aNewL">${L('اسم المساق الجديد','New course name')}<input type="text" id="aNew" placeholder="DARC 1308"></label>
-   <label>${L('الشعبة','Section')}<input type="text" id="aSec" list="aSecL" autocomplete="off" placeholder="${esc(L('بلا شعبة','No section'))}"><span id="aSecW"></span></label>
    <div class="small">${L('تمارين المساق الواحد تشترك في التعليقات الجاهزة.','Exercises in the same course share the preset comments.')}</div>
    <div class="row"><button class="btn" id="aNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn dark" id="aOk">${L('متابعة','Continue')}</button></div>`);
-  const sync=()=>{const v=$('#aCo',m).value;$('#aNewL',m).hidden=v!=='__new';$('#aSecW',m).innerHTML=secList('aSecL',v)};sync();
-  $('#aSec',m).value=last===S.cur.co&&S.cur.sec?S.cur.sec:'';m.addEventListener('change',e=>{if(e.target.id==='aCo'){sync();$('#aSec',m).value=''}});
+  const sync=()=>{$('#aNewL',m).hidden=$('#aCo',m).value!=='__new'};sync();m.addEventListener('change',sync);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='aNo'){m.remove();res(null)}
-    if(b.id==='aOk'){let v=$('#aCo',m).value;if(v==='__new'){const c={id:uid(),name:$('#aNew',m).value.trim(),chips:DEF_CHIPS.slice()};S.co.push(c);v=c.id}UI.lastCo=v;uiSave();const sec=$('#aSec',m).value.trim();m.remove();res({co:v,sec})}})})}
+    if(b.id==='aOk'){let v=$('#aCo',m).value;if(v==='__new'){const c={id:uid(),name:$('#aNew',m).value.trim(),chips:DEF_CHIPS.slice()};S.co.push(c);v=c.id}UI.lastCo=v;uiSave();m.remove();res(v)}})})}
 async function importZips(files){
   const plan=[];
   try{for(const file of files)plan.push({file,ens:(await zipEntries(file)).filter(JUNK)})}catch(err){toast(err.message||L('تعذّر الاستيراد','Import failed'));return}
   const fresh=new Set();
   for(const{file,ens}of plan)for(const e of ens){const p=e.name.split('/');p.pop();if(!p.length)continue;const n=placeOf(file,p).exName;if(!S.ex.find(x=>x.name===n))fresh.add(n)}
-  let coId=null,secN='';if(fresh.size){const a=await askCourse([...fresh]);if(!a)return;coId=a.co;secN=a.sec}
-  const b=busy(L('قراءة الملف','Reading the file'));let add=0,skipped=0,fail=0,first=null,newSt=0,firstErr='';
+  let coId=null;if(fresh.size){coId=await askCourse([...fresh]);if(!coId)return}
+  const touched=new Set(),b=busy(L('قراءة الملف','Reading the file'));let add=0,skipped=0,fail=0,first=null,newSt=0,firstErr='';
   try{
     for(const{file,ens}of plan){
       b.set(L('فتح ','Opening ')+file.name);
@@ -414,8 +412,8 @@ async function importZips(files){
       const list=[...groups.values()].sort((a,b)=>natCmp(a.folder,b.folder));let done=0;const tot=ens.length||1;
       for(const g of list){
         let ex=S.ex.find(x=>x.name===g.exName);
-        if(!ex){ex={id:uid(),name:g.exName,short:g.exName.split(/[-\/]/).pop().trim()||g.exName,course:coId,sec:secN,final:10,crit:DEF_CRIT(),ref:null};S.ex.push(ex)}
-        if(!first)first=ex.id;
+        if(!ex){ex={id:uid(),name:g.exName,short:g.exName.split(/[-\/]/).pop().trim()||g.exName,course:coId,sec:'',final:10,crit:DEF_CRIT(),ref:null};S.ex.push(ex)}
+        if(!first)first=ex.id;touched.add(ex);
         let st=S.st.find(s=>s.ex===ex.id&&s.folder===g.folder);
         if(st){const bl=st.imgs.length?await getImg(st.imgs[0].id):null;if(st.imgs.length&&bl&&bl.size>0){done+=g.items.length;continue}st.imgs=[];st.skipped=0;st.miss=false}
         else{const pf=parseFolder(g.folder);st={id:uid(),ex:ex.id,folder:g.folder,sid:pf.sid,name:pf.name,imgs:[],skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{}};S.st.push(st);newSt++}
@@ -429,7 +427,7 @@ async function importZips(files){
           await new Promise(r=>setTimeout(r,0))}
         if(!st.imgs.length)st.miss=true}
     }
-    migrate();
+    migrate();touched.forEach(autoSec);
     if(first){S.cur.ex=first;const s=firstSt();S.cur.st=s?s.id:null;S.cur.img=0}
     save();renderAll();
     if(fail){b.close();modal(`<h2>${L('انتهى الاستيراد مع أخطاء','Import finished with errors')}</h2><div>${L(`أُضيف ${newSt} طالبًا و${add} صورة. فشلت ${fail} صورة.`,`Added ${newSt} students and ${add} images. Failed: ${fail} images.`)}</div><div class="small">${L('أول خطأ','First error')}: ${esc(firstErr)}</div><div class="small">${L('أرسل نص الخطأ إلى Claude ليصلحه.','Send this error text to Claude to fix it.')}</div><button class="btn dark" onclick="this.closest('.modal').remove()">${L('حسنًا','OK')}</button>`)}
@@ -748,7 +746,7 @@ function openSettings(){
   const m=modal(`<div class="mh"><h2>${L('إعدادات التمرين','Exercise settings')}</h2><button class="ib" id="sX"${T(L('إغلاق','Close'),L('يحفظ التغييرات ويغلق','Saves changes and closes'))}>${ic('close')}</button></div>
    <div class="g2"><label>${L('اسم التمرين','Exercise name')}<input type="text" id="sName" value="${esc(ex.name)}"></label><label>${L('الدرجة النهائية','Final grade')}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sFinal" value="${fmt(ex.final)}"></label></div>
    <div class="fld"><span class="lab">${L('المساق','Course')}</span><div class="cof" id="cof"></div></div>
-   <label>${L('الشعبة','Section')}<input type="text" id="sSec" list="sSecL" autocomplete="off" value="${esc(ex.sec||'')}" placeholder="${esc(L('بلا شعبة','No section'))}">${secList('sSecL',ex.course)}</label>
+   <label>${L('الشعبة','Section')}<select id="sSec">${['',...new Set([...((roster(ex.course)||{}).secs||[]),...(ex.sec?[ex.sec]:[])])].map(x=>`<option value="${esc(x)}" ${(ex.sec||'')===x?'selected':''}>${esc(x||L('كل الشعب','All sections'))}</option>`).join('')}</select></label>
    <div class="fld"><span class="lab">${L('المعايير (الاسم والحد الأعلى لكل معيار)','Criteria (name and maximum for each)')}</span><div id="sCrit" class="clist"></div></div>
    <div class="sumrow"><span class="small" id="sSum"></span><button class="btn" id="sAdd">${ic('plus')}${L('إضافة معيار','Add criterion')}</button></div>
    <div class="fld"><span class="lab">${L('التصحيح السريع: درجة كل تقدير من الدرجة النهائية','Quick grading: the mark of each level, out of the final grade')}</span>
@@ -796,7 +794,7 @@ function openSettings(){
     if(b.id==='sBak'){commitChips();commitCoName();commitQuick();backup()}
     if(b.id==='sRest')$('#fBak').click();
     if(b.id==='sDel'){commitChips();commitCoName();confirmDelete(ex,m)}
-    if(b.id==='sX'){ex.name=$('#sName',m).value.trim()||ex.name;ex.sec=$('#sSec',m).value.trim();commitChips();commitCoName();commitQuick();
+    if(b.id==='sX'){ex.name=$('#sName',m).value.trim()||ex.name;{const v=$('#sSec',m).value;if(v!==(ex.sec||'')){ex.sec=v;ex.secMan=true}}commitChips();commitCoName();commitQuick();
       for(const s of exStudents())for(const c2 of ex.crit)if(num(s.sc[c2.id])&&s.sc[c2.id]>c2.max)s.sc[c2.id]=c2.max;
       save();m.remove();renderAll()}});
 }
@@ -949,11 +947,11 @@ const SEC=(title,actions,body,big,key,extraCls)=>{const f=key&&Studio.secFolded(
 
 /* ---------- start card: exercise, progress and students ---------- */
 const FL={all:['list','fAll'],todo:['circle','fTodo'],done:['check','fDone']};
-function visible(){const ex=curEx();if(!FL[S.filter])S.filter='all';const v=exStudents().filter(s=>{const t=total(s,ex);if(S.filter==='todo')return !t.all;if(S.filter==='done')return t.all;return true});return[...v.filter(hasFiles),...v.filter(s=>!hasFiles(s))]}
+function visible(){const ex=curEx();if(!FL[S.filter])S.filter='all';const sf=S.cur.sec,v=exStudents().filter(s=>{if(sf&&stuSec(s,ex)!==sf)return false;const t=total(s,ex);if(S.filter==='todo')return !t.all;if(S.filter==='done')return t.all;return true});return[...v.filter(hasFiles),...v.filter(s=>!hasFiles(s))]}
 const exLabel=e=>(e.short&&e.short!==e.name?e.short+' — '+e.name:e.name);
 /* Navigator: course → exercises → students (the same order in every course app) */
 function curCo(){const ex=curEx();if(ex)return courseOf(ex)||null;return S.co.find(c=>c.id===S.cur.co)||null}
-const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id&&(!S.cur.sec||(e.sec||'')===S.cur.sec):!S.co.some(c=>c.id===e.course));
+const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id:!S.co.some(c=>c.id===e.course));
 function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all.filter(s=>total(s,ex).all).length;return{done,all:all.length,pc:all.length?Math.round(done/all.length*100):0}}
 function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;
   /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
@@ -964,11 +962,11 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
   /* the chosen exercise (picked in the tree): its progress and Marks link; its settings open from its row's press-and-hold menu */
   if(ex)h+=SEC(esc(ex.name),'',`<div class="prog"><i style="width:${pr.pc}%"></i></div>
-    <div class="mkrow"><span class="s-hint">${esc(pr.done+'/'+pr.all)} · ${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`,0,'n-ex');
+    <div class="mkrow"><span class="s-hint">${esc(pr.done+'/'+pr.all)}${ex.sec?' · '+esc(L('شعبة ','Section ')+ex.sec):''} · ${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`,0,'n-ex');
   /* 3. students of the exercise; previous / next and the student's images here (the Properties hold only the grading) */
   if(ex){const v=visible(),fl=S.filter;
   h+=SEC(L('الطلاب','Students')+' · '+v.length,B('arrow-up','prevSt','prevSt')+B('arrow-down','nextSt','nextSt'),
-    `<div class="s-seg" id="flSeg">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`+
+    secSegHtml(ex)+`<div class="s-seg" id="flSeg">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`+
     `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`+
     `<div class="imgs" id="imgsBox">${imgsHtml()}</div>`,0,'n-st')}
   nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
@@ -986,12 +984,11 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   /* sections (الشعب) under a course: Marks' secs and the ones its Grade exercises carry (user decision 2026-12-10) */
   /* exercises are rows of the tree too, under their section or straight under the course (user 2026-12-10) */
   const exNode=e=>{const pr=exProg(e);return{id:'e:'+e.id,ic:'clipboard-check',t:e.short||e.name,n:pr.all?pr.done+'/'+pr.all:''}};
-  const withSecs=(nd,pre,ms,g)=>{const set=new Set(ms||[]),mine=g?S.ex.filter(e=>e.course===g.id):[];mine.forEach(e=>{if(e.sec)set.add(e.sec)});
-    const kids=[...set].sort(natCmp).map(x=>({id:pre+x,ic:'users-round',t:x,kids:mine.filter(e=>e.sec===x).map(exNode)})).concat(mine.filter(e=>!e.sec).map(exNode));
-    if(kids.length){nd.pick=true;nd.kids=kids}return nd};
-  const leaf=m=>{const g=gOf[m.id];return g?withSecs({id:'g:'+g.id,ic:'file',t:m.name||m.code||cName(g),n:m.name&&m.code?m.code:''},'s:'+g.id+':',m.secs,g)
-    :withSecs({id:'m:'+m.id,ic:'file',t:m.name||m.code,n:m.name&&m.code?m.code:''},'x:'+m.id+':',m.secs,null)};
-  const own=S.co.filter(c=>!used.has(c.id)).map(c=>withSecs({id:'g:'+c.id,ic:'file',t:cName(c)},'s:'+c.id+':',null,c));
+  /* sections are not a level of the tree: an exercise belongs to the course; sections filter the students (user 2026-12-10) */
+  const withEx=(nd,g)=>{const kids=g?S.ex.filter(e=>e.course===g.id).map(exNode):[];if(kids.length){nd.pick=true;nd.kids=kids}return nd};
+  const leaf=m=>{const g=gOf[m.id];return g?withEx({id:'g:'+g.id,ic:'file',t:m.name||m.code||cName(g),n:m.name&&m.code?m.code:''},g)
+    :{id:'m:'+m.id,ic:'file',t:m.name||m.code,n:m.name&&m.code?m.code:''}};
+  const own=S.co.filter(c=>!used.has(c.id)).map(c=>withEx({id:'g:'+c.id,ic:'file',t:cName(c)},c));
   const insts=I.insts||[],terms=I.terms||[];
   if(!insts.length&&!terms.length)return MC.map(leaf).concat(own);
   const tIds=new Set(terms.map(t=>t.id)),iIds=new Set(insts.map(i=>i.id));
@@ -1011,11 +1008,19 @@ function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes(
       if(k==='e:'){openEx(id);return}
       if(k==='g:'){if(!co||co.id!==id||ex)openCourse(id);return}
       const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id)}})}
+/* the section filter above the students: only when the exercise's students come from more than one section (core .s-seg) */
+function secSegHtml(ex){const L2=secsOfEx(ex);if(L2.length<2){if(S.cur.sec&&!L2.includes(S.cur.sec))S.cur.sec=null;return''}
+  return `<div class="s-seg" id="secSeg">${['',...L2].map(x=>`<button data-v="${esc(x)}" class="${(S.cur.sec||'')===x?'on':''}">${esc(x||L('الكل','All'))}</button>`).join('')}</div>`}
 function openEx(id){const e=S.ex.find(x=>x.id===id);if(!e||(S.cur.ex===id&&!S.cur.pad))return;S.cur.pad=false;S.cur.sec=null;S.cur.co=e.course;S.cur.ex=id;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
-/* the sections a course knows: from Marks and from its exercises */
-function secsOf(cid){const c=S.co.find(x=>x.id===cid),set=new Set();if(c){const mid=mkOf(c),m=mid&&((MKI&&MKI.courses)||[]).find(x=>x.id===mid);if(m)(m.secs||[]).forEach(x=>set.add(x))}
-  S.ex.forEach(e=>{if(e.course===cid&&e.sec)set.add(e.sec)});return[...set].sort(natCmp)}
-const secList=(id,cid)=>`<datalist id="${id}">${secsOf(cid).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+/* sections come from the Marks roster (marks-index courses[].stu {sid,name,sec}): a student is found by id, then by name */
+const nrmName=x=>String(x||'').normalize('NFKC').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+const RCACHE=new Map();
+function roster(cid){const c=S.co.find(x=>x.id===cid),mid=c&&mkOf(c),m=mid&&((MKI&&MKI.courses)||[]).find(x=>x.id===mid);if(!m)return null;
+  let r=RCACHE.get(m);if(!r){r={secs:(m.secs||[]).slice().sort(natCmp),sid:new Map(),nm:new Map()};for(const u of m.stu||[]){if(u.sid)r.sid.set(String(u.sid),u.sec||'');if(u.name)r.nm.set(nrmName(u.name),u.sec||'')}RCACHE.set(m,r)}return r}
+function stuSec(s,ex){const r=roster(ex.course);if(!r)return null;const v=(s.sid&&r.sid.get(String(s.sid)))??r.nm.get(nrmName(s.name));return v==null?null:v}
+const secsOfEx=ex=>[...new Set(S.st.filter(s=>s.ex===ex.id).map(s=>stuSec(s,ex)).filter(Boolean))].sort(natCmp);
+/* on import: students of one section → that section; of several → all sections (''); a choice made by hand in the settings is kept */
+function autoSec(ex){if(ex.secMan)return;const L2=secsOfEx(ex);ex.sec=L2.length===1?L2[0]:''}
 const addItems=()=>[{ic:'file',t:L('مساق','Course'),act:newCourse},{ic:'archive',t:L('تمرين','Exercise'),act:()=>$('#fZip').click()}];
 /* course settings: its name and the preset comments its exercises share */
 function courseSettings(id){const c=id?S.co.find(x=>x.id===id):curCo();if(!c)return;
@@ -1080,7 +1085,7 @@ function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)ret
   setTimeout(()=>{const t=$('#nChip',m);if(t)t.focus()},60);
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='nNo')m.remove();
     if(b.id==='nOk'){const v=$('#nChip',m).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return}if(!c.chips.includes(v))c.chips.push(v);save();m.remove();renderPanel();toast(L('أُضيف التعليق إلى المساق','Comment added to the course'))}})}
-function renderAll(){if(V.tool==='frame')V.tool='pen';const ex=curEx();if(ex){S.cur.co=ex.course;if(S.cur.sec&&(ex.sec||'')!==S.cur.sec)S.cur.sec=ex.sec||null}renderNav();renderPanel();loadView()}
+function renderAll(){if(V.tool==='frame')V.tool='pen';const ex=curEx();if(ex)S.cur.co=ex.course;renderNav();renderPanel();loadView()}
 
 /* ---------- Toolbar: one row whose length never changes (user note 2026-12-09).
    Tools: pen, highlighter, extended line, eraser; tapping the chosen tool again opens its options (core 1.11.0 Studio.toolPop).
@@ -1248,7 +1253,7 @@ document.addEventListener('click',e=>{
     case'vpTool':V.tool=V.tool==='vp'?'pen':'vp';renderBar();fillPop();if(V.tool==='vp')toast(L('اضغط على اللوحة لوضع نقطة تلاشي، واسحبها لتحريكها','Tap the plate to place a vanishing point; drag it to move it'));break;
     case'vpClear':{const Lp=vpList();Lp.length=0;save();drawGrid()}break;
     case'import':$('#fZip').click();break;case'pull':openPull();break;case'demo':addDemo();break}});
-$('#navBody').addEventListener('change',e=>{if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
+$('#navBody').addEventListener('change',e=>{if(e.target.closest('#secSeg')){S.cur.sec=e.detail.value||null;const v=visible();if(v.length&&!v.includes(curSt())){S.cur.st=v[0].id;S.cur.img=0;save();renderAll();return}save();renderNav();return}if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}{const b=$('#bub');if(b){b.remove();return}}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
