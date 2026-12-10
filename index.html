@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.14.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.15.0">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -192,12 +192,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.14.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.14.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.15.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.15.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.7.0';
+const APP_VER='4.7.1';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1213,9 +1213,10 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
    <div>${esc(exLabel(ex))}</div><div class="small">${L(`${rows.length} من ${all} طالبًا اكتمل تصحيحهم؛ تُرسل درجاتهم فقط، من ${fmt(num(ex.final)?ex.final:10)}.`,`${rows.length} of ${all} students fully graded; only their marks are sent, out of ${fmt(num(ex.final)?ex.final:10)}.`)}</div>
    <div class="fld"><span class="lab">${L('العمود في Marks','Column in Marks')}</span><div class="row"><button class="btn" id="kPick" style="flex:1;justify-content:flex-start">${esc(ex.mk?(ex.mk.cname+' · '+ex.mk.colname):L('اختر المساق والعمود…','Choose the course and column…'))}</button>${ex.mk?`<button class="ib" id="kUnlink"${T(L('إلغاء الربط','Unlink'),'')}>${Studio.ic('x')}</button>`:''}</div>
    <div class="small" id="kHint">${L('يُربط التمرين بعموده مرة واحدة. بلا ربط، يسألك Marks عن العمود عند الاستلام.','The exercise is linked to its column once. Without a link, Marks asks for the column when it receives the marks.')}</div></div>
-   ${Studio.gh().token?'':`<div class="fld"><span class="lab">${L('مفتاح GitHub (مرة واحدة، نفس مفتاح Organize)','GitHub key (once; the same key as Organize)')}</span><input type="text" id="kTok" autocomplete="off" placeholder="github_pat_…" style="direction:ltr"></div>`}
+   ${Studio.gh().token?'':`<div class="fld"><span class="lab">${L('مفتاح GitHub (مرة واحدة، نفس مفتاح Organize)','GitHub key (once; the same key as Organize)')}</span><div class="s-field"><input type="password" id="kTok" data-key autocomplete="off" placeholder="github_pat_…" style="direction:ltr"></div></div>`}
    <div class="small">${L('تصل الدرجات إلى Marks عند فتحه، ويضعها في العمود المرتبط. لا يكتب Marks فوق درجة أدخلتها بيدك دون أن يسألك.','The marks reach Marks when you open it, and go into the linked column. Marks never writes over a mark you typed without asking.')}</div>
    <div class="row"><span style="flex:1"></span><button class="btn dark" id="kSend" ${rows.length?'':'disabled'}>${Studio.ic('send')}${L('إرسال','Send')}</button></div>`);
+  {const k=$('#kTok',m);if(k)Studio.secret(k)}
   const saveTok=()=>{const t=$('#kTok',m);if(t&&t.value.trim())Studio.setGh(t.value.trim())};
   m.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='kX'){m.remove();return}
