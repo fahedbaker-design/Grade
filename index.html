@@ -163,7 +163,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <!-- Navigator (start side): course → exercises → students -->
   <div class="s-float s-ts">
     <div class="s-card" id="cNav" data-fold="portrait">
-      <div class="s-top"><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button><span class="s-title">Grade</span><button class="s-btn" data-s="collapse" data-ic="chevron-up" data-tk="collapse"></button></div>
+      <div class="s-top"><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button><span class="s-title">Grade</span><button class="s-btn" id="bAdd"></button></div>
       <div id="navBody" class="colb"></div>
     </div>
   </div>
@@ -944,7 +944,7 @@ const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id:!S.co.some(c=>c.id===e.cours
 function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all.filter(s=>total(s,ex).all).length;return{done,all:all.length,pc:all.length?Math.round(done/all.length*100):0}}
 function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;
   /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
-  let h=SEC(L('المساقات','Courses'),(co?B('sliders-horizontal','coSet','coSet'):'')+'<button class="s-btn" id="bAdd"></button>',`<div id="coTree"></div>`,0);
+  let h=SEC(L('المساقات','Courses'),co?B('sliders-horizontal','coSet','coSet'):'',`<div id="coTree"></div>`,0);
   /* 2. exercise of the course: [picker ▾][+ = import] */
   const exs=co?exOfCo(co):(ex?[ex]:[]),pr=ex?exProg(ex):null;
   const mk=ex&&ex.mk?`${ex.mk.cname||''} · ${ex.mk.colname||''}`:'',sent=ex&&ex.mkSent?new Date(ex.mkSent.at):null;
@@ -958,7 +958,7 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
     `<div class="s-seg" id="flSeg">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`+
     `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`+
     `<div class="imgs" id="imgsBox">${imgsHtml()}</div>`,0,'n-st')}
-  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);Studio.addMenu($('#bAdd',nb),addItems);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
   const st=$('.stl',nb);if(st){st.scrollTop=sy;const on=$('.s-li.on',st);if(on&&!keep)on.scrollIntoView({block:'nearest'})}}
 /* the tree comes from Marks (organize-inbox/marks-index.json: insts, terms, courses); a Grade course is matched to a Marks
    course by c.mk, then by an exercise linked to one of its columns, then by code or name. Grade-only courses stand at the top level. */
@@ -1263,7 +1263,7 @@ Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeRe
   V.fingers=!!UI.fingers;if(V.tool==='line')V.tool='pen';
   migrate();gridFix();if(/[?&#]sample\b/.test(location.search+location.hash))setTimeout(addDemo,300);S.cur.pad=false;
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}{const e=curEx();if(e)S.cur.co=e.course}
-  started=true;renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000);loadIdx()})})();
+  started=true;Studio.addMenu($('#bAdd'),addItems);renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000);loadIdx()})})();
 addEventListener('online',()=>setTimeout(loadIdx,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIdx()});
 </script>
 </body>
