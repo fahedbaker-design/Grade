@@ -258,13 +258,15 @@ const fmt=n=>String(r2(n));
 const cName=c=>(c&&c.name&&c.name.trim())||L('مساق بلا اسم','Untitled course');
 const courseOf=ex=>S.co.find(c=>c.id===ex.course)||null;
 function migrate(){let ch=false;
+  /* 4.9.0: no sample course any more (user 2026-12-10): drop the old sample exercise, its students and images, and its course when it is left empty */
+  for(const e of S.ex.filter(x=>x.demo)){for(const st of S.st.filter(x=>x.ex===e.id))for(const im of st.imgs)delImg(im.id);if(e.ref)delImg(e.ref.id);
+    S.st=S.st.filter(x=>x.ex!==e.id);S.ex=S.ex.filter(x=>x!==e);if(!S.ex.some(x=>x.course===e.course))S.co=S.co.filter(c=>c.id!==e.course||c.name!=='Sample course');ch=true}
   for(const e of S.ex){
     if(!courseOf(e)){let c=S.co.find(x=>x.legacy);if(!c){c={id:uid(),name:'',chips:[],legacy:true};S.co.push(c)}e.course=c.id;for(const p of(e.chips||DEF_CHIPS))if(!c.chips.includes(p))c.chips.push(p);ch=true}
     if(e.chips){delete e.chips;ch=true}
     if(!num(e.final)){e.final=10;ch=true}}
   for(const s of S.st)if(!s.notes)s.notes=[];
   if(ch)save()}
-function findCourse(name){let c=S.co.find(x=>(x.name||'').trim()===name);if(!c){c={id:uid(),name,chips:DEF_CHIPS.slice()};S.co.push(c)}return c}
 const curEx=()=>S.ex.find(e=>e.id===S.cur.ex)||null;
 const exStudents=()=>S.st.filter(s=>s.ex===S.cur.ex);
 /* students with something to show (images or PDF pages); the rest are skipped when moving between students */
@@ -434,27 +436,6 @@ async function importZips(files){
     else toast(L(`أُضيف ${newSt} طالبًا و${add} صورة`,`Added ${newSt} students and ${add} images`)+(skipped?L(` — ${skipped} ملفًا غير مدعوم (مثل Word)`,` — ${skipped} unsupported files (e.g. Word)`):''));
   }catch(err){toast(err.message||L('تعذّر الاستيراد','Import failed'))}
   finally{b.close()}}
-
-/* ---------- demo sample ---------- */
-function demoPlate(err,label){return new Promise(res=>{
-  const c=document.createElement('canvas');c.width=1400;c.height=1000;const g=c.getContext('2d');g.fillStyle='#f6f4ee';g.fillRect(0,0,1400,1000);
-  const J=()=>(Math.random()-.5)*err*28,vx=700,vy=360;g.lineCap='round';
-  g.strokeStyle='#9aa';g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.moveTo(60,vy);g.lineTo(1340,vy);g.stroke();g.setLineDash([]);
-  const F=[[470,520],[900,520],[900,860],[470,860]],k=.62,B=F.map(([x,y])=>[vx+(x-vx)*k+J(),vy+(y-vy)*k+J()]);
-  g.fillStyle='rgba(0,0,0,.11)';g.beginPath();g.moveTo(900,860);g.lineTo(1260,905);g.lineTo(1180,850);g.lineTo(B[2][0],B[2][1]);g.closePath();g.fill();
-  g.strokeStyle='#222';g.lineWidth=4;
-  const L=(a,b)=>{g.beginPath();g.moveTo(a[0]+J(),a[1]+J());g.lineTo(b[0]+J(),b[1]+J());g.stroke()};
-  for(let i=0;i<4;i++)L(F[i],F[(i+1)%4]);
-  L(F[0],B[0]);L(F[1],B[1]);L(F[2],B[2]);L(B[0],B[1]);L(B[1],B[2]);
-  if(label){g.fillStyle='#888';g.font='600 40px Inter,sans-serif';g.fillText(label,60,80)}
-  c.toBlob(res,'image/jpeg',.85)})}
-async function addDemo(){
-  const b=busy(L('تجهيز المثال','Preparing the sample'));const co=findCourse('Sample course');
-  const ex={id:uid(),name:'Sample — one-point perspective',short:'Sample',course:co.id,final:10,crit:DEF_CRIT(),ref:{id:uid()},demo:true};
-  await putImg(ex.ref.id,await demoPlate(0));S.ex.push(ex);
-  for(let i=0;i<3;i++){const k=i===0?3:1,imgs=[];for(let j=0;j<k;j++){const id=uid();await putImg(id,await demoPlate(i+1+j,k>1?'Plate '+(j+1):''));imgs.push({id,w:1400,h:1000,orig:'demo'+(j+1)+'.jpg'})}const n='Sample student '+(i+1),sid=String(90001+i);
-    S.st.push({id:uid(),ex:ex.id,folder:`assignsubmission_file_${sid}_${n}`,sid,name:n,imgs,skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{}})}
-  S.cur.ex=ex.id;S.cur.st=exStudents()[0].id;S.cur.img=0;save();b.close();renderAll()}
 
 /* ---------- viewer + pen ---------- */
 const V={sc:1,tx:0,ty:0,iw:0,ih:0,fit:1,tool:'pen',shape:'oval',pen:{c:'#e5322d',wi:1},hl:{c:'#fff04d',wi:1,a:0},pl:{c:'#111111',wi:1,a:45},ln:{c:'#e5322d',wi:1},ex:{c:'#1f5bd8',d:1,wi:0},sh:{c:'#e5322d',wi:1},saveCol:false,fingers:false,hide:false,boost:false,ref:false,strokes:[],hist:[],fut:[],imgId:null,zoomed:false,clearArm:false};
@@ -1187,7 +1168,6 @@ function openMenu(btn){const dark=Studio.theme()==='dark',en=Studio.lang()==='en
   Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>$('#fZip').click()},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
   {ic:'upload',t:L('تصدير…','Export…'),act:openExport},{ic:'table-2',t:L('ورقة مودل…','Moodle worksheet…'),act:()=>{if(!curEx())return toast(L('اختر تمرينًا أولًا','Choose an exercise first'));$('#fMoodle').click()}},'-',
   {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings},
-  {ic:'message-square-text',t:L('ملاحظات التعديل','Notes for changes'),act:()=>Studio.notes()},
   {ic:dark?'sun':'moon',t:dark?L('المظهر الفاتح','Light appearance'):L('المظهر الداكن','Dark appearance'),act:()=>Studio.setTheme(dark?'light':'dark')},
   {ic:'languages',t:en?'العربية':'English',act:()=>Studio.setLang(en?'ar':'en')},
   {ic:'keyboard',t:L('اختصارات لوحة المفاتيح','Keyboard shortcuts'),kbd:'?',act:showKeys}])}
@@ -1290,7 +1270,7 @@ document.addEventListener('click',e=>{
     case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + الشبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
     case'vpTool':V.tool=V.tool==='vp'?'pen':'vp';renderBar();fillPop();if(V.tool==='vp')toast(L('اضغط على اللوحة لوضع نقطة تلاشي، واسحبها لتحريكها','Tap the plate to place a vanishing point; drag it to move it'));break;
     case'vpClear':{const Lp=vpList();Lp.length=0;save();drawGrid()}break;
-    case'import':$('#fZip').click();break;case'pull':openPull();break;case'demo':addDemo();break}});
+    case'import':$('#fZip').click();break;case'pull':openPull();break;}});
 $('#navBody').addEventListener('change',e=>{if(e.target.closest('#secSeg')){S.cur.sec=e.detail.value||null;const v=visible();if(v.length&&!v.includes(curSt())){S.cur.st=v[0].id;S.cur.img=0;save();renderAll();return}save();renderNav();return}if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
@@ -1333,7 +1313,7 @@ Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeRe
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
   V.fingers=!!UI.fingers;if(V.tool==='ext')V.tool='line';
-  migrate();gridFix();if(/[?&#]sample\b/.test(location.search+location.hash))setTimeout(addDemo,300);S.cur.pad=false;
+  migrate();gridFix();S.cur.pad=false;
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}{const e=curEx();if(e)S.cur.co=e.course}
   started=true;Studio.addMenu($('#bAdd'),addItems);renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000);loadIdx()})})();
 addEventListener('online',()=>setTimeout(loadIdx,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIdx()});
