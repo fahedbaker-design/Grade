@@ -585,14 +585,13 @@ function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const
   g.stroke();g.restore()}
 /* 4.2.0 pop-overs: perspective grid (its own snap to vanishing points) and the square grid (lines or dots) */
 function fillGrid(p){const G=UI.grid,per=G.t==='per';
-  p.innerHTML=[['none','gnone',L('بلا منظور','No perspective'),L('إخفاء شبكة المنظور','Hide the perspective grid')],['per','gper',L('شبكة المنظور','Perspective grid'),L('أشعة من نقاط التلاشي التي تضعها على اللوحة','Rays from the vanishing points you place on the plate')]]
-    .map(([k,i,n,d])=>`<button class="ib ${G.t===k?'on':''}" data-gt="${k}"${T(n,d)}>${ic(i)}</button>`).join('')
-   +(per?`<span class="sep"></span><div class="angs"><button data-gs="1"${T(L('أكثف','Denser'),'')}>${ic('plus')}</button><span class="angt">${PANG[G.s]}°</span><button data-gs="-1"${T(L('أخف','Sparser'),'')}>${ic('minus')}</button></div>`
+  /* the toolbar button turns the grid on (and opens this) and off; no «none» choice in here (user 2026-12-10) */
+  p.innerHTML=(per?`<div class="angs"><button data-gs="1"${T(L('أكثف','Denser'),'')}>${ic('plus')}</button><span class="angt">${PANG[G.s]}°</span><button data-gs="-1"${T(L('أخف','Sparser'),'')}>${ic('minus')}</button></div>`
      +`<span class="sep"></span>${[1,2,3].map(n=>`<button class="n ${G.n===n?'on':''}" data-gn="${n}"${T(L(n===1?'نقطة تلاشي واحدة':n+' نقاط تلاشي',n+(n===1?' vanishing point':' vanishing points')),L('عدد نقاط التلاشي','Number of vanishing points'))}>${n}</button>`).join('')}<button class="ib ${V.tool==='vp'?'on':''}" data-act="vpTool"${T(L('وضع النقاط','Place points'),L('اضغط على اللوحة لوضع نقطة تلاشي، واسحب النقطة لتحريكها','Tap the plate to place a vanishing point; drag a point to move it'))}>${ic('vp')}</button><button class="ib" data-act="vpClear"${T(L('مسح النقاط','Clear points'),L('يزيل نقاط التلاشي من هذه اللوحة','Removes the vanishing points from this plate'))}>${ic('trash')}</button>`
      +`<span class="sep"></span><button class="ib ${UI.vpSnap!==false?'on':''}" data-act="vpSnap"${T(L('لقط المنظور','Perspective snap'),L('الخط المستقيم يلتصق بنقاط التلاشي واتجاهاتها','The straight line sticks to the vanishing points and their directions'))}>${Studio.ic('magnet')}</button>`:'')}
 function fillSq(p){const G=gridDef(),Q=UI.sq||{},on=!!Q.on,st=Q.st==='d'?'d':'l';
-  p.innerHTML=[['off',L('بلا شبكة','No grid'),!on],['l',L('خطوط','Lines'),on&&st==='l'],['d',L('نقاط','Dots'),on&&st==='d']].map(([k,t,o])=>`<button class="n ${o?'on':''}" data-sq="${k}">${esc(t)}</button>`).join('')
-   +(on?`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
+  p.innerHTML=(on?[['l','grid-3x3',L('خطوط','Lines')],['d','ellipsis',L('نقاط','Dots')]].map(([k,i,t])=>`<button class="ib ${st===k?'on':''}" data-sq="${k}"${T(t,'')}>${Studio.ic(i)}</button>`).join('')
+   +`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
 function vpDown(e){const L=vpList(),p=sp(e),r=26/V.sc/V.iw;if(!curIm())return;let k=L.findIndex(v=>Math.hypot(v[0]-p[0],v[1]-p[1])<r);
   if(k<0){if(L.length<UI.grid.n){L.push(p);k=L.length-1}else{let b=1e9;L.forEach((v,i)=>{const d=Math.hypot(v[0]-p[0],v[1]-p[1]);if(d<b){b=d;k=i}});L[k]=p}}
   drawing.vp=k;drawGrid()}
@@ -1085,11 +1084,11 @@ const ANG_MIN=-90,ANG_MAX=90;
 function openToolOpts(btn){closePop();const k=V.tool;
   if(k==='eraser'){const p=Studio.toolPop(btn,[],null);p.innerHTML='';
     const r=document.createElement('div');r.className='r';
-    [['part',L('جزء من الخط','Part of a line')],['whole',L('الخط كاملًا','Whole line')]].forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='tx'+((UI.erM==='part'?'part':'whole')===v?' on':'');b.textContent=t;
+    [['part','scissors',L('جزء من الخط','Part of a line'),L('تمسح الجزء الذي تمرّ عليه فقط','Erases only the part you pass over')],['whole','spline',L('الخط كاملًا','Whole line'),L('تمسح كل خط تلمسه','Erases every line it touches')]].forEach(([v,i,t,dd])=>{const b=document.createElement('button');b.type='button';b.className='s-btn'+((UI.erM==='part'?'part':'whole')===v?' on':'');b.innerHTML=Studio.ic(i);b.dataset.tip=t+'|'+dd;b.setAttribute('aria-label',t);
       b.onclick=ev=>{ev.stopPropagation();UI.erM=v;uiSave();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};r.appendChild(b)});
-    const r2=document.createElement('div');r2.className='r';const c=document.createElement('button');c.type='button';c.className='tx';c.innerHTML=Studio.ic('trash-2')+' '+esc(L('مسح كل التصحيح','Clear all markup'));
+    const r2=document.createElement('div');r2.className='r';const c=document.createElement('button');c.type='button';c.className='s-btn';c.innerHTML=Studio.ic('trash-2');c.dataset.tip=L('مسح الكل','Clear all')+'|'+L('يمسح كل التصحيح عن هذه اللوحة','Clears all the markup on this plate');c.setAttribute('aria-label',L('مسح الكل','Clear all'));
     c.onclick=ev=>{ev.stopPropagation();Studio.closePop();clearAll()};r2.appendChild(c);
-    p.appendChild(r);p.appendChild(document.createElement('hr'));p.appendChild(r2);rePlace(p,btn);return}
+    r.appendChild(r2.firstChild);p.appendChild(r);rePlace(p,btn);return}
   const o=PEN_OF(k),ch=isCh(k),pres=k==='mark'?UI.hlPre:UI.pre;
   const p=Studio.toolPop(btn,[{k:'color',v:o.c,items:pres.map(v=>({v}))},{k:'width',v:wIdx(o),items:[0,1,2].map(i=>({v:i,w:ch?[4,7,10][i]:[1.5,3,5][i],t:L('السماكة ','Thickness ')+(i+1)}))}],
     (kk,v)=>{if(kk==='color'){o.c=v;Studio.toolDot(btn,v)}else o.w3=+v;penSave()});
@@ -1194,7 +1193,10 @@ function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايل
 document.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('.modal'))return;
   const t=e.target.closest('[data-tool],[data-gu],[data-pop],[data-gt],[data-gs],[data-qs],[data-sq],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
-  if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
+  if(d.pop==='sq'||d.pop==='per'){const k=d.pop;let on;
+    if(k==='sq'){const Q=UI.sq||{};on=!Q.on;UI.sq={on,st:Q.st||'l'}}else{on=UI.grid.t!=='per';UI.grid.t=on?'per':'none';if(!on&&V.tool==='vp')V.tool='pen'}
+    uiSave();drawGrid();renderBar();if(on)openPop(k);else closePop()}
+  else if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
   else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop()}
   else if(d.gs){const G=gridDef();G.s=clamp(G.s-(+d.gs),0,4);uiSave();drawGrid();fillPop()}
   else if(d.qs){const G=gridDef(),k=G.u==='in'?'inch':'cm';G[k]=clamp(G[k]+(+d.qs),0,4);uiSave();drawGrid();fillPop()}
