@@ -192,7 +192,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.10.0';
+const APP_VER='4.11.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1166,7 +1166,20 @@ function openMenu(btn){const dark=Studio.theme()==='dark',en=Studio.lang()==='en
 /* app settings (core 1.11.0): app-wide choices, and at the bottom the app, version and file info that used to sit at the bottom of the screen */
 function openAppSettings(){const body=Studio.setRow({label:L('الرسم بالإصبع','Finger drawing'),info:L('الإصبع يرسم، وإصبعان للتحريك والتكبير. القلم يرسم دائمًا.','A finger draws; two fingers pan and zoom. The Pencil always draws.'),end:Studio.sw(!!V.fingers,'id="setFing"')});
   const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.addEventListener('change',e=>{V.fingers=!!(e.detail&&e.detail.value);UI.fingers=V.fingers;uiSave()})}
-function openPull(){window.open('./moodle-pull.html','_blank')}
+/* «سحب من مودل» (4.11.0): a core window (Studio.sheet) with an x, not a separate page that has no way back in the installed app */
+function openPull(){const src=new URL('moodle-pull.js',location.href).href;
+  const code=`javascript:(function(){var s=document.createElement('script');s.src='${src}?v='+Date.now();s.onerror=function(){alert('تعذّر تحميل أداة Grade. ربما يمنع مودل تحميلها، أخبر Claude.')};document.body.appendChild(s)})();`;
+  const st=(n,t)=>`<div class="s-hint"><b>${n}.</b> ${t}</div>`;
+  const body=`<div class="s-hint">${esc(L('زر في مفضلة Safari يسحب كل تسليمات التمرين من مودل بحسابك المفتوح هناك، في ملف ZIP تستورده في Grade. لا يغيّر شيئًا في مودل.','A Safari bookmark that pulls all of an exercise\'s submissions from Moodle with the account you are signed in with, as a ZIP to import into Grade. It changes nothing in Moodle.'))}</div>
+   <label class="s-field"><span class="k">${esc(L('كود الزر','Bookmark code'))}</span><input id="pCode" type="text" readonly dir="ltr" value="${esc(code)}"></label>
+   ${st(1,esc(L('اضغط «نسخ».','Tap «Copy».')))}
+   ${st(2,esc(L('في Safari أضف أي صفحة إلى المفضلة. ثم افتح المفضلة ← تعديل، واضغط الإشارة: سمّها «Grade · سحب»، وامسح عنوانها والصق الكود مكانه، ثم تم.','In Safari, bookmark any page. Then open Bookmarks → Edit, tap the bookmark, name it «Grade · Pull», replace its address with the code, then Done.')))}
+   ${st(3,esc(L('في مودل افتح التمرين ← عرض جميع التسليمات (واختر «الكل» في عدد الصفوف)، ثم اضغط «Grade · سحب» من المفضلة.','In Moodle open the exercise → View all submissions (choose «All» per page), then tap «Grade · Pull» in Bookmarks.')))}
+   ${st(4,esc(L('اضغط «حفظ ZIP لكل التسليمات» وانتظر حتى ينتهي، ثم استورد الملف هنا: ≡ ← استيراد ZIP من مودل.','Tap «Save ZIP of all submissions» and wait, then import the file here: ≡ → Import a Moodle ZIP.')))}`;
+  Studio.sheet({title:L('سحب من مودل','Pull from Moodle'),body,
+    foot:`<span class="sp"></span><button class="s-btn w dark" id="pCopy">${esc(L('نسخ','Copy'))}</button><button class="s-btn w" data-x>${esc(L('إغلاق','Close'))}</button>`,
+    onOpen:d=>{$('#pCopy',d).onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(_){const i=$('#pCode',d);i.focus();i.select();try{ok=document.execCommand('copy')}catch(__){}}
+      toast(ok?L('نُسخ الكود','Code copied'):L('تعذّر النسخ، انسخه من الخانة','Could not copy; copy it from the field'))}}})}
 /* ---------- Send to Marks (Studio bus: organize-inbox repo, marks-index.json + marks-in.json; see handoff/STUDIO_BUS_v1.md) ---------- */
 /* two buses (Marks 2.5.0): the owner's key reads organize-inbox (marks-index.json, marks-in.json); an assistant's key sees only the private
    marks-bus repo (index.json with the courses open to assistants, in.json). A key that can't see organize-inbox gets 404 there, so Grade falls back to marks-bus. */
