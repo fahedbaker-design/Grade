@@ -1,4 +1,4 @@
-const V='grade-4.10.0';
+const V='grade-4.11.0';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 /* PDF reader (pdf.js): cached too so PDFs open offline; a missing file never blocks the app */
 /* Studio Core (shared UI): cached too, so Grade opens offline; a missing file never blocks the app */
