@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.17.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.18.1">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -140,7 +140,6 @@ textarea.note{min-height:72px}
 .grp{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}.grp .danger{margin-inline-start:auto}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dl{margin:0;padding-inline-start:20px}
-.keys{border-collapse:collapse;width:100%}.keys td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:var(--f)}.keys td:first-child{width:120px}
 kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;padding:3px 8px;white-space:nowrap;direction:ltr;display:inline-block}
 .bprog{height:6px;border-radius:99px;background:var(--btn);overflow:hidden}.bprog i{display:block;height:100%;background:var(--on);width:0}
 .mklist{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto}
@@ -159,7 +158,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <!-- Navigator (start side): course → exercises → students -->
   <div class="s-float s-ts">
     <div class="s-card" id="cNav" data-fold="portrait">
-      <div class="s-top"><span class="s-title">Grade</span><span class="sp"></span><button class="s-btn" id="bAdd"></button><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
+      <div class="s-top"><span class="s-title">Grade</span><span class="sp"></span><button class="s-btn" id="bAdd"></button></div>
       <div id="navBody" class="colb"></div>
     </div>
   </div>
@@ -167,15 +166,10 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <!-- Properties (end side): the grading of the open student only (its name is in the Navigator) -->
   <div class="s-float s-te">
     <div class="s-card" id="cProps">
-      <div class="s-top">
-        <button class="s-btn" id="hUndo" data-act="undo" data-ic="undo-2" data-tk="undo"></button>
-        <button class="s-btn" id="hRedo" data-act="redo" data-ic="redo-2" data-tk="redo"></button>
-        <i class="s-vsep"></i>
-        <button class="s-btn" id="hFlag" data-act="rev" data-ic="flag" data-tk="rev"></button>
-        <span class="sp"></span>
-        <button class="s-btn" data-s="collapse" data-ic="chevron-up" data-tk="collapse"></button>
-      </div>
-      <div id="panel" class="colb"></div>
+      <!-- core rule 18 (1.18.1): tabs «التصحيح | الطلاب» then ≡; undo / redo / flag sit in the grading pane -->
+      <div class="s-top"><div class="s-seg s-tabs"><button data-v="g" class="on" data-t="tabG">التصحيح</button><button data-v="st" data-t="tabSt">الطلاب</button></div><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
+      <div id="panel" class="colb" data-pane="g"></div>
+      <div id="stBody" class="colb" data-pane="st" hidden></div>
     </div>
   </div>
 
@@ -187,12 +181,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.17.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.17.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.18.1"></script>
+<script src="../Studio-core/1/studio.js?v=1.18.1"></script>
 
 <script>
 'use strict';
-const APP_VER='4.11.0';
+const APP_VER='4.13.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -888,6 +882,7 @@ function openExport(){
    Grade 4 — the interface on Studio Core
    ===================================================================== */
 const STR={
+  tabG:['التصحيح','Grading'],tabSt:['الطلاب','Students'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
   toMarks:['إرسال إلى Marks','Send to Marks'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Marks','Sends this exercise’s marks to its column in Marks'],
   prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
@@ -941,7 +936,7 @@ const exLabel=e=>(e.short&&e.short!==e.name?e.short+' — '+e.name:e.name);
 function curCo(){const ex=curEx();if(ex)return courseOf(ex)||null;return S.co.find(c=>c.id===S.cur.co)||null}
 const exOfCo=co=>S.ex.filter(e=>co?e.course===co.id:!S.co.some(c=>c.id===e.course));
 function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all.filter(s=>total(s,ex).all).length;return{done,all:all.length,pc:all.length?Math.round(done/all.length*100):0}}
-function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;
+function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo();
   /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
   /* no title row and no divider: the tree starts at the top of the card; a course's settings open from its press-and-hold menu (user 2026-12-10) */
   let h=`<div class="s-sec"><div id="coTree"></div></div>`;
@@ -951,13 +946,16 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo(),keep=$('.stl',
   /* the chosen exercise (picked in the tree): its progress and Marks link; its settings open from its row's press-and-hold menu */
   if(ex)h+=SEC(esc(ex.name),'',`<div class="prog"><i style="width:${pr.pc}%"></i></div>
     <div class="mkrow"><span class="s-hint">${esc(pr.done+'/'+pr.all)}${ex.sec?' · '+esc(L('شعبة ','Section ')+ex.sec):''} · ${esc(mk?'Marks: '+mk:L('غير مرتبط بعمود في Marks','Not linked to a Marks column'))}${sent?esc(L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')+(ex.mkSent.rej?L(' · رفضه Marks (',' · refused by Marks (')+(ex.mkSent.rej==='locked'?L('مقفل','locked'):L('غير مفتوح','not open'))+')':'')):''}</span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div>`,0,'n-ex');
-  /* 3. students of the exercise; previous / next and the student's images here (the Properties hold only the grading) */
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);updMarksBtn();renderSt()}
+/* students of the exercise, with previous / next and the student's images: the «الطلاب» tab of the Properties (core rule 18) */
+function renderSt(){const nb=$('#stBody'),ex=curEx(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;let h='';
+  if(!ex)h=SEC(L('لا تمرين','No exercise'),'','',1);
   if(ex){const v=visible(),fl=S.filter;
   h+=SEC(L('الطلاب','Students')+' · '+v.length,B('arrow-up','prevSt','prevSt')+B('arrow-down','nextSt','nextSt'),
     secSegHtml(ex)+`<div class="s-seg" id="flSeg">${Object.keys(FL).map(k=>`<button data-v="${k}" class="${fl===k?'on':''}" data-tk="${FL[k][1]}">${Studio.ic(FL[k][0])}</button>`).join('')}</div>`+
     `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`+
     `<div class="imgs" id="imgsBox">${imgsHtml()}</div>`,0,'n-st')}
-  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);updMarksBtn();const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);const ib=$('#imgsBox',nb);if(ib)ib.hidden=!ib.innerHTML;
   const st=$('.stl',nb);if(st){st.scrollTop=sy;const on=$('.s-li.on',st);if(on&&!keep)on.scrollIntoView({block:'nearest'})}}
 /* the tree comes from Marks (organize-inbox/marks-index.json: insts, terms, courses); a Grade course is matched to a Marks
    course by c.mk, then by an exercise linked to one of its columns, then by code or name. Grade-only courses stand at the top level. */
@@ -1045,7 +1043,7 @@ function newCourse(){const m=modal(`<h2>${L('مساق جديد','New course')}</
     if(b.id==='ncOk'){const n=$('#ncName',m).value.trim();if(!n){toast(L('اكتب اسم المساق','Type the course name'));return}const c={id:uid(),name:n,chips:[...DEF_CHIPS]};S.co.push(c);UI.lastCo=c.id;uiSave();m.remove();openCourse(c.id);toast(L('أُضيف المساق. استورد تمارينه بزر + بجانب التمرين.','Course added. Import its exercises with the + beside Exercise.'))}})}
 function renderList(){renderNav()}
 function renderTop(){}
-function scrollToCur(){const on=$('#navBody .stl .s-li.on');if(on)on.scrollIntoView({block:'nearest'})}
+function scrollToCur(){const on=$('#stBody .stl .s-li.on');if(on)on.scrollIntoView({block:'nearest'})}
 
 /* ---------- end card: the open student ---------- */
 function totHtml(t){const sub=t.q?L('تصحيح سريع','Quick grade')+(t.miss?L(` · ${t.miss} بند ناقص`,` · ${t.miss} missing item${t.miss>1?'s':''}`):''):t.all?L(`المجموع ${fmt(t.t)} من ${fmt(t.max)}`,`Total ${fmt(t.t)} of ${fmt(t.max)}`):t.n?L(`غير مكتمل · ${fmt(t.t)} من ${fmt(t.max)}`,`Incomplete · ${fmt(t.t)} of ${fmt(t.max)}`):L('لم يُصحَّح بعد','Not graded yet');
@@ -1055,9 +1053,9 @@ function imgsHtml(){const s=curSt();if(!s||s.imgs.length<2)return s&&s.skipped?`
 function renderThumbs(){const d=$('#imgsBox');if(d){d.innerHTML=imgsHtml();d.hidden=!d.innerHTML}updInfo()}
 /* guidance in bubbles: a small (i) beside the thing; tapping it shows the text (user rule 2026-12-08, as in Check and Organize) */
 const INF=txt=>Studio.inf(txt);
-function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h='';
-  {const fb=$('#hFlag');if(fb){fb.disabled=!s;fb.classList.toggle('on',!!(s&&s.rev))}}
-  if(!ex||!s){h=SEC(L('لا طالب','No student'),INF(L('استورد ملف ZIP بزر + بجانب التمرين، أو اختر طالبًا من لوحة التنقل.','Import a ZIP with the + beside Exercise, or choose a student in the Navigator.')),'',1)}
+function updUndo(){const hu=$('#hUndo'),hr=$('#hRedo');if(hu)hu.disabled=!V.hist.length;if(hr)hr.disabled=!V.fut.length}
+function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec"><div class="s-st"><span class="n big" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('undo-2','undo','undo','',' id="hUndo"')}${B('redo-2','redo','redo','',' id="hRedo"')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}</div></div>`;
+  if(!ex||!s){h+=SEC(L('ابدأ','Start'),INF(L('استورد ملف ZIP بزر + بجانب التمرين، أو اختر طالبًا من لوحة التنقل.','Import a ZIP with the + beside Exercise, or choose a student in the Navigator.')),'',1)}
   else{const t=total(s,ex),qv=qVals(ex),items=ex.items||[],qm=s.qm||[],nl=s.notes||[],chips=(courseOf(ex)||{chips:[]}).chips;
     const ql=num(s.q)?`<b>${esc(L(QN[s.q][0],QN[s.q][1]))} · ${fmt(qv[s.q])}</b>`+(t.q&&t.miss?esc(L(` − ${fmt(t.miss*itemPen(ex))} (${t.miss} بند ناقص) = ${fmt(t.fin)}`,` − ${fmt(t.miss*itemPen(ex))} (${t.miss} missing) = ${fmt(t.fin)}`)):''):'';
     h+=SEC(L('تصحيح سريع','Quick grade'),INF(L('اختر التقدير بزر واحد، أو أدخل المعايير بالأسفل. ⌥1 … ⌥5','Choose a level with one tap, or fill in the criteria below. ⌥1 … ⌥5')),`<div class="qg">${QN.map((q,i)=>`<button data-q="${i}" class="${s.q===i?'on':''}"${T(L(q[0],q[1])+' · '+fmt(qv[i]),'⌥'+(i+1))}>${fmt(qv[i])}</button>`).join('')}</div>${ql?`<div class="qline s-trim">${ql}</div>`:''}`+
@@ -1070,7 +1068,7 @@ function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h='';
       (chips.length?`<div class="cc">${chips.map((c,i)=>`<button class="${nl.includes(c)?'on':''}" data-chip="${i}" dir="auto">${esc(c)}</button>`).join('')}</div>`:''),0,'g-notes');
 }
   p.innerHTML=h;fillIcons(p);Studio.apply(p);
-  updMarksBtn()}
+  {const fb=$('#hFlag');if(fb){fb.disabled=!s;fb.classList.toggle('on',!!(s&&s.rev))}}updUndo();updMarksBtn()}
 function refreshTotals(){const s=curSt(),ex=curEx();if(!s||!ex)return;const t=total(s,ex),el=$('#totBox');if(el){el.className='total'+(t.all?'':' part');el.innerHTML=totHtml(t)}
   if(t.q){renderPanel();renderNav();remindMarks();return}
   const cr=$('#panel .crits');if(cr)cr.classList.toggle('dim',!!t.q);renderNav();remindMarks()}
@@ -1137,7 +1135,7 @@ function renderBar(){
   h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
   const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);
   for(const k of['pen','mark','line']){const b=c.querySelector(`[data-tool="${k}"]`);if(b)Studio.toolDot(b,PEN_OF(k).c)}
-  const hu=$('#hUndo'),hr=$('#hRedo');if(hu)hu.disabled=!V.hist.length;if(hr)hr.disabled=!V.fut.length;
+  updUndo();
   if(popFor){const b=$(`[data-pop="${popFor}"]`),p=$('#pop');if(b&&p)placePop(p,b)}}
 function rotate(d){const im=curIm();if(!im)return;im.rot=(((im.rot||0)+d)%360+360)%360;save();fitView();drawInk()}
 function flip(k){const im=curIm();if(!im)return;im[k]=!im[k];save();applyT();fillPop()}
@@ -1156,13 +1154,10 @@ function updInfo(){const id=V.imgId,out=[],st=curSt();if(st&&st.sid)out.push(L('
 {const _d=drawInk;drawInk=function(){const r=_d.apply(this,arguments);updInfo();return r}}
 
 /* ---------- menu ---------- */
-function openMenu(btn){const dark=Studio.theme()==='dark',en=Studio.lang()==='en';
+function openMenu(btn){
   Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>$('#fZip').click()},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
   {ic:'upload',t:L('تصدير…','Export…'),act:openExport},{ic:'table-2',t:L('ورقة مودل…','Moodle worksheet…'),act:()=>{if(!curEx())return toast(L('اختر تمرينًا أولًا','Choose an exercise first'));$('#fMoodle').click()}},'-',
-  {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings},
-  {ic:dark?'sun':'moon',t:dark?L('المظهر الفاتح','Light appearance'):L('المظهر الداكن','Dark appearance'),act:()=>Studio.setTheme(dark?'light':'dark')},
-  {ic:'languages',t:en?'العربية':'English',act:()=>Studio.setLang(en?'ar':'en')},
-  {ic:'keyboard',t:L('اختصارات لوحة المفاتيح','Keyboard shortcuts'),kbd:'?',act:showKeys}])}
+  {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings}])}
 /* app settings (core 1.11.0): app-wide choices, and at the bottom the app, version and file info that used to sit at the bottom of the screen */
 function openAppSettings(){const body=Studio.setRow({label:L('الرسم بالإصبع','Finger drawing'),info:L('الإصبع يرسم، وإصبعان للتحريك والتكبير. القلم يرسم دائمًا.','A finger draws; two fingers pan and zoom. The Pencil always draws.'),end:Studio.sw(!!V.fingers,'id="setFing"')});
   const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.addEventListener('change',e=>{V.fingers=!!(e.detail&&e.detail.value);UI.fingers=V.fingers;uiSave()})}
@@ -1229,9 +1224,9 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
       catch(err){ex.mkPend=batch;save();m.remove();toast(L('تعذّر الإرسال الآن؛ سيُعاد تلقائيًا عند توفر الإنترنت','Could not send now; it will retry when online'))}}})}
 
 /* ---------- keyboard shortcuts ---------- */
-function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['L',L('خط مستقيم','Straight line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('Ortho أثناء الرسم: أفقي، عمودي، 45°','Ortho while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
-  const m=modal(`<div class="mh"><h2>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</h2><button class="ib" id="kX">${ic('close')}</button></div><table class="keys">${rows.map(([k,n])=>`<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(n)}</td></tr>`).join('')}</table><div class="small">${L('تعمل مع لوحة المفاتيح العربية أيضًا.','Works with an Arabic keyboard layout too.')}</div>`);
-  m.addEventListener('click',e=>{if(e.target.closest('#kX'))m.remove()})}
+/* shortcuts (core 1.18.0 rule 17): a tab of Settings; the list is given once to Studio.init({keys}) */
+const KEYS=()=>[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['L',L('خط مستقيم','Straight line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('Ortho أثناء الرسم: أفقي، عمودي، 45°','Ortho while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
+function showKeys(){openAppSettings();const sh=$('.s-sheet');if(sh)Studio.tab(sh,'keys')}
 
 /* ---------- wiring ---------- */
 document.addEventListener('click',e=>{
@@ -1275,7 +1270,7 @@ document.addEventListener('click',e=>{
     case'vpTool':V.tool=V.tool==='vp'?'pen':'vp';renderBar();fillPop();if(V.tool==='vp')toast(L('اضغط على اللوحة لوضع نقطة تلاشي، واسحبها لتحريكها','Tap the plate to place a vanishing point; drag it to move it'));break;
     case'vpClear':{const Lp=vpList();Lp.length=0;save();drawGrid()}break;
     case'import':$('#fZip').click();break;case'pull':openPull();break;}});
-$('#navBody').addEventListener('change',e=>{if(e.target.closest('#secSeg')){S.cur.sec=e.detail.value||null;const v=visible();if(v.length&&!v.includes(curSt())){S.cur.st=v[0].id;S.cur.img=0;save();renderAll();return}save();renderNav();return}if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
+$('#stBody').addEventListener('change',e=>{if(e.target.closest('#secSeg')){S.cur.sec=e.detail.value||null;const v=visible();if(v.length&&!v.includes(curSt())){S.cur.st=v[0].id;S.cur.img=0;save();renderAll();return}save();renderNav();return}if(e.target.closest('#flSeg')){S.filter=e.detail.value||'all';save();renderNav();toast(Studio.t(FL[S.filter][1])+': '+visible().length)}});
 $('#bMenu').onclick=e=>openMenu(e.currentTarget);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(rw.classList.contains('full')){rw.classList.remove('full');refBtns();refCorner();return}if(popFor){closePop();return}const m=[...document.querySelectorAll('.modal')].pop();if(m&&!m.dataset.busy){m.remove();return}}
@@ -1311,7 +1306,7 @@ $('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const 
 
 /* ---------- start ---------- */
 let started=false;
-Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
+Studio.init({app:'Grade',ver:APP_VER,keys:KEYS,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
   onLang:()=>{if(started){renderNav();renderPanel();renderBar();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
