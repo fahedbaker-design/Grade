@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.17.0">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.18.0">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -140,7 +140,6 @@ textarea.note{min-height:72px}
 .grp{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}.grp .danger{margin-inline-start:auto}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dl{margin:0;padding-inline-start:20px}
-.keys{border-collapse:collapse;width:100%}.keys td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:var(--f)}.keys td:first-child{width:120px}
 kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;padding:3px 8px;white-space:nowrap;direction:ltr;display:inline-block}
 .bprog{height:6px;border-radius:99px;background:var(--btn);overflow:hidden}.bprog i{display:block;height:100%;background:var(--on);width:0}
 .mklist{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto}
@@ -187,12 +186,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.17.0"></script>
-<script src="../Studio-core/1/studio.js?v=1.17.0"></script>
+<script src="../Studio-core/1/icons.js?v=1.18.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.18.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.11.0';
+const APP_VER='4.12.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1156,13 +1155,11 @@ function updInfo(){const id=V.imgId,out=[],st=curSt();if(st&&st.sid)out.push(L('
 {const _d=drawInk;drawInk=function(){const r=_d.apply(this,arguments);updInfo();return r}}
 
 /* ---------- menu ---------- */
-function openMenu(btn){const dark=Studio.theme()==='dark',en=Studio.lang()==='en';
+function openMenu(btn){const dark=Studio.theme()==='dark';
   Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>$('#fZip').click()},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
   {ic:'upload',t:L('تصدير…','Export…'),act:openExport},{ic:'table-2',t:L('ورقة مودل…','Moodle worksheet…'),act:()=>{if(!curEx())return toast(L('اختر تمرينًا أولًا','Choose an exercise first'));$('#fMoodle').click()}},'-',
   {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings},
-  {ic:dark?'sun':'moon',t:dark?L('المظهر الفاتح','Light appearance'):L('المظهر الداكن','Dark appearance'),act:()=>Studio.setTheme(dark?'light':'dark')},
-  {ic:'languages',t:en?'العربية':'English',act:()=>Studio.setLang(en?'ar':'en')},
-  {ic:'keyboard',t:L('اختصارات لوحة المفاتيح','Keyboard shortcuts'),kbd:'?',act:showKeys}])}
+  {ic:dark?'sun':'moon',t:dark?L('المظهر الفاتح','Light appearance'):L('المظهر الداكن','Dark appearance'),act:()=>Studio.setTheme(dark?'light':'dark')}])}
 /* app settings (core 1.11.0): app-wide choices, and at the bottom the app, version and file info that used to sit at the bottom of the screen */
 function openAppSettings(){const body=Studio.setRow({label:L('الرسم بالإصبع','Finger drawing'),info:L('الإصبع يرسم، وإصبعان للتحريك والتكبير. القلم يرسم دائمًا.','A finger draws; two fingers pan and zoom. The Pencil always draws.'),end:Studio.sw(!!V.fingers,'id="setFing"')});
   const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.addEventListener('change',e=>{V.fingers=!!(e.detail&&e.detail.value);UI.fingers=V.fingers;uiSave()})}
@@ -1229,9 +1226,9 @@ function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا �
       catch(err){ex.mkPend=batch;save();m.remove();toast(L('تعذّر الإرسال الآن؛ سيُعاد تلقائيًا عند توفر الإنترنت','Could not send now; it will retry when online'))}}})}
 
 /* ---------- keyboard shortcuts ---------- */
-function showKeys(){const rows=[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['L',L('خط مستقيم','Straight line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('Ortho أثناء الرسم: أفقي، عمودي، 45°','Ortho while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
-  const m=modal(`<div class="mh"><h2>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</h2><button class="ib" id="kX">${ic('close')}</button></div><table class="keys">${rows.map(([k,n])=>`<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(n)}</td></tr>`).join('')}</table><div class="small">${L('تعمل مع لوحة المفاتيح العربية أيضًا.','Works with an Arabic keyboard layout too.')}</div>`);
-  m.addEventListener('click',e=>{if(e.target.closest('#kX'))m.remove()})}
+/* shortcuts (core 1.18.0 rule 17): a tab of Settings; the list is given once to Studio.init({keys}) */
+const KEYS=()=>[['P',L('القلم','Pen')],['H',L('الهايلايتر','Highlighter')],['L',L('خط مستقيم','Straight line')],['E',L('الممحاة','Eraser')],['1 · 2 · 3',L('السماكة','Thickness')],['⌥1 … ⌥5',L('التصحيح السريع: ممتاز … ضعيف','Quick grade: Excellent … Weak')],['Shift',L('Ortho أثناء الرسم: أفقي، عمودي، 45°','Ortho while drawing: horizontal, vertical, 45°')],['G',L('شبكة المنظور','Perspective grid')],['S',L('الالتقاط','Snap')],['F',L('ملاءمة','Fit')],[L('مسافة + سحب','Space + drag'),L('تحريك اللوحة بالماوس','Pan the plate with a mouse')],['⌘Z',L('تراجع','Undo')],['⇧⌘Z',L('إعادة','Redo')],['↑ ↓',L('الطالب السابق / التالي','Previous / next student')],['← →',L('الصورة السابقة / التالية للطالب نفسه','Previous / next image of the same student')],['⌘\\',L('إخفاء اللوحات وإظهارها','Hide / show panels')],['Esc',L('إغلاق النوافذ','Close windows')]];
+function showKeys(){openAppSettings();const sh=$('.s-sheet');if(sh)Studio.tab(sh,'keys')}
 
 /* ---------- wiring ---------- */
 document.addEventListener('click',e=>{
@@ -1311,7 +1308,7 @@ $('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const 
 
 /* ---------- start ---------- */
 let started=false;
-Studio.init({app:'Grade',ver:APP_VER,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
+Studio.init({app:'Grade',ver:APP_VER,keys:KEYS,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
   onLang:()=>{if(started){renderNav();renderPanel();renderBar();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
