@@ -152,6 +152,8 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
     <div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
     <canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas>
     <div class="empty" id="empty"></div>
+    <!-- the file's info sits on the plate area, at its end corner (left in Arabic, right in English; user 2026-12-11), not in Settings -->
+    <div class="s-info" id="gInfo" hidden style="position:absolute;z-index:2"></div>
     <div class="refwin" id="refwin" hidden><img id="refimg" alt="" draggable="false"><div class="rb" id="refbtns"></div></div>
   </div>
 
@@ -178,7 +180,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.16.0';
+const APP_VER='4.17.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1196,7 +1198,10 @@ function updInfo(){const id=V.imgId,out=[],st=curSt();if(st&&st.sid)out.push(L('
   if(id&&V.iw){if(infoId!==id){infoId=id;infoB=null;getImg(id).then(b=>{if(infoId===id&&b){infoB={size:b.size,type:b.type};updInfo()}}).catch(()=>{})}
     const im=curIm();const LI=x=>'\u2066'+x+'\u2069';out.push(LI(Math.round(V.iw)+' × '+Math.round(V.ih)+' px'+(im&&im.pdf?' · PDF '+im.pdf.p:'')));if(infoB)out.push(LI(fmtSize(infoB.size)+' · '+typeName(infoB.type)));
     const n=V.strokes.length;out.push(L(n+' علامة تصحيح',n+(n===1?' mark':' marks')))}
-  Studio.info(out)}
+  Studio.info([]);const el=$('#gInfo');if(!el)return;el.hidden=!out.length;if(!out.length)return;
+  el.innerHTML=out.map(x=>'<span>'+esc(x)+'</span>').join('');
+  const f=freeRect(),W=stage.clientWidth,H=stage.clientHeight,rtl=document.documentElement.dir==='rtl';
+  Object.assign(el.style,{left:rtl?(f.x0+12)+'px':'',right:rtl?'':(W-f.x1+12)+'px',bottom:(H-f.y1+12)+'px'})}
 {const _d=drawInk;drawInk=function(){const r=_d.apply(this,arguments);updInfo();return r}}
 
 /* ---------- menu ---------- */
@@ -1358,7 +1363,7 @@ $('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const 
 /* ---------- start ---------- */
 let started=false;
 Studio.init({app:'Grade',ver:APP_VER,keys:KEYS,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
-  onLang:()=>{if(started){renderNav();renderPanel();renderBar();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
+  onLang:()=>{if(started){renderNav();renderPanel();renderBar();if(!V.zoomed)fitView();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
