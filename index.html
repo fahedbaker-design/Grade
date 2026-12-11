@@ -155,21 +155,13 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
     <div class="refwin" id="refwin" hidden><img id="refimg" alt="" draggable="false"><div class="rb" id="refbtns"></div></div>
   </div>
 
-  <!-- Navigator (start side): course → exercises → students -->
-  <div class="s-float s-ts">
-    <div class="s-card" id="cNav" data-fold="portrait">
-      <div class="s-top"><span class="s-title">Grade</span><span class="sp"></span><button class="s-btn" id="bAdd"></button></div>
-      <div id="navBody" class="colb"></div>
-    </div>
-  </div>
-
-  <!-- Properties (end side): the grading of the open student only (its name is in the Navigator) -->
+  <!-- one panel (user 2026-12-11): tabs «المساقات | الطلاب | التصحيح», then «+» and ≡ (no divider between them, rule 14); the plate gets the rest of the screen -->
   <div class="s-float s-te">
     <div class="s-card" id="cProps">
-      <!-- core rule 18 (1.18.1): tabs «التصحيح | الطلاب» then ≡; undo / redo / flag sit in the grading pane -->
-      <div class="s-top"><div class="s-seg s-tabs"><button data-v="g" class="on" data-t="tabG">التصحيح</button><button data-v="st" data-t="tabSt">الطلاب</button></div><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
-      <div id="panel" class="colb" data-pane="g"></div>
+      <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">مساقات</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><button class="s-btn" id="bAdd"></button><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
+      <div id="navBody" class="colb" data-pane="co"></div>
       <div id="stBody" class="colb" data-pane="st" hidden></div>
+      <div id="panel" class="colb" data-pane="g" hidden></div>
     </div>
   </div>
 
@@ -186,7 +178,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.14.0';
+const APP_VER='4.15.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -882,7 +874,7 @@ function openExport(){
    Grade 4 — the interface on Studio Core
    ===================================================================== */
 const STR={
-  tabG:['التصحيح','Grading'],tabSt:['الطلاب','Students'],
+  tabCo:['مساقات','Courses'],tabG:['تصحيح','Grading'],tabSt:['طلاب','Students'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
   toMarks:['إرسال إلى Marks','Send to Marks'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Marks','Sends this exercise’s marks to its column in Marks'],
   prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
@@ -1006,8 +998,8 @@ function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes(
     canDrop:(nd,t)=>nd.id.startsWith('e:')&&!!t&&/^[gm]:/.test(t.id)&&t.id!=='g:'+((S.ex.find(x=>x.id===nd.id.slice(2))||{}).course),
     onMove:(nd,t)=>{if(t)moveEx(nd.id.slice(2),t.id)},
     onPick:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);
-      if(k==='p:'){openPage(+id);return}
-      if(k==='e:'){openEx(id);return}
+      if(k==='p:'){openPage(+id);goTab('g');return}
+      if(k==='e:'){openEx(id);goTab('st');return}
       if(k==='g:'){if(!co||co.id!==id||ex)openCourse(id);return}
       const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id)}})}
 /* the section filter above the students: only when the exercise's students come from more than one section (core .s-seg) */
@@ -1061,7 +1053,7 @@ const INF=txt=>Studio.inf(txt);
 function updUndo(){const hu=$('#hUndo'),hr=$('#hRedo');if(hu)hu.disabled=!V.hist.length;if(hr)hr.disabled=!V.fut.length}
 function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec"><div class="s-st"><span class="n big" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('undo-2','undo','undo','',' id="hUndo"')}${B('redo-2','redo','redo','',' id="hRedo"')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}</div></div>`;
   if(S.cur.pad&&s){h=`<div class="s-sec"><div class="s-st"><span class="n big">${esc(L('صفحة ','Page ')+(S.cur.img+1))}</span><span class="sp"></span>${B('undo-2','undo','undo','',' id="hUndo"')}${B('redo-2','redo','redo','',' id="hRedo"')}</div><div class="s-hint">${esc(L('صفحة بيضاء للشرح. سجّلها بزر التسجيل في الشريط السفلي.','A blank page to explain on. Record it with the record button in the bottom bar.'))}</div></div>`}
-  else if(!ex||!s){h+=SEC(L('ابدأ','Start'),INF(L('استورد ملف ZIP بزر + بجانب التمرين، أو اختر طالبًا من لوحة التنقل.','Import a ZIP with the + beside Exercise, or choose a student in the Navigator.')),'',1)}
+  else if(!ex||!s){h+=SEC(L('ابدأ','Start'),INF(L('استورد ملف ZIP من زر +، أو اختر طالبًا من تبويب «الطلاب».','Import a ZIP from the + button, or choose a student in the «Students» tab.')),'',1)}
   else{const t=total(s,ex),qv=qVals(ex),items=ex.items||[],qm=s.qm||[],nl=s.notes||[],chips=(courseOf(ex)||{chips:[]}).chips;
     const ql=num(s.q)?`<b>${esc(L(QN[s.q][0],QN[s.q][1]))} · ${fmt(qv[s.q])}</b>`+(t.q&&t.miss?esc(L(` − ${fmt(t.miss*itemPen(ex))} (${t.miss} بند ناقص) = ${fmt(t.fin)}`,` − ${fmt(t.miss*itemPen(ex))} (${t.miss} missing) = ${fmt(t.fin)}`)):''):'';
     h+=SEC(L('تصحيح سريع','Quick grade'),INF(L('اختر التقدير بزر واحد، أو أدخل المعايير بالأسفل. ⌥1 … ⌥5','Choose a level with one tap, or fill in the criteria below. ⌥1 … ⌥5')),`<div class="qg">${QN.map((q,i)=>`<button data-q="${i}" class="${s.q===i?'on':''}"${T(L(q[0],q[1])+' · '+fmt(qv[i]),'⌥'+(i+1))}>${fmt(qv[i])}</button>`).join('')}</div>${ql?`<div class="qline s-trim">${ql}</div>`:''}`+
@@ -1084,6 +1076,8 @@ const $$q=(q,r)=>Array.from((r||document).querySelectorAll(q));
 function stepVal(cid,d){const s=curSt(),cur=s.sc[cid],v=num(cur)?cur+d*.5:(d>0?.5:0);setVal(cid,v);const i=$(`.sc-in[data-c="${cid}"]`);if(i)i.value=num(s.sc[cid])?s.sc[cid]:''}
 function setQuick(i){const s=curSt(),ex=curEx();if(!s||!ex)return;if(s.q===i)delete s.q;else s.q=i;save();renderPanel();renderNav();remindMarks();
   if(s.q===i&&ex.qNext!==false){const v=visible().filter(hasFiles),k=v.findIndex(x=>x.id===s.id);if(k>=0&&k<v.length-1)setTimeout(()=>{if(curSt()===s)stepSt(1)},260)}}
+/* the one panel's tabs (core Studio.tab) */
+const goTab=v=>{const c=$('#cProps');if(c)Studio.tab(c,v)};
 function selectSt(id,img=0){S.cur.pad=false;S.cur.st=id;S.cur.img=img;save();renderNav();renderPanel();loadView();scrollToCur()}
 function stepSt(d){const v=visible().filter(hasFiles);if(!v.length){toast(L('لا توجد تسليمات بملفات في هذه القائمة','No submissions with files in this list'));return}const i=v.findIndex(s=>s.id===S.cur.st);
   if(i<0){if(d>0){toast(L('هذا آخر طالب في القائمة','This is the last student in the list'));return}selectSt(v[v.length-1].id);return}
@@ -1100,7 +1094,7 @@ async function addPage(){if(!S.pad)S.pad={id:'pad',name:'Pages',folder:'pad',sid
   /* toDataURL is synchronous (toBlob can wait for the next paint) */
   const du=c.toDataURL('image/jpeg',.9),bin=atob(du.split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const blob=new Blob([u8],{type:'image/jpeg'}),id=uid();c.width=c.height=1;await putImg(id,blob);
-  S.pad.imgs.push({id,w:PW,h:PH,orig:'page.jpg'});openPage(S.pad.imgs.length-1)}
+  S.pad.imgs.push({id,w:PW,h:PH,orig:'page.jpg'});openPage(S.pad.imgs.length-1);goTab('g')}
 function openPage(i){if(!S.pad||!S.pad.imgs[i])return;S.cur.pad=true;S.cur.img=i;save();renderAll()}
 function deletePage(i){const pd=S.pad;if(!pd||!pd.imgs[i])return;
   const m=modal(`<h2>${esc(L('حذف الصفحة '+(i+1)+'؟','Delete page '+(i+1)+'?'))}</h2><div class="small">${esc(L('تُحذف الصفحة ورسمها من هذا الجهاز.','The page and its drawing are deleted from this device.'))}</div><div class="row"><button class="btn" id="pNo">${esc(L('إلغاء','Cancel'))}</button><span style="flex:1"></span><button class="btn danger" id="pYes">${esc(L('حذف','Delete'))}</button></div>`);
@@ -1296,7 +1290,7 @@ document.addEventListener('click',e=>{
   else if(d.tool){if(V.tool===d.tool&&d.tool!=='vp'){openToolOpts(t);return}V.tool=d.tool;closePop();Studio.closePop();renderBar()}
   else if(d.step){stepVal(d.step,+d.d)}
   else if(d.q!==undefined){setQuick(+d.q)}
-  else if(d.st){selectSt(d.st)}
+  else if(d.st){selectSt(d.st);goTab('g')}
   else if(d.pill!==undefined){const s=curSt();(s.notes=s.notes||[]).splice(+d.pill,1);save();renderPanel()}
   else if(d.chip!==undefined){const s=curSt(),ex=curEx(),c=(courseOf(ex)||{chips:[]}).chips[+d.chip];if(c==null)return;s.notes=s.notes||[];const i=s.notes.indexOf(c);if(i>=0)s.notes.splice(i,1);else s.notes.push(c);save();renderPanel()}
   else if(d.img!==undefined){S.cur.img=+d.img;save();loadView()}
