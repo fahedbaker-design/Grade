@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.18.1">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.19.1">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -131,6 +131,7 @@ textarea.note{min-height:72px}
 .ib{width:var(--c);height:var(--c);border:0;border-radius:var(--rb);background:transparent;display:grid;place-items:center;padding:0;flex:none;position:relative;color:var(--ink)}
 .ib::after{content:'';position:absolute;inset:-4px}
 .ib.on{background:var(--on);color:var(--onink)}
+.ex-g2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px}.ex-list{display:flex;flex-direction:column;gap:6px}.ex-crow{display:grid;grid-template-columns:minmax(0,1fr) 96px var(--c);gap:6px;align-items:center}.ex-q{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.ex-q .s-field{padding-inline:6px}.ex-q .num,.ex-g2 .num,.ex-crow .num{text-align:center;min-width:0;width:100%}.ex-mk .ex-pick{flex:1;min-width:0;border:0;background:none;text-align:start;font:inherit;color:inherit;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:end}
 .g2 .num,.crow .num{text-align:center}
 .clist{display:flex;flex-direction:column;gap:6px}
@@ -160,7 +161,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <!-- one panel (user 2026-12-11): tabs «المساقات | الطلاب | التصحيح», then «+» and ≡ (no divider between them, rule 14); the plate gets the rest of the screen -->
   <div class="s-float s-te">
     <div class="s-card" id="cProps">
-      <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">مساقات</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><button class="s-btn" id="bAdd"></button><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
+      <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">مساقات</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><span class="sp"></span><button class="s-btn" id="bAdd"></button><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
       <div id="navBody" class="colb" data-pane="co"></div>
       <div id="stBody" class="colb" data-pane="st" hidden></div>
       <div id="panel" class="colb" data-pane="g" hidden></div>
@@ -175,12 +176,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.18.1"></script>
-<script src="../Studio-core/1/studio.js?v=1.18.1"></script>
+<script src="../Studio-core/1/icons.js?v=1.19.1"></script>
+<script src="../Studio-core/1/studio.js?v=1.19.1"></script>
 
 <script>
 'use strict';
-const APP_VER='4.17.0';
+const APP_VER='4.18.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -703,87 +704,64 @@ function makePdfPages(pages){const enc=new TextEncoder(),parts=[],offs=[];let le
   const M=3+N*3,xr=len;let x=`xref\n0 ${M}\n0000000000 65535 f \n`;for(let i=1;i<M;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';push(x+`trailer\n<< /Size ${M} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'})}
 /* ---------- settings ---------- */
+/* ---------- item windows (core 1.19.0 rule 20): Studio.sheet with «حذف … · إلغاء · حفظ»; nothing is kept before «حفظ»; names inside the fields ---------- */
+const FLD=(k,inner,cls)=>`<label class="s-field${cls?' '+cls:''}"><span class="k">${esc(k)}</span>${inner}</label>`;
+const numIn=(id,v,extra)=>`<input type="text" inputmode="decimal" autocomplete="off" class="num" ${id?`id="${id}"`:''} value="${esc(v)}"${extra||''}>`;
+function refRow(ex){return Studio.setRow({label:L('صورة المرجع','Reference image'),end:`<button type="button" class="s-btn w" id="sRef">${esc(ex.ref?L('استبدال','Replace'):L('اختيار','Choose'))}</button>`+(ex.ref?`<button type="button" class="s-btn" id="sRefDel" data-ic="trash-2" data-tk="refDel"></button>`:'')})}
 function openSettings(){
   const ex=curEx();if(!ex){toast(L('استورد تمرينًا أولًا','Import an exercise first'));return}
-  const sum=()=>r2(ex.crit.reduce((a,c)=>a+c.max,0)),co=()=>courseOf(ex);let coEdit=false;
-  const qv=qVals(ex);
-  const m=modal(`<div class="mh"><h2>${L('إعدادات التمرين','Exercise settings')}</h2><button class="ib" id="sX"${T(L('إغلاق','Close'),L('يحفظ التغييرات ويغلق','Saves changes and closes'))}>${ic('close')}</button></div>
-   <div class="g2"><label>${L('اسم التمرين','Exercise name')}<input type="text" id="sName" value="${esc(ex.name)}"></label><label>${L('الدرجة النهائية','Final grade')}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sFinal" value="${fmt(ex.final)}"></label></div>
-   <div class="fld"><span class="lab">${L('المساق','Course')}</span><div class="cof" id="cof"></div></div>
-   <label>${L('الشعبة','Section')}<select id="sSec">${['',...new Set([...((roster(ex.course)||{}).secs||[]),...(ex.sec?[ex.sec]:[])])].map(x=>`<option value="${esc(x)}" ${(ex.sec||'')===x?'selected':''}>${esc(x||L('كل الشعب','All sections'))}</option>`).join('')}</select></label>
-   <div id="mkFld">${mkLinkHtml(ex)}</div>
-   <div class="fld"><span class="lab">${L('المعايير (الاسم والحد الأعلى لكل معيار)','Criteria (name and maximum for each)')}</span><div id="sCrit" class="clist"></div></div>
-   <div class="sumrow"><span class="small" id="sSum"></span><button class="btn" id="sAdd">${ic('plus')}${L('إضافة معيار','Add criterion')}</button></div>
-   <div class="fld"><span class="lab">${L('التصحيح السريع: درجة كل تقدير من الدرجة النهائية','Quick grading: the mark of each level, out of the final grade')}</span>
-     <div class="row">${QN.map((q,i)=>`<label style="flex:1;min-width:64px">${L(q[0],q[1])}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" data-qv="${i}" value="${fmt(qv[i])}"></label>`).join('')}</div>
-     ${Studio.setRow({label:L('بعد اختيار التقدير انتقل إلى الطالب التالي','After choosing a level, go to the next student'),end:Studio.sw(ex.qNext!==false,'id="sQNext"')})}</div>
-   <label>${L('بنود التعليمات (بند في كل سطر). كل بند ناقص يخصم:','Instruction items (one per line). Each missing item takes off:')} <input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sItemPen" value="${fmt(itemPen(ex))}" style="width:72px;display:inline-block"><textarea id="sItems" placeholder="${esc(L('مثال: الإطار ومربع العنوان','e.g. Frame and title block'))}"></textarea></label>
-   <div class="grp"><div class="fld"><span class="lab">${L('صورة المرجع','Reference image')}</span><div class="row"><button class="btn" id="sRef">${ex.ref?L('استبدال','Replace'):L('اختيار','Choose')}</button>${ex.ref?`<button class="btn" id="sRefDel">${L('إزالة','Remove')}</button>`:''}</div></div>
-     <div class="fld"><span class="lab">${L('النسخة الاحتياطية','Backup')}</span><div class="row"><button class="btn" id="sBak">${L('حفظ','Save')}</button><button class="btn" id="sRest">${L('استعادة','Restore')}</button></div></div><button class="btn danger" id="sDel">${L('حذف هذا التمرين','Delete this exercise')}</button></div>
-   <div class="row"><span class="small">Grade ${APP_VER}</span></div>
-   <div class="row"><span class="small" id="sStore">${L('المساحة المستعملة','Storage used')}: …</span></div>
-`);
-  $('#sItems',m).value=(ex.items||[]).join('\n');
-
-  {const nIm=S.st.reduce((a,s)=>a+(s.imgs?s.imgs.length:0),0)+(S.pad&&S.pad.imgs?S.pad.imgs.length:0),tail=L(` · ${S.ex.length} تمرين · ${nIm} صورة`,` · ${S.ex.length} exercise${S.ex.length===1?'':'s'} · ${nIm} image${nIm===1?'':'s'}`),el=$('#sStore',m);
-    if(el){el.textContent=L('المساحة المستعملة','Storage used')+': …'+tail;try{navigator.storage.estimate().then(q=>{el.textContent=L('المساحة المستعملة','Storage used')+': '+fmtSize(q.usage||0)+tail}).catch(()=>{el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail})}catch(e){el.textContent=L('المساحة المستعملة: غير متاحة','Storage used: not available')+tail}}}
-  const commitChips=()=>{};
-  const commitQuick=()=>{const v=[...m.querySelectorAll('[data-qv]')].map(x=>parseFloat(normNum(x.value)));if(v.every(x=>!isNaN(x)))ex.qv=v.map(x=>clamp(x,0,ex.final));
-    ex.items=$('#sItems',m).value.split('\n').map(x=>x.trim()).filter(Boolean);const ip=parseFloat(normNum($('#sItemPen',m).value));if(!isNaN(ip))ex.itemPen=clamp(ip,0,ex.final);ex.qNext=$('#sQNext',m).classList.contains('on')};
-  const commitCoName=()=>{const i=$('#sCoName',m);if(i){const c=co();if(c)c.name=i.value.trim()}};
-  /* the course field: a list with a pen button inside it; the pen turns the same field into a name box */
-  const drawCo=()=>{const c=co();$('#cof',m).innerHTML=coEdit
-      ?`<input type="text" id="sCoName" value="${esc(c?c.name:'')}" placeholder="${esc(L('اسم المساق، مثل DARC 1308','Course name, e.g. DARC 1308'))}"><button class="ib" id="sCoOk"${T(L('حفظ الاسم','Save name'),L('يحفظ اسم المساق','Saves the course name'))}>${ic('check')}</button>`
-      :`<select id="sCo" aria-label="Course">${S.co.map(x=>`<option value="${x.id}" ${x.id===ex.course?'selected':''}>${esc(cName(x))}</option>`).join('')}<option value="__new">+ ${L('مساق جديد','New course')}</option></select><span class="chev">${ic('down')}</span>`;
-    if(coEdit){const i=$('#sCoName',m);i.focus();i.select()}};
-  const drawChips=()=>{};
-  const sumTxt=()=>{$('#sSum',m).textContent=L(`مجموع المعايير ${fmt(sum())}، يُحوَّل إلى درجة من ${fmt(ex.final)}`,`Criteria total ${fmt(sum())}, converted to a final grade out of ${fmt(ex.final)}`)};
-  const drawCrit=()=>{$('#sCrit',m).innerHTML=ex.crit.map((c,i)=>`<div class="crow"><input type="text" value="${esc(c.name)}" data-i="${i}" data-k="name" aria-label="${esc(L('اسم المعيار','Criterion name'))}"><input type="text" inputmode="decimal" autocomplete="off" class="num numin" value="${fmt(c.max)}" data-i="${i}" data-k="max" aria-label="${esc(L('الحد الأعلى','Maximum'))}"><button class="ib" data-del="${i}"${T(L('حذف المعيار','Delete criterion'),'')}>${ic('trash')}</button></div>`).join('');sumTxt()};
-  drawCo();drawChips();drawCrit();
-  m.addEventListener('input',e=>{const t=e.target;
-    if(t.dataset.k==='name')ex.crit[+t.dataset.i].name=t.value;
-    if(t.dataset.k==='max'){const v=parseFloat(t.value);if(!isNaN(v)&&v>0)ex.crit[+t.dataset.i].max=clamp(v,0.5,1000);sumTxt()}
-    if(t.id==='sFinal'){const v=parseFloat(t.value);if(!isNaN(v)&&v>0)ex.final=clamp(v,0.5,1000);sumTxt()}});
-  m.addEventListener('change',e=>{const t=e.target;
-    if(t.dataset.k==='max')t.value=fmt(ex.crit[+t.dataset.i].max);
-    if(t.id==='sFinal')t.value=fmt(ex.final);
-    if(t.id==='sCo'){commitChips();if(t.value==='__new'){const c={id:uid(),name:'',chips:DEF_CHIPS.slice()};S.co.push(c);ex.course=c.id;coEdit=true}else ex.course=t.value;drawCo();drawChips()}});
-  m.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sCoName'){e.preventDefault();commitCoName();coEdit=false;drawCo()}});
-  m.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-    if(await mkLinkClick(b,ex,m))return;
-    if(b.id==='sCoEdit'){coEdit=true;drawCo();return}
-    if(b.id==='sCoOk'){commitCoName();coEdit=false;drawCo();return}
-    if(b.dataset.del!==undefined){if(ex.crit.length>1){ex.crit.splice(+b.dataset.del,1);drawCrit()}else toast(L('يلزم معيار واحد على الأقل','At least one criterion is required'))}
-    if(b.id==='sAdd'){ex.crit.push({id:uid(),name:L('معيار جديد','New criterion'),max:5});drawCrit()}
-    if(b.id==='sRef')$('#fRef').click();
-    if(b.id==='sRefDel'){if(ex.ref)delImg(ex.ref.id);ex.ref=null;V.ref=false;commitChips();commitCoName();save();m.remove();loadRef();openSettings()}
-    if(b.id==='sBak'){commitChips();commitCoName();commitQuick();backup()}
-    if(b.id==='sRest')$('#fBak').click();
-    if(b.id==='sDel'){commitChips();commitCoName();confirmDelete(ex,m)}
-    if(b.id==='sX'){ex.name=$('#sName',m).value.trim()||ex.name;{const v=$('#sSec',m).value;if(v!==(ex.sec||'')){ex.sec=v;ex.secMan=true}}commitChips();commitCoName();commitQuick();
+  const d=JSON.parse(JSON.stringify({name:ex.name,final:ex.final,course:ex.course,sec:ex.sec||'',mk:ex.mk||null,crit:ex.crit,qv:qVals(ex),qNext:ex.qNext!==false,items:ex.items||[],itemPen:itemPen(ex)}));
+  const secs=['',...new Set([...((roster(ex.course)||{}).secs||[]),...(ex.sec?[ex.sec]:[])])];
+  const body=`<div class="ex-g2">${FLD(L('الاسم','Name'),`<input type="text" id="sName" value="${esc(d.name)}">`)}${FLD(L('من','Out of'),numIn('sFinal',fmt(d.final)))}</div>
+    ${FLD(L('المساق','Course'),`<select id="sCo">${S.co.map(x=>`<option value="${x.id}" ${x.id===d.course?'selected':''}>${esc(cName(x))}</option>`).join('')}</select>`)}
+    ${secs.length>1?FLD(L('الشعبة','Section'),`<select id="sSec">${secs.map(x=>`<option value="${esc(x)}" ${d.sec===x?'selected':''}>${esc(x||L('كل الشعب','All sections'))}</option>`).join('')}</select>`):''}
+    <div id="mkFld">${mkLinkHtml(d)}</div>
+    <div class="s-sec"><div class="s-st"><span class="n">${esc(L('المعايير','Criteria'))}</span><span class="sp"></span><button type="button" class="s-btn" id="sAdd" data-ic="plus" data-tk="addCrit"></button></div><div id="sCrit" class="ex-list"></div><div class="s-hint" id="sSum"></div></div>
+    <div class="s-sec"><div class="s-st"><span class="n">${esc(L('التصحيح السريع','Quick grading'))}</span>${Studio.inf(L('درجة كل تقدير من الدرجة النهائية.','The mark of each level, out of the final grade.'))}</div>
+      <div class="ex-q">${QN.map((q,i)=>FLD(L(q[0],q[1]),numIn('',fmt(d.qv[i]),` data-qv="${i}"`))).join('')}</div>
+      ${Studio.setRow({label:L('بعد التقدير انتقل إلى الطالب التالي','After a level, go to the next student'),end:Studio.sw(d.qNext,'id="sQNext"')})}</div>
+    <div class="s-sec"><div class="s-st"><span class="n">${esc(L('بنود التعليمات','Instruction items'))}</span>${Studio.inf(L('بند في كل سطر. كل بند ناقص يخصم من الدرجة.','One item per line. Each missing item takes marks off.'))}</div>
+      ${FLD(L('خصم البند','Per item'),numIn('sItemPen',fmt(d.itemPen)))}
+      <textarea class="s-text" id="sItems" dir="auto" placeholder="${esc(L('مثال: الإطار ومربع العنوان','e.g. Frame and title block'))}"></textarea></div>
+    <div id="sRefRow">${refRow(ex)}</div>`;
+  const sh=Studio.sheet({title:L('إعدادات التمرين','Exercise settings'),body,
+    del:{t:L('حذف التمرين','Delete exercise'),act:()=>deleteEx(ex)},
+    onSave:sh=>{const nm=$('#sName',sh).value.trim();if(nm)ex.name=nm;
+      const f=parseFloat(normNum($('#sFinal',sh).value));if(!isNaN(f)&&f>0)ex.final=clamp(f,0.5,1000);
+      const ss=$('#sSec',sh);if(ss&&ss.value!==(ex.sec||'')){ex.sec=ss.value;ex.secMan=true}
+      ex.course=$('#sCo',sh).value||ex.course;
+      if(d.mk)ex.mk=d.mk;else delete ex.mk;
+      ex.crit=d.crit.filter(c=>c.name.trim()||c.max).map(c=>({...c,name:c.name.trim()||L('معيار','Criterion')}));if(!ex.crit.length)ex.crit=[{id:uid(),name:L('معيار','Criterion'),max:ex.final}];
+      const v=[...sh.querySelectorAll('[data-qv]')].map(x=>parseFloat(normNum(x.value)));if(v.every(x=>!isNaN(x)))ex.qv=v.map(x=>clamp(x,0,ex.final));
+      ex.qNext=$('#sQNext',sh).classList.contains('on');
+      ex.items=$('#sItems',sh).value.split('\n').map(x=>x.trim()).filter(Boolean);const ip=parseFloat(normNum($('#sItemPen',sh).value));if(!isNaN(ip))ex.itemPen=clamp(ip,0,ex.final);
       for(const s of exStudents())for(const c2 of ex.crit)if(num(s.sc[c2.id])&&s.sc[c2.id]>c2.max)s.sc[c2.id]=c2.max;
-      save();m.remove();renderAll()}});
-}
-function confirmDelete(ex,sm){const st=S.st.filter(s=>s.ex===ex.id),ni=st.reduce((a,s)=>a+s.imgs.length,0),ng=st.filter(s=>total(s,ex).n).length;
-  const m=modal(`<h2>${L('حذف التمرين نهائيًا؟','Delete the exercise permanently?')}</h2><div>${esc(ex.name)}</div><div class="small">${L('سيُحذف من هذا الجهاز:','This will be deleted from this device:')}</div>
-   <ul class="dl"><li>${L(`${st.length} طالبًا و${ni} صورة`,`${st.length} students and ${ni} images`)}</li><li>${L(`درجات ${ng} طالبًا مع تعليقاتهم وتصحيح القلم`,`Grades of ${ng} students, with their comments and pen markup`)}</li>${ex.ref?`<li>${L('صورة المرجع','Reference image')}</li>`:''}</ul>
-   <div class="small">${L('لا يمكن التراجع عن هذا. احفظ نسخة احتياطية أولًا إن احتجت.','This cannot be undone. Save a backup first if you need one.')}</div>
-   <div class="row"><button class="btn" id="dNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn danger" id="dYes">${L('حذف','Delete')}</button></div>`);
-  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dNo')m.remove();
-    if(b.id==='dYes'){for(const s of st)for(const im of s.imgs)delImg(im.id);if(ex.ref)delImg(ex.ref.id);S.st=S.st.filter(s=>s.ex!==ex.id);S.ex=S.ex.filter(x=>x.id!==ex.id);
-      S.cur.ex=S.ex[0]?S.ex[0].id:null;S.cur.st=null;const f=firstSt();if(f)S.cur.st=f.id;save();m.remove();if(sm)sm.remove();renderAll();toast(L('حُذف التمرين','Exercise deleted'))}})}
-/* delete a course with its exercises, students and images on this device; a course from Marks stays in Marks and in the tree */
-function confirmDeleteCourse(c){const exs=S.ex.filter(e=>e.course===c.id),st=S.st.filter(s=>exs.some(e=>e.id===s.ex)),ni=st.reduce((a,s)=>a+s.imgs.length,0),fromMk=!!mkOf(c);
-  const m=modal(`<h2>${L('حذف المساق نهائيًا؟','Delete the course permanently?')}</h2><div>${esc(cName(c))}</div><div class="small">${L('سيُحذف من هذا الجهاز:','This will be deleted from this device:')}</div>
-   <ul class="dl"><li>${L(`${exs.length} تمرين`,`${exs.length} exercises`)}</li><li>${L(`${st.length} طالبًا و${ni} صورة مع درجاتهم وتصحيحهم`,`${st.length} students and ${ni} images with their grades and markup`)}</li><li>${L('التعليقات الجاهزة للمساق','The course presets')}</li></ul>
-   ${fromMk?`<div class="small">${L('المساق نفسه يبقى في Marks وفي الشجرة، ويُحذف من Grade فقط.','The course itself stays in Marks and in the tree; it is only removed from Grade.')}</div>`:''}
-   <div class="small">${L('لا يمكن التراجع عن هذا. احفظ نسخة احتياطية أولًا إن احتجت.','This cannot be undone. Save a backup first if you need one.')}</div>
-   <div class="row"><button class="btn" id="dNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn danger" id="dYes">${L('حذف','Delete')}</button></div>`);
-  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dNo')m.remove();
-    if(b.id==='dYes'){for(const s of st)for(const im of s.imgs)delImg(im.id);for(const x of exs)if(x.ref)delImg(x.ref.id);
-      const ids=new Set(exs.map(x=>x.id));S.st=S.st.filter(s=>!ids.has(s.ex));S.ex=S.ex.filter(x=>!ids.has(x.id));S.co=S.co.filter(x=>x.id!==c.id);
-      if(UI.lastCo===c.id){UI.lastCo=null;uiSave()}if(S.cur.co===c.id||ids.has(S.cur.ex)){S.cur.co=null;S.cur.ex=null;S.cur.st=null}
-      save();m.remove();renderAll();toast(L('حُذف المساق','Course deleted'))}})}
+      save();renderAll()}});
+  $('#sItems',sh).value=d.items.join('\n');
+  const sum=()=>r2(d.crit.reduce((a,c)=>a+(+c.max||0),0)),fin=()=>{const f=parseFloat(normNum($('#sFinal',sh).value));return isNaN(f)?d.final:f};
+  const sumTxt=()=>{$('#sSum',sh).textContent=L(`المجموع ${fmt(sum())}، يُحوَّل إلى درجة من ${fmt(fin())}`,`Total ${fmt(sum())}, converted to a grade out of ${fmt(fin())}`)};
+  const drawCrit=()=>{const el=$('#sCrit',sh);el.innerHTML=d.crit.map((c,i)=>`<div class="ex-crow">${FLD(L('المعيار','Criterion'),`<input type="text" value="${esc(c.name)}" data-i="${i}" data-k="name" dir="auto">`)}${FLD(L('من','Max'),numIn('',fmt(c.max),` data-i="${i}" data-k="max"`))}<button type="button" class="s-btn" data-del="${i}" data-ic="trash-2" data-tk="delCrit"></button></div>`).join('');fillIcons(el);Studio.apply(el);sumTxt()};
+  drawCrit();
+  sh.addEventListener('input',e=>{const t=e.target;
+    if(t.dataset.k==='name')d.crit[+t.dataset.i].name=t.value;
+    if(t.dataset.k==='max'){const v=parseFloat(normNum(t.value));if(!isNaN(v)&&v>0)d.crit[+t.dataset.i].max=clamp(v,0.5,1000);sumTxt()}
+    if(t.id==='sFinal')sumTxt()});
+  sh.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(await mkLinkClick(b,d,sh))return;
+    if(b.dataset.del!==undefined){if(d.crit.length>1){d.crit.splice(+b.dataset.del,1);drawCrit()}else toast(L('يلزم معيار واحد على الأقل','At least one criterion is required'))}
+    if(b.id==='sAdd'){d.crit.push({id:uid(),name:L('معيار جديد','New criterion'),max:5});drawCrit()}
+    if(b.id==='sRef')$('#fRef').click();
+    if(b.id==='sRefDel'){if(ex.ref)delImg(ex.ref.id);ex.ref=null;V.ref=false;save();loadRef();const r=$('#sRefRow',sh);if(r){r.innerHTML=refRow(ex);fillIcons(r);Studio.apply(r)}}})}
+/* delete an exercise / a course with everything it holds on this device (the window's «حذف» is already two-step) */
+function deleteEx(ex){const st=S.st.filter(s=>s.ex===ex.id);for(const s of st)for(const im of s.imgs)delImg(im.id);if(ex.ref)delImg(ex.ref.id);S.st=S.st.filter(s=>s.ex!==ex.id);S.ex=S.ex.filter(x=>x.id!==ex.id);
+  S.cur.ex=S.ex[0]?S.ex[0].id:null;S.cur.st=null;const f=firstSt();if(f)S.cur.st=f.id;save();renderAll();toast(L('حُذف التمرين','Exercise deleted'))}
+function deleteCourse(c){const exs=S.ex.filter(e=>e.course===c.id),st=S.st.filter(s=>exs.some(e=>e.id===s.ex));for(const s of st)for(const im of s.imgs)delImg(im.id);for(const x of exs)if(x.ref)delImg(x.ref.id);
+  const ids=new Set(exs.map(x=>x.id));S.st=S.st.filter(s=>!ids.has(s.ex));S.ex=S.ex.filter(x=>!ids.has(x.id));S.co=S.co.filter(x=>x.id!==c.id);
+  if(UI.lastCo===c.id){UI.lastCo=null;uiSave()}if(S.cur.co===c.id||ids.has(S.cur.ex)){S.cur.co=null;S.cur.ex=null;S.cur.st=null}
+  save();renderAll();toast(L('حُذف المساق','Course deleted'))}
+/* from a row's press-and-hold menu «حذف»: a small confirm (the window's own «حذف» is two-step) */
+function confirmDelete(ex){Studio.sheet({title:L('حذف التمرين','Delete exercise'),body:`<div class="s-hint">${esc(L(`يُحذف «${ex.name}» وطلابه وصوره ودرجاته من هذا الجهاز. لا يمكن التراجع.`,`«${ex.name}», its students, images and grades are deleted from this device. This cannot be undone.`))}</div>`,del:{t:L('حذف التمرين','Delete exercise'),act:()=>deleteEx(ex)}})}
+function confirmDeleteCourse(c){Studio.sheet({title:L('حذف المساق','Delete course'),body:`<div class="s-hint">${esc(L(`يُحذف «${cName(c)}» وتمارينه وطلابه وصوره ودرجاته من هذا الجهاز. لا يمكن التراجع.`,`«${cName(c)}» and its exercises, students, images and grades are deleted from this device. This cannot be undone.`))}${mkOf(c)?' '+esc(L('المساق نفسه يبقى في Marks.','The course itself stays in Marks.')):''}</div>`,del:{t:L('حذف المساق','Delete course'),act:()=>deleteCourse(c)}})}
 function backup(){const cn=id=>{const c=S.co.find(x=>x.id===id);return c?c.name:''};
   saveFile('grade-backup.json',new Blob([JSON.stringify({v:3,app:APP_VER,co:S.co.map(c=>({name:c.name,chips:c.chips})),ex:S.ex.map(e=>({name:e.name,course:cn(e.course),sec:e.sec||'',final:e.final,crit:e.crit,qv:e.qv,items:e.items,itemPen:e.itemPen,qNext:e.qNext,mk:e.mk})),st:S.st.map(s=>({ex:(S.ex.find(e=>e.id===s.ex)||{}).name,folder:s.folder,sc:s.sc,q:s.q,qm:s.qm,note:s.note,notes:s.notes||[],rev:s.rev,rot:s.imgs.map(m=>m.rot||0),fh:s.imgs.map(m=>!!m.fh),fv:s.imgs.map(m=>!!m.fv),ann:Object.fromEntries(s.imgs.map((m,i)=>[i,s.ann[m.id]||[]]))}))})],{type:'application/json'}))}
 async function restore(file){try{const o=JSON.parse(await file.text());let n=0;const seen=new Set();
@@ -894,6 +872,7 @@ const STR={
   fit:['ملاءمة','Fit'],fitD:['اللوحة كاملة في المساحة الحرة · F','The whole plate in the free area · F'],
   tPen:['القلم','Pen'],tPenD:['رسم حر · P · اضغطه مرة ثانية للون والسماكة','Freehand · P · tap again for colour and thickness'],tMark:['الهايلايتر','Highlighter'],tMarkD:['تظليل شفاف · H · اضغطه مرة ثانية للون والسماكة والميل','Transparent highlight · H · tap again for colour, thickness and angle'],
   tLine:['خط مستقيم','Straight line'],tLineD:['من نقطة إلى نقطة · L · اضغطه مرة ثانية للون والسماكة','From point to point · L · tap again for colour and thickness'],
+  unlink:['إلغاء الربط','Unlink'],addCrit:['معيار','Criterion'],addCritD:['يضيف معيارًا','Adds a criterion'],delCrit:['حذف','Delete'],delCritD:['يحذف المعيار','Deletes the criterion'],refDel:['إزالة','Remove'],refDelD:['يزيل صورة المرجع','Removes the reference image'],
   rec:['تسجيل','Record'],recD:['يسجّل اللوحة كما تراها مع صوتك، ويحفظ فيديو MP4 صغيرًا','Records the plate as you see it with your voice and saves a small MP4 video'],recStop:['إيقاف','Stop'],recStopD:['يوقف التسجيل ويحفظ الفيديو','Stops recording and saves the video'],
   tErase:['الممحاة','Eraser'],tEraseD:['تمسح التصحيح الذي تلمسه · E · اضغطها مرة ثانية لطريقة المسح','Erases the markup it touches · E · tap again for how it erases'],
   rotL:['تدوير لليسار','Rotate left'],rotR:['تدوير لليمين','Rotate right'],rotD:['90°، يُحفظ ويُطبَّق على الملفات المصدّرة','90°, saved and applied to exported files'],
@@ -1031,17 +1010,16 @@ function autoSec(ex){if(ex.secMan)return;const L2=secsOfEx(ex);ex.sec=L2.length=
 const addItems=()=>[{ic:'file',t:L('مساق','Course'),act:newCourse},{ic:'archive',t:L('تمرين','Exercise'),act:()=>$('#fZip').click()},{ic:'rectangle-horizontal',t:L('صفحة','Page'),act:addPage}];
 /* course settings: its name and the preset comments its exercises share */
 function courseSettings(id){const c=id?S.co.find(x=>x.id===id):curCo();if(!c)return;
-  const m=modal(`<div class="mh"><h2>${L('إعدادات المساق','Course settings')}</h2><button class="ib" id="cX"${T(L('إغلاق','Close'),L('يحفظ التغييرات ويغلق','Saves changes and closes'))}>${ic('close')}</button></div>
-   <label>${L('اسم المساق','Course name')}<input type="text" id="cName" value="${esc(c.name||'')}" placeholder="DARC 1308"></label>
-   <label>${L('التعليقات الجاهزة (تعليق في كل سطر، مشتركة بين تمارين المساق)','Presets (one per line, shared by all exercises in the course)')}<textarea id="cChips"></textarea></label>`);
-  $('#cChips',m).value=c.chips.join('\n');
-  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id!=='cX')return;c.name=$('#cName',m).value.trim();c.chips=$('#cChips',m).value.split('\n').map(x=>x.trim()).filter(Boolean);save();m.remove();renderAll()})}
+  const sh=Studio.sheet({title:L('إعدادات المساق','Course settings'),
+    body:FLD(L('الاسم','Name'),`<input type="text" id="cName" value="${esc(c.name||'')}" placeholder="DARC 1308">`)+`<div class="s-sec"><div class="s-st"><span class="n">${esc(L('التعليقات الجاهزة','Preset comments'))}</span>${Studio.inf(L('تعليق في كل سطر، مشتركة بين تمارين المساق.','One per line, shared by all exercises of the course.'))}</div><textarea class="s-text" id="cChips" dir="auto"></textarea></div>`,
+    del:{t:L('حذف المساق','Delete course'),act:()=>deleteCourse(c)},
+    onSave:sh=>{c.name=$('#cName',sh).value.trim();c.chips=$('#cChips',sh).value.split('\n').map(x=>x.trim()).filter(Boolean);save();renderAll()}});
+  $('#cChips',sh).value=c.chips.join('\n')}
 function pickCourse(btn){Studio.select(btn,S.co.map(c=>({v:c.id,t:cName(c)})),(curCo()||{}).id,v=>openCourse(v))}
 function openCourse(id){S.cur.pad=false;S.cur.co=id;S.cur.sec=null;UI.lastCo=id;uiSave();const e=null;S.cur.ex=null;const f=e?firstSt():null;S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
-function newCourse(){const m=modal(`<h2>${L('مساق جديد','New course')}</h2><label>${L('اسم المساق','Course name')}<input type="text" id="ncName" placeholder="DARC 1308"></label><div class="row"><button class="btn" id="ncNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn dark" id="ncOk">${L('إضافة','Add')}</button></div>`);
-  setTimeout(()=>{const i=$('#ncName',m);if(i)i.focus()},60);
-  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ncNo')m.remove();
-    if(b.id==='ncOk'){const n=$('#ncName',m).value.trim();if(!n){toast(L('اكتب اسم المساق','Type the course name'));return}const c={id:uid(),name:n,chips:[...DEF_CHIPS]};S.co.push(c);UI.lastCo=c.id;uiSave();m.remove();openCourse(c.id);toast(L('أُضيف المساق. استورد تمارينه بزر + بجانب التمرين.','Course added. Import its exercises with the + beside Exercise.'))}})}
+function newCourse(){const sh=Studio.sheet({title:L('مساق جديد','New course'),body:FLD(L('الاسم','Name'),`<input type="text" id="ncName" placeholder="DARC 1308">`),
+    onSave:sh=>{const n=$('#ncName',sh).value.trim();if(!n){toast(L('اكتب اسم المساق','Type the course name'));return false}const c={id:uid(),name:n,chips:[...DEF_CHIPS]};S.co.push(c);UI.lastCo=c.id;uiSave();openCourse(c.id)}});
+  setTimeout(()=>{const i=$('#ncName',sh);if(i)i.focus()},60)}
 function renderList(){renderNav()}
 function renderTop(){}
 function scrollToCur(){const on=$('#stBody .stl .s-li.on');if(on)on.scrollIntoView({block:'nearest'})}
@@ -1088,10 +1066,9 @@ function stepSt(d){const v=visible().filter(hasFiles);if(!v.length){toast(L('ل�
   const n=v[clamp(i+d,0,v.length-1)];if(n.id!==S.cur.st)selectSt(n.id);else toast(d>0?L('هذا آخر طالب في القائمة','This is the last student in the list'):L('هذا أول طالب','This is the first student'))}
 function stepImg(d){const s=curSt();if(!s||!s.imgs.length)return;const j=S.cur.img+d;if(j<0||j>=s.imgs.length){toast(d>0?L('هذه آخر صورة','This is the last image'):L('هذه أول صورة','This is the first image'));return}S.cur.img=j;save();loadView()}
 function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)return;
-  const m=modal(`<h2>${L('تعليق جديد','New comment')}</h2><div class="small">${L(`يُضاف إلى التعليقات الجاهزة لمساق ${esc(cName(c))}، ويظهر في كل تمارينه.`,`Added to the presets of the course ${esc(cName(c))}, and shown in all its exercises.`)}</div><textarea id="nChip" dir="auto" placeholder="${esc(L('اكتب التعليق','Type the comment'))}"></textarea><div class="row"><button class="btn" id="nNo">${L('إلغاء','Cancel')}</button><span style="flex:1"></span><button class="btn dark" id="nOk">${L('إضافة','Add')}</button></div>`);
-  setTimeout(()=>{const t=$('#nChip',m);if(t)t.focus()},60);
-  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='nNo')m.remove();
-    if(b.id==='nOk'){const v=$('#nChip',m).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return}if(!c.chips.includes(v))c.chips.push(v);save();m.remove();renderPanel();toast(L('أُضيف التعليق إلى المساق','Comment added to the course'))}})}
+  const sh=Studio.sheet({title:L('تعليق جديد','New comment'),body:`<div class="s-hint">${esc(L(`يُضاف إلى التعليقات الجاهزة لمساق ${cName(c)}.`,`Added to the presets of ${cName(c)}.`))}</div><textarea class="s-text" id="nChip" dir="auto" placeholder="${esc(L('اكتب التعليق','Type the comment'))}"></textarea>`,
+    onSave:sh=>{const v=$('#nChip',sh).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return false}if(!c.chips.includes(v))c.chips.push(v);save();renderPanel()}});
+  setTimeout(()=>{const t=$('#nChip',sh);if(t)t.focus()},60)}
 /* ---------- blank pages (4.14.0, user 2026-12-11): «+ ← صفحة»; listed under «صفحات» in the tree ---------- */
 async function addPage(){if(!S.pad)S.pad={id:'pad',name:'Pages',folder:'pad',sid:'',imgs:[],skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{},vp:{}};
   const PW=2400,PH=1600,c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,PW,PH);
@@ -1208,6 +1185,7 @@ function updInfo(){const id=V.imgId,out=[],st=curSt();if(st&&st.sid)out.push(L('
 function openMenu(btn){
   Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>$('#fZip').click()},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
   {ic:'upload',t:L('تصدير…','Export…'),act:openExport},{ic:'table-2',t:L('ورقة مودل…','Moodle worksheet…'),act:()=>{if(!curEx())return toast(L('اختر تمرينًا أولًا','Choose an exercise first'));$('#fMoodle').click()}},'-',
+  {ic:'archive',t:L('نسخة احتياطية…','Backup…'),act:backup},{ic:'rotate-ccw',t:L('استعادة نسخة…','Restore a backup…'),act:()=>$('#fBak').click()},'-',
   {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings}])}
 /* app settings (core 1.11.0): app-wide choices, and at the bottom the app, version and file info that used to sit at the bottom of the screen */
 function openAppSettings(){const body=Studio.setRow({label:L('الرسم بالإصبع','Finger drawing'),info:L('الإصبع يرسم، وإصبعان للتحريك والتكبير. القلم يرسم دائمًا.','A finger draws; two fingers pan and zoom. The Pencil always draws.'),end:Studio.sw(!!V.fingers,'id="setFing"')})+Studio.setRow({label:L('دقة الفيديو','Video quality'),info:L('دقة الفيديو الذي يسجّله زر التسجيل. 480 أصغر وأسرع في الرفع على يوتيوب.','The quality of videos made with the record button. 480 is smaller and faster to upload to YouTube.'),end:`<div class="s-seg" id="setRecQ">${['480','720'].map(v=>`<button data-v="${v}" class="${(UI.recQ||'480')===v?'on':''}">${v}p</button>`).join('')}</div>`})+
@@ -1251,15 +1229,15 @@ async function retryPending(){if(!navigator.onLine||!Studio.gh().token)return;fo
 addEventListener('online',()=>setTimeout(retryPending,1500));
 /* the exercise's Marks column (user 2026-12-11: linked in the exercise settings, not in the send window) */
 const needKey=()=>{if(Studio.gh().token)return false;toast(L('أضف مفتاح GitHub من الإعدادات','Add the GitHub key in Settings'),[[L('مفتاح GitHub','GitHub key'),()=>Studio.ghKey({})]]);return true};
-const mkLinkHtml=ex=>`<div class="fld"><span class="lab">${L('العمود في Marks','Column in Marks')}</span><div class="row"><button class="btn" id="kPick" style="flex:1;justify-content:flex-start">${esc(ex.mk?(ex.mk.cname+' · '+ex.mk.colname):L('اختر المساق والعمود…','Choose the course and column…'))}</button>${ex.mk?`<button class="ib" id="kUnlink"${T(L('إلغاء الربط','Unlink'),'')}>${Studio.ic('x')}</button>`:''}</div>
-   <div class="small" id="kHint">${L('يُربط التمرين بعموده مرة واحدة. بلا ربط، يسألك Marks عن العمود عند الاستلام.','The exercise is linked to its column once. Without a link, Marks asks for the column when it receives the marks.')}</div></div>`;
-async function mkLinkClick(b,ex,m){
-    if(b.id==='kUnlink'){delete ex.mk;save();renderNav();const f=$('#mkFld',m);if(f){f.outerHTML=`<div id="mkFld">${mkLinkHtml(ex)}</div>`;fillIcons(m)}return true}
+/* the column field of the exercise window; it edits the window's draft (d.mk), kept only on «حفظ» */
+const mkLinkHtml=d=>`<div class="s-field ex-mk"><span class="k">${esc(L('العمود في Marks','Marks column'))}</span><button type="button" class="ex-pick" id="kPick">${esc(d.mk?(d.mk.cname+' · '+d.mk.colname):L('اختر…','Choose…'))}</button>${d.mk?`<button type="button" class="s-btn" id="kUnlink" data-ic="x" data-tk="unlink"></button>`:''}</div>`;
+async function mkLinkClick(b,d,m){const redraw=()=>{const f=$('#mkFld',m);if(f){f.innerHTML=mkLinkHtml(d);fillIcons(f);Studio.apply(f)}};
+    if(b.id==='kUnlink'){d.mk=null;redraw();return true}
     if(b.id==='kPick'){if(needKey())return true;
       b.disabled=true;let idx=null;try{idx=await readIdx();if(idx){MKI=idx;localStorage.setItem(IDXK,JSON.stringify(idx))}}catch(err){}b.disabled=false;
       const cols=[];(idx&&idx.courses||[]).forEach(c=>(c.cols||[]).forEach(col=>cols.push({v:c.id+'|'+col.id,t:(c.name||c.code||'')+' · '+(col.name||'')+(col.max?' ('+col.max+')':''),c,col})));
-      if(!cols.length){$('#kHint',m).textContent=L('لم تصل قائمة المساقات من Marks بعد. افتح Marks مرة بعد تحديثه لينشرها، أو أرسل بلا ربط.','The course list from Marks has not arrived yet. Open Marks once after its update so it publishes it, or send without a link.');return true}
-      Studio.select(b,cols,ex.mk?ex.mk.course+'|'+ex.mk.col:'',(v,it)=>{ex.mk={course:it.c.id,col:it.col.id,cname:it.c.name||it.c.code||'',colname:it.col.name||''};save();b.textContent=ex.mk.cname+' · '+ex.mk.colname;renderNav();const f=$('#mkFld',m);if(f){f.outerHTML=`<div id="mkFld">${mkLinkHtml(ex)}</div>`;fillIcons(m)}});return true}
+      if(!cols.length){toast(L('لم تصل قائمة المساقات من Marks بعد. افتح Marks مرة بعد تحديثه لينشرها.','The course list from Marks has not arrived yet. Open Marks once after its update so it publishes it.'));return true}
+      Studio.select(b,cols,d.mk?d.mk.course+'|'+d.mk.col:'',(v,it)=>{d.mk={course:it.c.id,col:it.col.id,cname:it.c.name||it.c.code||'',colname:it.col.name||''};redraw()});return true}
   return false}
 function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا أولًا','Choose an exercise first'));return}
   const rows=mkRows(ex),all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)).length;
@@ -1358,7 +1336,7 @@ document.addEventListener('studio:ui',()=>{renderBar()});
 $('#fZip').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importZips(f)};
 $('#fMoodle').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)moodleFill(f)};
 $('#fBak').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
-$('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const ex=curEx();if(!f||!ex)return;try{const r=await shrink(f,1800,.85),id=uid();if(ex.ref)delImg(ex.ref.id);await putImg(id,r.blob);ex.ref={id};V.ref=true;save();document.querySelectorAll('.modal').forEach(m=>m.remove());renderPanel();loadRef();toast(L('أُضيفت صورة المرجع','Reference image added'))}catch(err){toast(L('تعذّر فتح صورة المرجع','Could not open the reference image'))}};
+$('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const ex=curEx();if(!f||!ex)return;try{const r=await shrink(f,1800,.85),id=uid();if(ex.ref)delImg(ex.ref.id);await putImg(id,r.blob);ex.ref={id};V.ref=true;save();{const r=$('#sRefRow');if(r){r.innerHTML=refRow(ex);fillIcons(r);Studio.apply(r)}}renderPanel();loadRef();toast(L('أُضيفت صورة المرجع','Reference image added'))}catch(err){toast(L('تعذّر فتح صورة المرجع','Could not open the reference image'))}};
 
 /* ---------- start ---------- */
 let started=false;
