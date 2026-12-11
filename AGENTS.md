@@ -1,4 +1,6 @@
-# Agents: Grade
+# Agents: Draw
+
+> This repo is still named `Grade` (step 2 of the renaming plan renames it). The app is **Draw**; «Grade» now means the grades-table app (repo `Marks`). Keep storage keys (`grade-bus`, `plates-*`) and `marks-*` data files as they are.
 
 Read `https://github.com/fahedbaker-design/Studio-core/blob/main/AGENTS.md` first (repo map, how core versions work, handoff log).
 
