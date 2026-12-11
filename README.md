@@ -2,4 +2,4 @@
 
 Grading app for students' drawing plates downloaded from Moodle. Works offline on iPad (Safari → Add to Home Screen).
 
-Version 4.15.0
+Version 4.16.0

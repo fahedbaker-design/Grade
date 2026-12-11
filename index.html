@@ -178,7 +178,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.15.0';
+const APP_VER='4.16.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -709,6 +709,7 @@ function openSettings(){
    <div class="g2"><label>${L('اسم التمرين','Exercise name')}<input type="text" id="sName" value="${esc(ex.name)}"></label><label>${L('الدرجة النهائية','Final grade')}<input type="text" inputmode="decimal" autocomplete="off" class="num numin" id="sFinal" value="${fmt(ex.final)}"></label></div>
    <div class="fld"><span class="lab">${L('المساق','Course')}</span><div class="cof" id="cof"></div></div>
    <label>${L('الشعبة','Section')}<select id="sSec">${['',...new Set([...((roster(ex.course)||{}).secs||[]),...(ex.sec?[ex.sec]:[])])].map(x=>`<option value="${esc(x)}" ${(ex.sec||'')===x?'selected':''}>${esc(x||L('كل الشعب','All sections'))}</option>`).join('')}</select></label>
+   <div id="mkFld">${mkLinkHtml(ex)}</div>
    <div class="fld"><span class="lab">${L('المعايير (الاسم والحد الأعلى لكل معيار)','Criteria (name and maximum for each)')}</span><div id="sCrit" class="clist"></div></div>
    <div class="sumrow"><span class="small" id="sSum"></span><button class="btn" id="sAdd">${ic('plus')}${L('إضافة معيار','Add criterion')}</button></div>
    <div class="fld"><span class="lab">${L('التصحيح السريع: درجة كل تقدير من الدرجة النهائية','Quick grading: the mark of each level, out of the final grade')}</span>
@@ -747,6 +748,7 @@ function openSettings(){
     if(t.id==='sCo'){commitChips();if(t.value==='__new'){const c={id:uid(),name:'',chips:DEF_CHIPS.slice()};S.co.push(c);ex.course=c.id;coEdit=true}else ex.course=t.value;drawCo();drawChips()}});
   m.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sCoName'){e.preventDefault();commitCoName();coEdit=false;drawCo()}});
   m.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(await mkLinkClick(b,ex,m))return;
     if(b.id==='sCoEdit'){coEdit=true;drawCo();return}
     if(b.id==='sCoOk'){commitCoName();coEdit=false;drawCo();return}
     if(b.dataset.del!==undefined){if(ex.crit.length>1){ex.crit.splice(+b.dataset.del,1);drawCrit()}else toast(L('يلزم معيار واحد على الأقل','At least one criterion is required'))}
@@ -1242,24 +1244,28 @@ async function pushBatch(b){const B=busOf();await ghTry(async()=>{const f=await 
   return Studio.ghPut(B.inn,JSON.stringify(o,null,1),f.sha,'Grade → Marks: '+(b.ex&&b.ex.name||''),B.repo||undefined)})}
 async function retryPending(){if(!navigator.onLine||!Studio.gh().token)return;for(const ex of S.ex){if(!ex.mkPend)continue;try{await pushBatch(ex.mkPend);ex.mkSent={id:ex.mkPend.id,at:ex.mkPend.at,sig:ex.mkPend.sig,n:ex.mkPend.rows.length};delete ex.mkPend;save();renderNav();updMarksBtn()}catch(e){}}}
 addEventListener('online',()=>setTimeout(retryPending,1500));
+/* the exercise's Marks column (user 2026-12-11: linked in the exercise settings, not in the send window) */
+const needKey=()=>{if(Studio.gh().token)return false;toast(L('أضف مفتاح GitHub من الإعدادات','Add the GitHub key in Settings'),[[L('مفتاح GitHub','GitHub key'),()=>Studio.ghKey({})]]);return true};
+const mkLinkHtml=ex=>`<div class="fld"><span class="lab">${L('العمود في Marks','Column in Marks')}</span><div class="row"><button class="btn" id="kPick" style="flex:1;justify-content:flex-start">${esc(ex.mk?(ex.mk.cname+' · '+ex.mk.colname):L('اختر المساق والعمود…','Choose the course and column…'))}</button>${ex.mk?`<button class="ib" id="kUnlink"${T(L('إلغاء الربط','Unlink'),'')}>${Studio.ic('x')}</button>`:''}</div>
+   <div class="small" id="kHint">${L('يُربط التمرين بعموده مرة واحدة. بلا ربط، يسألك Marks عن العمود عند الاستلام.','The exercise is linked to its column once. Without a link, Marks asks for the column when it receives the marks.')}</div></div>`;
+async function mkLinkClick(b,ex,m){
+    if(b.id==='kUnlink'){delete ex.mk;save();renderNav();const f=$('#mkFld',m);if(f){f.outerHTML=`<div id="mkFld">${mkLinkHtml(ex)}</div>`;fillIcons(m)}return true}
+    if(b.id==='kPick'){if(needKey())return true;
+      b.disabled=true;let idx=null;try{idx=await readIdx();if(idx){MKI=idx;localStorage.setItem(IDXK,JSON.stringify(idx))}}catch(err){}b.disabled=false;
+      const cols=[];(idx&&idx.courses||[]).forEach(c=>(c.cols||[]).forEach(col=>cols.push({v:c.id+'|'+col.id,t:(c.name||c.code||'')+' · '+(col.name||'')+(col.max?' ('+col.max+')':''),c,col})));
+      if(!cols.length){$('#kHint',m).textContent=L('لم تصل قائمة المساقات من Marks بعد. افتح Marks مرة بعد تحديثه لينشرها، أو أرسل بلا ربط.','The course list from Marks has not arrived yet. Open Marks once after its update so it publishes it, or send without a link.');return true}
+      Studio.select(b,cols,ex.mk?ex.mk.course+'|'+ex.mk.col:'',(v,it)=>{ex.mk={course:it.c.id,col:it.col.id,cname:it.c.name||it.c.code||'',colname:it.col.name||''};save();b.textContent=ex.mk.cname+' · '+ex.mk.colname;renderNav();const f=$('#mkFld',m);if(f){f.outerHTML=`<div id="mkFld">${mkLinkHtml(ex)}</div>`;fillIcons(m)}});return true}
+  return false}
 function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا أولًا','Choose an exercise first'));return}
   const rows=mkRows(ex),all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)).length;
   const m=modal(`<div class="mh"><h2>${L('إرسال إلى Marks','Send to Marks')}</h2><button class="ib" id="kX"${T(L('إغلاق','Close'),'')}>${ic('close')}</button></div>
    <div>${esc(exLabel(ex))}</div><div class="small">${L(`${rows.length} من ${all} طالبًا اكتمل تصحيحهم؛ تُرسل درجاتهم فقط، من ${fmt(num(ex.final)?ex.final:10)}.`,`${rows.length} of ${all} students fully graded; only their marks are sent, out of ${fmt(num(ex.final)?ex.final:10)}.`)}</div>
-   <div class="fld"><span class="lab">${L('العمود في Marks','Column in Marks')}</span><div class="row"><button class="btn" id="kPick" style="flex:1;justify-content:flex-start">${esc(ex.mk?(ex.mk.cname+' · '+ex.mk.colname):L('اختر المساق والعمود…','Choose the course and column…'))}</button>${ex.mk?`<button class="ib" id="kUnlink"${T(L('إلغاء الربط','Unlink'),'')}>${Studio.ic('x')}</button>`:''}</div>
-   <div class="small" id="kHint">${L('يُربط التمرين بعموده مرة واحدة. بلا ربط، يسألك Marks عن العمود عند الاستلام.','The exercise is linked to its column once. Without a link, Marks asks for the column when it receives the marks.')}</div></div>
+   <div class="small">${esc(ex.mk?L('العمود في Marks: ','Column in Marks: ')+ex.mk.cname+' · '+ex.mk.colname:L('غير مرتبط بعمود. يُربط من إعدادات التمرين، وبلا ربط يسألك Marks عن العمود عند الاستلام.','Not linked to a column. Link it in the exercise settings; without a link, Marks asks for the column when it receives the marks.'))}</div>
    <div class="small">${L('تصل الدرجات إلى Marks عند فتحه، ويضعها في العمود المرتبط. لا يكتب Marks فوق درجة أدخلتها بيدك دون أن يسألك.','The marks reach Marks when you open it, and go into the linked column. Marks never writes over a mark you typed without asking.')}</div>
    <div class="row"><span style="flex:1"></span><button class="btn dark" id="kSend" ${rows.length?'':'disabled'}>${Studio.ic('send')}${L('إرسال','Send')}</button></div>`);
   /* the key lives only in Settings (core 1.16.0 rule 12); without it, a toast opens the key window */
-  const needKey=()=>{if(Studio.gh().token)return false;toast(L('أضف مفتاح GitHub من الإعدادات','Add the GitHub key in Settings'),[[L('مفتاح GitHub','GitHub key'),()=>Studio.ghKey({})]]);return true};
   m.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='kX'){m.remove();return}
-    if(b.id==='kUnlink'){delete ex.mk;save();m.remove();renderNav();sendMarks();return}
-    if(b.id==='kPick'){if(needKey())return;
-      b.disabled=true;let idx=null;try{idx=await readIdx();if(idx){MKI=idx;localStorage.setItem(IDXK,JSON.stringify(idx))}}catch(err){}b.disabled=false;
-      const cols=[];(idx&&idx.courses||[]).forEach(c=>(c.cols||[]).forEach(col=>cols.push({v:c.id+'|'+col.id,t:(c.name||c.code||'')+' · '+(col.name||'')+(col.max?' ('+col.max+')':''),c,col})));
-      if(!cols.length){$('#kHint',m).textContent=L('لم تصل قائمة المساقات من Marks بعد. افتح Marks مرة بعد تحديثه لينشرها، أو أرسل بلا ربط.','The course list from Marks has not arrived yet. Open Marks once after its update so it publishes it, or send without a link.');return}
-      Studio.select(b,cols,ex.mk?ex.mk.course+'|'+ex.mk.col:'',(v,it)=>{ex.mk={course:it.c.id,col:it.col.id,cname:it.c.name||it.c.code||'',colname:it.col.name||''};save();b.textContent=ex.mk.cname+' · '+ex.mk.colname;renderNav()});return}
     if(b.id==='kSend'){const r=mkRows(ex);if(!r.length)return;
       const batch={id:uid(),from:'Grade',ver:APP_VER,at:new Date().toISOString(),course:cName(courseOf(ex)),ex:{name:ex.name,short:ex.short||''},link:ex.mk?{course:ex.mk.course,col:ex.mk.col,cname:ex.mk.cname,colname:ex.mk.colname}:null,max:num(ex.final)?ex.final:10,rows:r,done:null};
       batch.sig=mkSig(r);
