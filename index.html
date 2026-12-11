@@ -182,7 +182,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.20.0';
+const APP_VER='4.21.0';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -503,8 +503,15 @@ function fitCanvas(c){const r=stage.getBoundingClientRect(),dpr=window.devicePix
 function viewMatrix(dpr){const im=curIm(),cx=V.iw/2,cy=V.ih/2;return new DOMMatrix().scale(dpr,dpr).translate(V.tx,V.ty).scale(V.sc,V.sc).translate(cx,cy).rotate(rotOf()).scale(im&&im.fh?-1:1,im&&im.fv?-1:1).translate(-cx,-cy)}
 function drawInk(){const dpr=fitCanvas(ink);fitCanvas(hlc);const g=ink.getContext('2d'),h=hlc.getContext('2d');
   for(const c of[g,h]){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height)}if(!V.iw||!V.imgId)return;
-  const M=viewMatrix(dpr);g.setTransform(M);h.setTransform(M);h.globalCompositeOperation='multiply';
-  const all=drawing&&drawing.s?V.strokes.concat([drawing.s]):V.strokes;for(const s of all)drawStroke(s.t==='mark'?h:g,s,V.iw,V.ih);h.globalCompositeOperation='source-over'}
+  const M=viewMatrix(dpr),cur=drawing&&drawing.s,im=curIm()||{},vk=[V.tx,V.ty,V.sc,V.iw,V.ih,V.imgId,rotOf(),im.fh,im.fv,ink.width,ink.height].join();
+  /* 4.21.0 (user 2026-12-11: the pen was slow while recording): during a stroke the finished strokes come from a cached copy, so each move draws only the stroke in hand */
+  if(cur&&INKC&&INKC.v===vk&&INKC.s===V.strokes&&INKC.n===V.strokes.length){g.drawImage(INKC.g,0,0);h.drawImage(INKC.h,0,0);g.setTransform(M);h.setTransform(M);h.globalCompositeOperation='multiply';drawStroke(cur.t==='mark'?h:g,cur,V.iw,V.ih);h.globalCompositeOperation='source-over';return}
+  g.setTransform(M);h.setTransform(M);h.globalCompositeOperation='multiply';
+  for(const s of V.strokes)drawStroke(s.t==='mark'?h:g,s,V.iw,V.ih);h.globalCompositeOperation='source-over';
+  if(cur){const cp=c=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o};
+    INKC={v:vk,s:V.strokes,n:V.strokes.length,g:cp(ink),h:cp(hlc)};h.globalCompositeOperation='multiply';drawStroke(cur.t==='mark'?h:g,cur,V.iw,V.ih);h.globalCompositeOperation='source-over'}
+  else INKC=null}
+let INKC=null;
 const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawInk()})};
 function persist(){const s=curSt();if(s&&V.imgId){s.ann[V.imgId]=V.strokes;save()}}
 const snap=()=>{V.hist.push(V.strokes.slice());if(V.hist.length>60)V.hist.shift();V.fut=[]};
@@ -1117,11 +1124,14 @@ async function recStart(){if(REC)return;if(!window.MediaRecorder||!HTMLCanvasEle
   let mr;try{mr=new MediaRecorder(st,opt)}catch(e){try{mr=new MediaRecorder(st)}catch(e2){if(mic)mic.getTracks().forEach(t=>t.stop());toast(L('تعذّر بدء التسجيل','Could not start recording'));return}}
   const parts=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
   const bg=getComputedStyle(stage).backgroundColor||'#ececeb';
-  const frame=()=>{if(!REC)return;const dpr=ink.width/Math.max(1,stage.clientWidth);g.setTransform(1,0,0,1,0,0);g.fillStyle=bg;g.fillRect(0,0,W,H);
-    if(V.imgId&&pic.complete&&pic.naturalWidth){g.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).multiply(viewMatrix(1)));g.drawImage(pic,0,0,V.iw,V.ih)}
-    g.setTransform(1,0,0,1,0,0);const sx=f.x0*dpr,sy=f.y0*dpr,sw=fw*dpr,sh=fh*dpr;
-    if(!V.hide){g.globalCompositeOperation='multiply';g.drawImage(hlc,sx,sy,sw,sh,ox,oy,fw*k,fh*k);g.globalCompositeOperation='source-over';g.drawImage(ink,sx,sy,sw,sh,ox,oy,fw*k,fh*k)}
-    REC.raf=requestAnimationFrame(frame)};
+  /* 4.21.0: a frame is drawn only at the video's own rate (12 or 24 a second, not 60), and the plate is drawn once into a cached frame until the view changes */
+  const plate=document.createElement('canvas');plate.width=W;plate.height=H;const pg=plate.getContext('2d');let pk='',last=-1e9;
+  const frame=t=>{if(!REC)return;REC.raf=requestAnimationFrame(frame);if(t!=null&&t-last<1000/fps-4)return;last=t||performance.now();
+    const dpr=ink.width/Math.max(1,stage.clientWidth),im=curIm()||{},key=[V.tx,V.ty,V.sc,V.imgId,rotOf(),im.fh,im.fv,pic.complete&&pic.naturalWidth].join();
+    if(key!==pk){pk=key;pg.setTransform(1,0,0,1,0,0);pg.fillStyle=bg;pg.fillRect(0,0,W,H);
+      if(V.imgId&&pic.complete&&pic.naturalWidth){pg.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).multiply(viewMatrix(1)));pg.drawImage(pic,0,0,V.iw,V.ih)}}
+    g.setTransform(1,0,0,1,0,0);g.drawImage(plate,0,0);const sx=f.x0*dpr,sy=f.y0*dpr,sw=fw*dpr,sh=fh*dpr;
+    if(!V.hide){g.globalCompositeOperation='multiply';g.drawImage(hlc,sx,sy,sw,sh,ox,oy,fw*k,fh*k);g.globalCompositeOperation='source-over';g.drawImage(ink,sx,sy,sw,sh,ox,oy,fw*k,fh*k)}};
   REC={mr,mic,parts,mime:mr.mimeType||mime,at:Date.now(),raf:0};frame();
   mr.onstop=async()=>{const r=REC;REC=null;cancelAnimationFrame(r.raf);if(r.mic)r.mic.getTracks().forEach(t=>t.stop());vs.getTracks().forEach(t=>t.stop());renderBar();
     const type=(r.mime||'video/mp4').split(';')[0],blob=new Blob(r.parts,{type}),ext=type.includes('webm')?'webm':'mp4';
