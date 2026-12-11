@@ -619,7 +619,7 @@ function showSnap(r){const m=$('#snapm');if(!r||!r.k){m.hidden=true;return}m.hid
   m.innerHTML=`<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke-width="2.2">${SNAPI[r.k]}</svg>`}
 const SNAPT=['line','ext','shape'];
 function beginStroke(e){
-  drawing={pid:e.pointerId};erasedSnap=false;
+  drawing={pid:e.pointerId,ts:[e.timeStamp]};erasedSnap=false;
   if(V.tool==='eraser'){eraseAt(e);return}
   if(V.tool==='vp'){vpDown(e);return}
   if(V.tool==='frame'){frameDown(e);return}
@@ -635,7 +635,10 @@ function moveStroke(e){
   if(drawing.vp!=null){vpMove(e);return}
   if(drawing.fr){frameMove(e);return}
   const s=drawing.s;if(!s)return;
-  if(isFH(s.t)&&!drawing.st){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e],f=s.t==='pencil'?spP:sp;for(const q of(evs.length?evs:[e]))s.p.push(f(q))}
+  /* 4.20.0 fix (user 2026-12-11, seen while recording): under load iPad Safari can hand a move before the coalesced points that led to it,
+     which drew a second, straight line across each curve. Every point is now put in its place by time (drawing.ts). */
+  if(isFH(s.t)&&!drawing.st){let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];const f=s.t==='pencil'?spP:sp;
+    const T=drawing.ts;for(const q of evs){const t=q.timeStamp;if(T.includes(t))continue;let i=T.length;while(i>0&&T[i-1]>t)i--;T.splice(i,0,t);s.p.splice(i,0,f(q))}}
   else{let q=s.t==='pencil'?spP(e):sp(e);if(V.snapC){const r=snapPt(q,s.p[0]);q=r.p.length<3&&s.t==='pencil'?r.p.concat([q[2]]):r.p;showSnap(r)}
     if(V.shift||(drawing.st&&UI.con.m!=='free')||(UI.con.on&&UI.con.m!=='free'&&s.t==='ext'))q=constrain45(s.p[0],q).concat(s.t==='pencil'?[q[2]]:[]);s.p[1]=q}redraw()}
 const conOn=()=>!!(UI.con&&UI.con.on)||!!V.shift;
