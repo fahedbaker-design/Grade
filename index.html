@@ -188,7 +188,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.28.0';
+const APP_VER='4.29.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -271,6 +271,7 @@ function totalCrit(s,ex){let t=0,n=0;for(const c of ex.crit){if(num(s.sc[c.id]))
   const max=ex.crit.reduce((a,c)=>a+c.max,0),all=n===ex.crit.length&&n>0,F=num(ex.final)?ex.final:10;
   return{t:r2(t),n,all,max:r2(max),F,fin:n&&max>0?Math.round(F*t/max*2)/2:0}}
 const noteList=s=>[...(s.notes||[]),...(s.note&&s.note.trim()?[s.note.trim()]:[])];
+const SNAPK0={end:1,mid:1,ctr:1,x:1,near:0,grid:1};
 const UI={panel:true,tools:true,theme:'light',refCorner:'br',lastCo:null};
 function uiLoad(){try{Object.assign(UI,JSON.parse(localStorage.getItem('plates-ui')||'{}'))}catch(e){}}
 function uiSave(){try{localStorage.setItem('plates-ui',JSON.stringify(UI))}catch(e){}}
@@ -636,6 +637,9 @@ function fillGrid(p){const G=UI.grid,per=G.t==='per';
 /* straightness: free angle or orthogonal (0°, 45°, 90°); the toolbar button turns it on (and opens this) and off */
 function fillCon(p){const m=UI.con.m==='free'?'free':'ortho';
   p.innerHTML=[['free','line',L('استقامة حرة','Free straight line'),L('خط مستقيم بأي زاوية','A straight line at any angle')],['ortho','ortho',L('استقامة متعامدة','Orthogonal'),L('أفقي وعمودي و45°','Horizontal, vertical and 45°')]].map(([k,g,t,dd])=>`<button class="ib ${m===k?'on':''}" data-cm="${k}"${T(t,dd)}>${ic(g)}</button>`).join('')}
+function fillSnap(p){const K=snapK(),sv=d=>`<svg class="i" viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">${SNAPI[d]}</svg>`;
+  p.innerHTML=[['end',L('طرف','Endpoint')],['mid',L('منتصف','Midpoint')],['ctr',L('مركز','Centre')],['x',L('تقاطع','Intersection')],['near',L('على الخط','Nearest')],['grid',L('الشبكة','Grid')]]
+    .map(([k,t])=>`<button class="ib ${K[k]?'on':''}" data-sk="${k}"${T(t,L('يلتقط القلم هذه النقطة','The pen sticks to this point'))}>${sv(k)}</button>`).join('')}
 function fillSq(p){const G=gridDef(),Q=UI.sq||{},on=!!Q.on,st=Q.st==='d'?'d':'l';
   p.innerHTML=(on?[['l','grid-3x3',L('خطوط','Lines')],['d','ellipsis',L('نقاط','Dots')]].map(([k,i,t])=>`<button class="ib ${st===k?'on':''}" data-sq="${k}"${T(t,'')}>${Studio.ic(i)}</button>`).join('')
    +`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
@@ -647,30 +651,35 @@ function vpMove(e){const L=vpList();if(L[drawing.vp]){L[drawing.vp]=sp(e);drawGr
 const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
 function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-12)return null;
   const u=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,v=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return(u>=0&&u<=1&&v>=0&&v<=1)?[a[0]+u*r[0],a[1]+u*r[1]]:null}
-function snapCands(){const P=[],S2=[],iw=V.iw,ih=V.ih;
+function snapCands(){const P=[],S2=[],NS=[],iw=V.iw,ih=V.ih;
   for(const s of V.strokes){const p=s.p;
     if(s.t==='line'){P.push([p[0],'end'],[p[1],'end'],[mid(p[0],p[1]),'mid']);S2.push([p[0],p[1]])}
     else if(s.t==='ext'){P.push([p[0],'end'],[p[1],'end']);const e=extSeg(p[0],p[1],iw,ih);if(e)S2.push([[e[0][0]/iw,e[0][1]/iw],[e[1][0]/iw,e[1][1]/iw]])}
     else if(s.t==='rect'||s.t==='tri'){const[x0,y0,x1,y1]=box(p),C=s.t==='rect'?[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]:[[(x0+x1)/2,y0],[x1,y1],[x0,y1]];C.forEach((c,i)=>{const d=C[(i+1)%C.length];P.push([c,'end'],[mid(c,d),'mid']);S2.push([c,d])})}
-    else if(s.t==='oval'){const[x0,y0,x1,y1]=box(p),cx=(x0+x1)/2,cy=(y0+y1)/2;P.push([[cx,cy],'mid'],[[cx,y0],'end'],[[cx,y1],'end'],[[x0,cy],'end'],[[x1,cy],'end'])}
-    else if(p&&p.length){P.push([p[0],'end'],[p[p.length-1],'end'])}}
+    else if(s.t==='oval'){const[x0,y0,x1,y1]=box(p),cx=(x0+x1)/2,cy=(y0+y1)/2;P.push([[cx,cy],'ctr'],[[cx,y0],'end'],[[cx,y1],'end'],[[x0,cy],'end'],[[x1,cy],'end'])}
+    else if(p&&p.length){P.push([p[0],'end'],[p[p.length-1],'end']);for(let i=1;i<p.length;i++)NS.push([p[i-1],p[i]])}}
+  V.snapS=S2.concat(NS);
   for(let i=0;i<S2.length;i++)for(let j=i+1;j<S2.length;j++){const x=segX(S2[i][0],S2[i][1],S2[j][0],S2[j][1]);if(x)P.push([x,'x'])}
-  return P}
+  const K=snapK();return P.filter(([,k])=>K[k])}
+/* kinds the magnet catches (user 2026-12-12): end, midpoint, centre, crossing, nearest point on a line, grid; chosen in its pop-up */
+function snapK(){return Object.assign({},SNAPK0,UI.snapK||{})}
+function nearPt(p,r){let b=null,bd=r;for(const[a,c]of V.snapS||[]){const dx=c[0]-a[0],dy=c[1]-a[1],l2=dx*dx+dy*dy;if(!l2)continue;const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2,0,1),q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=q}}return b}
 function gridPt(p){const G=UI.grid,s=gridSp()/V.iw;if(sqOn())return[Math.round(p[0]/s)*s,Math.round(p[1]/s)*s];
   if(G.t==='iso'){const h=s*Math.sqrt(3)/2,i0=Math.round(p[0]/h);let b=null,bd=1e9;for(let i=i0-1;i<=i0+1;i++){const off=(((i%2)+2)%2)*s/2,j=Math.round((p[1]-off)/s),q=[i*h,j*s+off],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=q}}return b}
   return null}
-function snapPt(p,from){const r=16/V.sc/V.iw,rank={x:0,end:1,mid:2};let best=null,bd=1e9;
+function snapPt(p,from){const r=16/V.sc/V.iw,rank={x:0,end:1,ctr:1,mid:2};let best=null,bd=1e9;
   /* magnet (UI.snap): your own lines and the square grid; perspective snap (UI.vpSnap, in the perspective pop-over): vanishing points and their directions */
   for(const[q,k]of(UI.snap&&V.snapC)||[]){const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<r){const sc=d/r+rank[k]*.35;if(sc<bd){bd=sc;best={p:q.slice(),k}}}}
   if(best)return best;
+  if(UI.snap&&snapK().near&&V.snapC){const q=nearPt(p,r);if(q)return{p:q,k:'near'}}
   if(vpSnapOn()){const L=vpList().slice(0,UI.grid.n);for(const v of L)if(Math.hypot(v[0]-p[0],v[1]-p[1])<r)return{p:v.slice(),k:'vp'};
     if(from){const dirs=L.map(v=>[v[0]-from[0],v[1]-from[1]]);if(UI.grid.n<3)dirs.push([0,1]);if(UI.grid.n===1)dirs.push([1,0]);
       const w=[p[0]-from[0],p[1]-from[1]],wl=Math.hypot(w[0],w[1]);if(wl>1e-6){let bb=null,ba=3*Math.PI/180;
         for(const d of dirs){const dl=Math.hypot(d[0],d[1]);if(dl<1e-9)continue;const cos=(w[0]*d[0]+w[1]*d[1])/(wl*dl),ang=Math.acos(clamp(Math.abs(cos),0,1));if(ang<ba){ba=ang;const t2=(w[0]*d[0]+w[1]*d[1])/(dl*dl);bb={p:[from[0]+d[0]*t2,from[1]+d[1]*t2],k:'dir'}}}
         if(bb)return bb}}}
-  if(UI.snap&&sqOn()){const q=gridPt(p);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<r)return{p:q,k:'grid'}}
+  if(UI.snap&&snapK().grid&&sqOn()){const q=gridPt(p);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<r)return{p:q,k:'grid'}}
   return{p,k:null}}
-const SNAPI={end:'<rect x="5" y="5" width="12" height="12"/>',mid:'<path d="M11 4l8 14H3z"/>',x:'<path d="M5 5l12 12M17 5L5 17"/>',grid:'<path d="M11 4v14M4 11h14"/>',vp:'<circle cx="11" cy="11" r="7"/>',dir:'<circle cx="11" cy="11" r="4"/><path d="M11 2v4M11 16v4"/>'};
+const SNAPI={ctr:'<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6"/>',near:'<path d="M11 4l7 7-7 7-7-7z"/>',end:'<rect x="5" y="5" width="12" height="12"/>',mid:'<path d="M11 4l8 14H3z"/>',x:'<path d="M5 5l12 12M17 5L5 17"/>',grid:'<path d="M11 4v14M4 11h14"/>',vp:'<circle cx="11" cy="11" r="7"/>',dir:'<circle cx="11" cy="11" r="4"/><path d="M11 2v4M11 16v4"/>'};
 function showSnap(r){const m=$('#snapm');if(!r||!r.k){m.hidden=true;return}m.hidden=false;m.style.left=(r.p[0]*V.iw)+'px';m.style.top=(r.p[1]*V.iw)+'px';
   m.innerHTML=`<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke-width="2.2">${SNAPI[r.k]}</svg>`}
 const SNAPT=['line','ext','shape'];
@@ -946,7 +955,7 @@ const STR={
   addChip:['تعليق جديد','New comment'],addChipD:['يُضاف إلى التعليقات الجاهزة للمساق','Added to the course presets'],
   grid:['شبكة المنظور','Perspective grid'],gridD:['أشعة من نقاط التلاشي، على الشاشة فقط ولا تُصدَّر · G','Rays from vanishing points; on screen only, never exported · G'],
   sqg:['الشبكة','Grid'],sqgD:['مربعات بخطوط أو نقاط، على الشاشة فقط ولا تُصدَّر','Squares as lines or dots; on screen only, never exported'],
-  snap:['الالتقاط','Snap'],snapD:['أطراف الخط الممتد تلتصق بخطوطك وبالشبكة · S','Extended-line ends stick to your lines and the grid · S'],
+  snap:['الالتقاط','Snap'],snapD:['يلصق القلم بنقاط خطوطك والشبكة، وأنواعها في قائمته · S','Sticks the pen to points of your lines and the grid; kinds in its menu · S'],
   con:['الاستقامة','Straight lines'],conD:['القلم يرسم خطًا مستقيمًا، حرًا أو متعامدًا · L · Shift للمتعامد','The pen draws a straight line, free or orthogonal · L · Shift for orthogonal'],
   imgT:['الصورة','Image'],imgTD:['تدوير، قلب، تباين، المرجع','Rotate, flip, contrast, reference'],
   newCo:['مساق جديد','New course'],newCoD:['يضيف مساقًا فارغًا','Adds an empty course'],
@@ -1214,7 +1223,7 @@ function fillImg(p){const ex=curEx(),im=curIm(),b=(act,icn,tk,on)=>`<button clas
   p.innerHTML=b('rotL','rotL','rotL')+b('rotR','rotR','rotR')+b('flipH','mirrorH','flipH',im&&im.fh)+b('flipV','mirrorV','flipV',im&&im.fv)+'<span class="sep"></span>'+b('boost','contrast','boost',V.boost)+(ex&&ex.ref?b('ref','image','ref',V.ref):'');
   p.querySelectorAll('[data-tk=rotL],[data-tk=rotR]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('rotD'));
   p.querySelectorAll('[data-tk=flipH],[data-tk=flipV]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('flipD'))}
-function fillPop(){const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='con')fillCon(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
+function fillPop(){const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='con')fillCon(p);else if(popFor==='snap')fillSnap(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
 function openPop(k){closePop();Studio.closePop();const btn=$(`[data-pop="${k}"]`);if(!btn)return;popFor=k;const p=document.createElement('div');p.id='pop';p.className='pop';document.body.appendChild(p);fillPop()}
 document.addEventListener('pointerdown',e=>{if(popFor&&!(e.target.closest&&e.target.closest('#pop,[data-pop]')))closePop()},true);
 function rePlace(p,btn){const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;if(btn.closest('.s-card.v'))return sideAt(p,r,w,h);p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';p.style.top=Math.max(8,r.top-h-8)+'px'}
@@ -1227,7 +1236,11 @@ function openToolOpts(btn){closePop();const k=V.tool;
       b.onclick=ev=>{ev.stopPropagation();UI.erM=v;uiSave();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};r.appendChild(b)});
     const r2=document.createElement('div');r2.className='r';const c=document.createElement('button');c.type='button';c.className='s-btn';c.innerHTML=Studio.ic('trash-2');c.dataset.tip=L('مسح الكل','Clear all')+'|'+L('يمسح كل التصحيح عن هذه اللوحة','Clears all the markup on this plate');c.setAttribute('aria-label',L('مسح الكل','Clear all'));
     c.onclick=ev=>{ev.stopPropagation();Studio.closePop();clearAll()};r2.appendChild(c);
-    r.appendChild(r2.firstChild);p.appendChild(r);rePlace(p,btn);return}
+    /* hide markup (user 2026-12-12: from the toolbar into the eraser's menu) */
+    const hb=document.createElement('button');hb.type='button';hb.className='s-btn'+(V.hide?' on':'');const hIc=()=>{hb.innerHTML=Studio.ic(V.hide?'eye-off':'eye');hb.classList.toggle('on',!!V.hide)};hIc();
+    hb.dataset.tip=Studio.t('hideM')+'|'+Studio.t('hideMD');hb.setAttribute('aria-label',Studio.t('hideM'));
+    hb.onclick=ev=>{ev.stopPropagation();V.hide=!V.hide;ink.style.opacity=hlc.style.opacity=V.hide?0:1;hIc()};
+    r.appendChild(r2.firstChild);r.appendChild(hb);p.appendChild(r);rePlace(p,btn);return}
   const o=PEN_OF(k),ch=isCh(k),pres=k==='mark'?UI.hlPre:k==='pencil'?['#2b2b2b','#7a7a7a','#1f5bd8','#e5322d']:UI.pre;
   const p=Studio.toolPop(btn,[{k:'color',v:o.c,items:pres.map(v=>({v}))},{k:'width',v:wIdx(o),items:[0,1,2].map(i=>({v:i,w:ch?[4,7,10][i]:[1.5,3,5][i],t:L('السماكة ','Thickness ')+(i+1)}))}],
     (kk,v)=>{if(kk==='color'){o.c=v;Studio.toolDot(btn,v)}else o.w3=+v;penSave()});
@@ -1248,12 +1261,12 @@ function renderBar(){
   h.push('<span class="s-vsep"></span>'+B('undo-2','undo','undo','',' id="hUndo"')+B('redo-2','redo','redo','',' id="hRedo"'));
   h.push('<span class="s-vsep"></span>'+`<button class="s-btn${UI.grid.t==='per'||V.tool==='vp'?' on':''}" data-pop="per" data-ic="perspective" data-tk="grid"></button>`+
     `<button class="s-btn${sqOn()?' on':''}" data-pop="sq" data-ic="grid-3x3" data-tk="sqg"></button>`+
-    `<button class="s-btn${UI.snap?' on':''}" data-act="snap" data-ic="magnet" data-tk="snap"></button>`+`<button class="s-btn${UI.con.on?' on':''}" data-pop="con" data-gic="${UI.con.m==='free'?'line':'ortho'}" data-tk="con"></button>`+`<button class="s-btn" data-act="fit" data-ic="scaling" data-tk="fit"></button>`);
-  h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button><button class="s-btn${V.hide?' on':''}" data-act="hide" data-ic="${V.hide?'eye-off':'eye'}" data-tk="hideM"></button>`);
+    `<button class="s-btn${UI.snap?' on':''}" data-pop="snap" data-ic="magnet" data-tk="snap"></button>`+`<button class="s-btn${UI.con.on?' on':''}" data-pop="con" data-gic="${UI.con.m==='free'?'line':'ortho'}" data-tk="con"></button>`);
+  h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button>`);
   /* new blank page (user 2026-12-11: from «+» to the toolbar, page-with-plus icon) beside record */
   h.push('<span class="s-vsep"></span>'+(REC?`<button class="s-btn on" data-act="rec" data-ic="square" data-tk="recStop"></button>`:`<button class="s-btn" data-act="rec" data-ic="circle-dot" data-tk="rec"></button>`));
   /* hide / show the side panel (user 2026-12-12); the toolbar keeps all its tools and moves to the middle of the free space */
-  h.push(`<span class="s-vsep"></span><button class="s-btn${UI.noPanel?' on':''}" data-act="panel" data-ic="panel-left" data-tk="${UI.noPanel?'showP':'hideP'}"></button>`);
+  h.push(`<span class="s-vsep"></span><button class="s-btn${UI.noPanel?' on':''}" data-act="panel" data-ic="panel-left" data-tk="${UI.noPanel?'showP':'hideP'}"></button><button class="s-btn" data-act="fit" data-ic="scaling" data-tk="fit"></button>`);
   /* full screen (user 2026-12-12): hides everything but itself, a square in the bottom corner */
   h.push(`<button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
   const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);placeBar();Studio.vbar(c);
@@ -1367,9 +1380,10 @@ function showKeys(){openAppSettings();const sh=$('.s-sheet');if(sh)Studio.tab(sh
 /* ---------- wiring ---------- */
 document.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('.modal'))return;
-  const t=e.target.closest('[data-tool],[data-gu],[data-pop],[data-gt],[data-gs],[data-qs],[data-sq],[data-cm],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
-  if(d.pop==='sq'||d.pop==='per'||d.pop==='con'){const k=d.pop;let on;
-    if(k==='con'){on=!UI.con.on;UI.con.on=on}else if(k==='sq'){const Q=UI.sq||{};on=!Q.on;UI.sq={on,st:Q.st||'l'}}else{on=UI.grid.t!=='per';UI.grid.t=on?'per':'none';if(!on&&V.tool==='vp')V.tool='pen'}
+  const t=e.target.closest('[data-tool],[data-sk],[data-gu],[data-pop],[data-gt],[data-gs],[data-qs],[data-sq],[data-cm],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
+  if(d.sk){const K=snapK();K[d.sk]=K[d.sk]?0:1;UI.snapK=K;uiSave();fillPop();return}
+  if(d.pop==='sq'||d.pop==='per'||d.pop==='con'||d.pop==='snap'){const k=d.pop;let on;
+    if(k==='con'){on=!UI.con.on;UI.con.on=on}else if(k==='snap'){on=!UI.snap;UI.snap=on}else if(k==='sq'){const Q=UI.sq||{};on=!Q.on;UI.sq={on,st:Q.st||'l'}}else{on=UI.grid.t!=='per';UI.grid.t=on?'per':'none';if(!on&&V.tool==='vp')V.tool='pen'}
     uiSave();drawGrid();renderBar();if(on)openPop(k);else closePop()}
   else if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
   else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop()}
