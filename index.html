@@ -184,7 +184,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.26.0';
+const APP_VER='4.27.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -994,7 +994,9 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo();
   /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
   /* no title row and no divider: the tree starts at the top of the card; a course's settings open from its press-and-hold menu (user 2026-12-10) */
   /* courses tab (user 2026-12-11): only «+ مساق» at the top (end side) and the tree; the exercise's progress and Grade button live in the grading tab */
-  const h=`<div class="s-sec"><div class="co-add"><button class="btn" data-act="newCo">${Studio.ic('plus')}<span>${esc(L('مساق','Course'))}</span></button></div><div id="coTree"></div></div>`;
+  /* 4.27.0 (user 2026-12-12): two foldable sections, «المساقات» and «الصفحات», each with its own add button */
+  const addB=(act,t)=>`<div class="co-add"><button class="btn" data-act="${act}">${Studio.ic('plus')}<span>${esc(t)}</span></button></div>`;
+  const h=SEC(L('المساقات','Courses'),'',addB('newCo',L('مساق','Course'))+`<div id="coTree"></div>`,0,'n-co')+SEC(L('الصفحات','Pages'),'',addB('addPage',L('صفحة','Page'))+`<div id="pgTree"></div>`,0,'n-pg');
   nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);renderSt();renderExHead()}
 /* students of the exercise, with previous / next and the student's images: the «الطلاب» tab of the Properties (core rule 18) */
 function renderSt(){const nb=$('#stBody'),ex=curEx(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;let h='';
@@ -1031,7 +1033,7 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   const own=S.co.filter(c=>!used.has(c.id)).map(c=>withEx({id:'g:'+c.id,ic:'file',t:cName(c)},c));
   const insts=I.insts||[],terms=I.terms||[];
   /* blank pages (4.14.0): one «صفحات» folder at the end of the tree */
-  const pg=S.pad&&S.pad.imgs&&S.pad.imgs.length?[{id:'pd',ic:'folder',t:L('صفحات','Pages'),kids:S.pad.imgs.map((im,i)=>({id:'p:'+i,ic:'rectangle-horizontal',t:L('صفحة ','Page ')+(i+1)}))}]:[];
+  const pg=[];
   if(!insts.length&&!terms.length)return MC.map(leaf).concat(own,pg);
   const tIds=new Set(terms.map(t=>t.id)),iIds=new Set(insts.map(i=>i.id));
   const tNode=t=>({id:'t:'+t.id,t:t.name,kids:MC.filter(m=>m.term===t.id).map(leaf)});
@@ -1040,7 +1042,11 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   out.push(...terms.filter(t=>!iIds.has(t.inst)).map(t=>({...tNode(t),ic:'folder'})));
   out.push(...MC.filter(m=>!tIds.has(m.term)).map(leaf),...own,...pg);
   return out}
-function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes();
+function drawPages(){const el=$('#pgTree');if(!el)return;const P=(S.pad&&S.pad.imgs)||[];
+  if(!P.length){el.innerHTML=`<div class="s-hint">${esc(L('لا صفحات بعد','No pages yet'))}</div>`;return}
+  Studio.tree(el,P.map((im,i)=>({id:'p:'+i,ic:'rectangle-horizontal',t:L('صفحة ','Page ')+(i+1)})),{key:'grade-pg',sel:S.cur.pad?'p:'+S.cur.img:null,
+    menu:nd=>[{ic:'trash-2',t:L('حذف','Delete'),bad:true,act:()=>deletePage(+nd.id.slice(2))}],onPick:nd=>{openPage(+nd.id.slice(2));goTab('g')}})}
+function drawTree(co){drawPages();const el=$('#coTree');if(!el)return;const nodes=treeNodes();
   if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
   /* institutions and terms are set in Grade (it owns the tree), so here they only fold */
   const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
@@ -1240,7 +1246,7 @@ function renderBar(){
     `<button class="s-btn${UI.snap?' on':''}" data-act="snap" data-ic="magnet" data-tk="snap"></button>`+`<button class="s-btn${UI.con.on?' on':''}" data-pop="con" data-gic="${UI.con.m==='free'?'line':'ortho'}" data-tk="con"></button>`+`<button class="s-btn" data-act="fit" data-ic="scaling" data-tk="fit"></button>`);
   h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button><button class="s-btn${V.hide?' on':''}" data-act="hide" data-ic="${V.hide?'eye-off':'eye'}" data-tk="hideM"></button>`);
   /* new blank page (user 2026-12-11: from «+» to the toolbar, page-with-plus icon) beside record */
-  h.push('<span class="s-vsep"></span>'+GB('page','addPage','addPage')+(REC?`<button class="s-btn on" data-act="rec" data-ic="square" data-tk="recStop"></button>`:`<button class="s-btn" data-act="rec" data-ic="circle-dot" data-tk="rec"></button>`));
+  h.push('<span class="s-vsep"></span>'+(REC?`<button class="s-btn on" data-act="rec" data-ic="square" data-tk="recStop"></button>`:`<button class="s-btn" data-act="rec" data-ic="circle-dot" data-tk="rec"></button>`));
   /* hide / show the side panel (user 2026-12-12); the toolbar keeps all its tools and moves to the middle of the free space */
   h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${UI.noPanel?' on':''}" data-act="panel" data-ic="panel-left" data-tk="${UI.noPanel?'showP':'hideP'}"></button>`);
   const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);placeBar();
