@@ -1,4 +1,4 @@
-const V='sketch-4.27.0';
+const V='sketch-4.28.0';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 /* PDF reader (pdf.js): cached too so PDFs open offline; a missing file never blocks the app */
 /* Studio Core (shared UI): cached too, so Sketch opens offline; a missing file never blocks the app */

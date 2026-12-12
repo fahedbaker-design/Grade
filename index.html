@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Sketch</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.2">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.3">
 <style>
 /* Sketch 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Sketch layout classes are kept and drawn with the core's colours and sizes. */
@@ -147,6 +147,10 @@ textarea.note{min-height:72px}
 kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;padding:3px 8px;white-space:nowrap;direction:ltr;display:inline-block}
 .bprog{height:6px;border-radius:99px;background:var(--btn);overflow:hidden}.bprog i{display:block;height:100%;background:var(--on);width:0}
 .mklist{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto}
+/* 4.28.0 (user 2026-12-12): the panel starts under the brand bar, like Check and Grade */
+#fPanel{top:calc(var(--sat) + var(--brh))}
+#fPanel>.s-card{max-height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
+#fPanel>.s-card:only-child:not(.min):not(.s-short){height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
 </style>
 </head>
 <body>
@@ -172,19 +176,19 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   </div>
 
   <!-- Toolbar (bottom): tools (options from the tool button), drawing aids, image, view; the last button hides the panels and stays -->
-  <div class="s-float s-be s-shrink" id="fTools"><div class="s-card h" id="cTools"></div></div>
+  <div class="s-float s-be s-shrink" id="fTools"><div class="s-card v" id="cTools"></div></div>
 
   <input type="file" id="fZip" accept=".zip,application/zip" multiple hidden>
   <input type="file" id="fRef" accept="image/*" hidden>
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.20.2"></script>
-<script src="../Studio-core/1/studio.js?v=1.20.2"></script>
+<script src="../Studio-core/1/icons.js?v=1.20.3"></script>
+<script src="../Studio-core/1/studio.js?v=1.20.3"></script>
 
 <script>
 'use strict';
-const APP_VER='4.27.0';
+const APP_VER='4.28.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1204,7 +1208,8 @@ function renderAll(){if(V.tool==='frame')V.tool='pen';const ex=curEx();if(ex)S.c
    Drawing aids: perspective, grid, snap, Ortho, fit. Image pop-over. Hide markup. Hide panels (stays). ---------- */
 let popFor=null;
 function closePop(){const p=$('#pop');if(p)p.remove();popFor=null}
-function placePop(p,btn){const r=btn.getBoundingClientRect();p.style.left=clamp(r.left+r.width/2-p.offsetWidth/2,8,innerWidth-p.offsetWidth-8)+'px';p.style.top=Math.max(8,r.top-p.offsetHeight-10)+'px'}
+const sideAt=(p,r,w,h)=>{const right=r.left<innerWidth/2;p.style.left=clamp(right?r.right+10:r.left-w-10,8,innerWidth-w-8)+'px';p.style.top=clamp(r.top+r.height/2-h/2,8,innerHeight-h-8)+'px'};
+function placePop(p,btn){const r=btn.getBoundingClientRect();if(btn.closest('.s-card.v'))return sideAt(p,r,p.offsetWidth,p.offsetHeight);p.style.left=clamp(r.left+r.width/2-p.offsetWidth/2,8,innerWidth-p.offsetWidth-8)+'px';p.style.top=Math.max(8,r.top-p.offsetHeight-10)+'px'}
 function fillImg(p){const ex=curEx(),im=curIm(),b=(act,icn,tk,on)=>`<button class="ib${on?' on':''}" data-act="${act}" data-tk="${tk}"${T(Studio.t(tk),Studio.t(tk+'D')||'')}>${ic(icn)}</button>`;
   p.innerHTML=b('rotL','rotL','rotL')+b('rotR','rotR','rotR')+b('flipH','mirrorH','flipH',im&&im.fh)+b('flipV','mirrorV','flipV',im&&im.fv)+'<span class="sep"></span>'+b('boost','contrast','boost',V.boost)+(ex&&ex.ref?b('ref','image','ref',V.ref):'');
   p.querySelectorAll('[data-tk=rotL],[data-tk=rotR]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('rotD'));
@@ -1212,7 +1217,7 @@ function fillImg(p){const ex=curEx(),im=curIm(),b=(act,icn,tk,on)=>`<button clas
 function fillPop(){const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='con')fillCon(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
 function openPop(k){closePop();Studio.closePop();const btn=$(`[data-pop="${k}"]`);if(!btn)return;popFor=k;const p=document.createElement('div');p.id='pop';p.className='pop';document.body.appendChild(p);fillPop()}
 document.addEventListener('pointerdown',e=>{if(popFor&&!(e.target.closest&&e.target.closest('#pop,[data-pop]')))closePop()},true);
-function rePlace(p,btn){const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';p.style.top=Math.max(8,r.top-h-8)+'px'}
+function rePlace(p,btn){const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;if(btn.closest('.s-card.v'))return sideAt(p,r,w,h);p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';p.style.top=Math.max(8,r.top-h-8)+'px'}
 const ANG_MIN=-90,ANG_MAX=90;
 /* options of the chosen tool, from its own button: colours (4) and thicknesses (3); the highlighter adds its angle; the eraser its two ways */
 function openToolOpts(btn){closePop();const k=V.tool;
@@ -1248,17 +1253,17 @@ function renderBar(){
   /* new blank page (user 2026-12-11: from «+» to the toolbar, page-with-plus icon) beside record */
   h.push('<span class="s-vsep"></span>'+(REC?`<button class="s-btn on" data-act="rec" data-ic="square" data-tk="recStop"></button>`:`<button class="s-btn" data-act="rec" data-ic="circle-dot" data-tk="rec"></button>`));
   /* hide / show the side panel (user 2026-12-12); the toolbar keeps all its tools and moves to the middle of the free space */
-  h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${UI.noPanel?' on':''}" data-act="panel" data-ic="panel-left" data-tk="${UI.noPanel?'showP':'hideP'}"></button>`);
-  const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);placeBar();
+  h.push(`<span class="s-vsep"></span><button class="s-btn${UI.noPanel?' on':''}" data-act="panel" data-ic="panel-left" data-tk="${UI.noPanel?'showP':'hideP'}"></button>`);
+  /* full screen (user 2026-12-12): hides everything but itself, a square in the bottom corner */
+  h.push(`<button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
+  const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);placeBar();Studio.vbar(c);
   for(const k of['pencil','pen','mark']){const b=c.querySelector(`[data-tool="${k}"]`);if(b)Studio.toolDot(b,PEN_OF(k).c)}
   if(REC){const b=c.querySelector('[data-act="rec"]');if(b)Studio.toolDot(b,'#e5322d')}
   updUndo();
   if(popFor){const b=$(`[data-pop="${popFor}"]`),p=$('#pop');if(b&&p)placePop(p,b)}}
 /* the toolbar sits in the middle of the space the side panel leaves (the whole width when the panel is hidden) */
-function placeBar(){const bar=$('#fTools'),pn=$('#fPanel');if(!bar||!pn)return;pn.hidden=!!UI.noPanel;const W=innerWidth,m=12;let x0=0,x1=W;
-  if(!pn.hidden){const r=pn.getBoundingClientRect();if(r.width){if(r.left>W/2)x1=r.left;else x0=r.right}}
-  const bw=bar.getBoundingClientRect().width,c=Math.max(x0+m+bw/2,Math.min(x1-m-bw/2,(x0+x1)/2));
-  Object.assign(bar.style,{insetInlineStart:'auto',insetInlineEnd:'auto',left:c+'px',transform:'translateX(-50%)'})}
+/* 4.28.0 (user 2026-12-12): the toolbar stands upright at the end side (left in Arabic); the panel button only shows or hides the panel */
+function placeBar(){const pn=$('#fPanel');if(pn)pn.hidden=!!UI.noPanel}
 function rotate(d){const im=curIm();if(!im)return;im.rot=(((im.rot||0)+d)%360+360)%360;save();fitView();drawInk()}
 function flip(k){const im=curIm();if(!im)return;im[k]=!im[k];save();applyT();fillPop()}
 function undo(){if(!V.hist.length)return;V.fut.push(V.strokes);V.strokes=V.hist.pop();persist();drawInk();renderBar()}
