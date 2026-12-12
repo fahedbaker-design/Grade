@@ -188,7 +188,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.29.0';
+const APP_VER='4.30.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -238,10 +238,10 @@ async function imgUrl(id){
 /* ---------- state ---------- */
 const DEF_CRIT=()=>[{id:uid(),name:'دقة الخطوط واستقامتها',max:5},{id:uid(),name:'المنظور ورسمه',max:5},{id:uid(),name:'الظلال والانعكاسات والإضاءة',max:5}];
 const DEF_CHIPS=['خطوط الاختفاء لا تلتقي في نقطة واحدة','الخطوط غير مستقيمة وتحتاج مسطرة','خط الأفق غير واضح','الظل لا يتبع اتجاه مصدر الضوء','أهملت الانعكاسات على الأسطح اللامعة','تدرّج الظلال جيد','تنفيذ نظيف ودقيق','ينقص مقياس الرسم أو الأبعاد'];
-const S={co:[],ex:[],st:[],pad:null,cur:{ex:null,st:null,img:0,pad:false},filter:'all',q:''};
+const S={co:[],ex:[],st:[],pad:null,boards:[],cur:{ex:null,st:null,img:0,pad:false},filter:'all',q:''};
 let saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{const j=JSON.stringify({co:S.co,ex:S.ex,st:S.st,pad:S.pad,cur:S.cur});if(db){const r=await idb('kv','readwrite',s=>s.put(j,'state'));if(r!==undefined)return}try{localStorage.setItem('plates-state',j)}catch(e){}},350)}
-async function load(){let j=null;if(db)j=await idb('kv','readonly',s=>s.get('state'));if(!j)try{j=localStorage.getItem('plates-state')}catch(e){}if(j){try{const o=JSON.parse(j);S.co=o.co||[];S.pad=o.pad||null;S.ex=o.ex||[];S.st=o.st||[];S.cur=o.cur||S.cur}catch(e){}}}
+function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{const j=JSON.stringify({co:S.co,ex:S.ex,st:S.st,pad:null,boards:S.boards,cur:S.cur});if(db){const r=await idb('kv','readwrite',s=>s.put(j,'state'));if(r!==undefined)return}try{localStorage.setItem('plates-state',j)}catch(e){}},350)}
+async function load(){let j=null;if(db)j=await idb('kv','readonly',s=>s.get('state'));if(!j)try{j=localStorage.getItem('plates-state')}catch(e){}if(j){try{const o=JSON.parse(j);S.co=o.co||[];S.pad=o.pad||null;S.boards=o.boards||[];S.ex=o.ex||[];S.st=o.st||[];S.cur=o.cur||S.cur}catch(e){}}}
 const num=v=>typeof v==='number'&&!isNaN(v);
 const r2=x=>Math.round(x*100)/100;
 const fmt=n=>String(r2(n));
@@ -264,7 +264,11 @@ const exStudents=()=>S.st.filter(s=>s.ex===S.cur.ex);
 const hasFiles=s=>!!(s&&s.imgs&&s.imgs.length);
 const firstSt=()=>exStudents().find(hasFiles)||exStudents()[0]||null;
 const stLabel=(x,ex)=>(total(x,ex).all?'✓ ':'')+(x.rev?'⚑ ':'')+x.name+(hasFiles(x)?'':' · no file');
-const curSt=()=>S.cur.pad&&S.pad?S.pad:(S.st.find(s=>s.id===S.cur.st)||null);
+/* boards (user 2026-12-12): blank pages are grouped in boards; S.cur.pad holds the open board's id */
+const curBd=()=>S.cur.pad?S.boards.find(b=>b.id===S.cur.pad)||null:null;
+const curSt=()=>S.cur.pad?curBd():(S.st.find(s=>s.id===S.cur.st)||null);
+function boardsFix(){if(S.pad&&S.pad.imgs&&S.pad.imgs.length&&!S.boards.length)S.boards.push(Object.assign({},S.pad,{id:uid(),name:L('لوحة 1','Board 1')}));S.pad=null;
+  if(S.cur.pad&&!curBd())S.cur.pad=false}
 const curIm=()=>{const s=curSt();return s&&s.imgs[S.cur.img]||null};
 /* raw sum of criteria; final mark = exercise final × raw ÷ sum of caps, rounded to the nearest half (shown as incomplete until every criterion is graded) */
 function totalCrit(s,ex){let t=0,n=0;for(const c of ex.crit){if(num(s.sc[c.id])){t+=s.sc[c.id];n++}}
@@ -1009,7 +1013,7 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo();
   /* courses tab (user 2026-12-11): only «+ مساق» at the top (end side) and the tree; the exercise's progress and Grade button live in the grading tab */
   /* 4.27.0 (user 2026-12-12): two foldable sections, «المساقات» and «الصفحات», each with its own add button */
   const addB=(act,t)=>`<div class="co-add"><button class="btn" data-act="${act}">${Studio.ic('plus')}<span>${esc(t)}</span></button></div>`;
-  const h=SEC(L('المساقات','Courses'),'',addB('newCo',L('مساق','Course'))+`<div id="coTree"></div>`,0,'n-co')+SEC(L('الصفحات','Pages'),'',addB('addPage',L('صفحة','Page'))+`<div id="pgTree"></div>`,0,'n-pg');
+  const h=SEC(L('المساقات','Courses'),'',addB('newCo',L('مساق','Course'))+`<div id="coTree"></div>`,0,'n-co')+SEC(L('اللوحات','Boards'),'',addB('addBoard',L('لوحة','Board'))+`<div id="pgTree"></div>`,0,'n-pg');
   nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);renderSt();renderExHead()}
 /* students of the exercise, with previous / next and the student's images: the «الطلاب» tab of the Properties (core rule 18) */
 function renderSt(){const nb=$('#stBody'),ex=curEx(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;let h='';
@@ -1055,24 +1059,25 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   out.push(...terms.filter(t=>!iIds.has(t.inst)).map(t=>({...tNode(t),ic:'folder'})));
   out.push(...MC.filter(m=>!tIds.has(m.term)).map(leaf),...own,...pg);
   return out}
-function drawPages(){const el=$('#pgTree');if(!el)return;const P=(S.pad&&S.pad.imgs)||[];
-  if(!P.length){el.innerHTML=`<div class="s-hint">${esc(L('لا صفحات بعد','No pages yet'))}</div>`;return}
-  Studio.tree(el,P.map((im,i)=>({id:'p:'+i,ic:'rectangle-horizontal',t:L('صفحة ','Page ')+(i+1)})),{key:'grade-pg',sel:S.cur.pad?'p:'+S.cur.img:null,
-    menu:nd=>[{ic:'trash-2',t:L('حذف','Delete'),bad:true,act:()=>deletePage(+nd.id.slice(2))}],onPick:nd=>{openPage(+nd.id.slice(2));goTab('g')}})}
+function drawPages(){const el=$('#pgTree');if(!el)return;
+  if(!S.boards.length){el.innerHTML=`<div class="s-hint">${esc(L('لا لوحات بعد','No boards yet'))}</div>`;return}
+  const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
+  Studio.tree(el,S.boards.map(b=>({id:'b:'+b.id,ic:'layers',t:b.name,kids:b.imgs.map((im,i)=>({id:'p:'+b.id+':'+i,ic:'rectangle-horizontal',t:L('صفحة ','Page ')+(i+1)}))})),
+    {key:'grade-pg',sel:S.cur.pad?'p:'+S.cur.pad+':'+S.cur.img:null,
+    menu:nd=>{const[k,b,i]=nd.id.split(':');return k==='b'?[{ic:'plus',t:L('صفحة','Page'),act:()=>addPage(b)},{ic:'pencil',t:L('تسمية','Rename'),act:()=>renameBoard(b)},'-',{...del,act:()=>deleteBoard(b)}]:[{...del,act:()=>deletePage(b,+i)}]},
+    onPick:nd=>{const[k,b,i]=nd.id.split(':');openPage(b,k==='p'?+i:0);goTab('g')}})}
 function drawTree(co){drawPages();const el=$('#coTree');if(!el)return;const nodes=treeNodes();
   if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
   /* institutions and terms are set in Grade (it owns the tree), so here they only fold */
   const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
-  Studio.tree(el,nodes,{key:'grade',sel:S.cur.pad?'p:'+S.cur.img:ex?'e:'+ex.id:co?'g:'+co.id:null,
+  Studio.tree(el,nodes,{key:'grade',sel:S.cur.pad?null:ex?'e:'+ex.id:co?'g:'+co.id:null,
     menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
       return k==='g:'?[{...set[0],act:()=>courseSettings(id)},'-',{...del,act:()=>{const c=S.co.find(x=>x.id===id);if(c)confirmDeleteCourse(c)}}]
-        :k==='p:'?[{...del,act:()=>deletePage(+id)}]
         :k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}},{ic:'move',t:L('نقل','Move'),act:()=>moveMenu(id,el.querySelector(`[data-tid="e:${id}"]`)||el)},'-',{...del,act:()=>{const x=S.ex.find(e=>e.id===id);if(x)confirmDelete(x)}}]:[]},
     /* drag an exercise onto another course to move it (user 2026-12-10); nothing else moves here (Grade owns the tree) */
     canDrop:(nd,t)=>nd.id.startsWith('e:')&&!!t&&/^[gm]:/.test(t.id)&&t.id!=='g:'+((S.ex.find(x=>x.id===nd.id.slice(2))||{}).course),
     onMove:(nd,t)=>{if(t)moveEx(nd.id.slice(2),t.id)},
     onPick:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);
-      if(k==='p:'){openPage(+id);goTab('g');return}
       if(k==='e:'){openEx(id);goTab('st');return}
       if(k==='g:'){if(!co||co.id!==id||ex)openCourse(id);return}
       const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id)}})}
@@ -1165,18 +1170,27 @@ function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)ret
     onSave:sh=>{const v=$('#nChip',sh).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return false}if(!c.chips.includes(v))c.chips.push(v);save();renderPanel()}});
   setTimeout(()=>{const t=$('#nChip',sh);if(t)t.focus()},60)}
 /* ---------- blank pages (4.14.0, user 2026-12-11): «+ ← صفحة»; listed under «صفحات» in the tree ---------- */
-async function addPage(){if(!S.pad)S.pad={id:'pad',name:'Pages',folder:'pad',sid:'',imgs:[],skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{},vp:{}};
+function newBoard(){const n=S.boards.length+1,b={id:uid(),name:L('لوحة ','Board ')+n,folder:'pad',sid:'',imgs:[],skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{},vp:{}};S.boards.push(b);addPage(b.id)}
+async function addPage(bid){const bd=S.boards.find(x=>x.id===bid);if(!bd)return;
   const PW=2400,PH=1600,c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,PW,PH);
   /* toDataURL is synchronous (toBlob can wait for the next paint) */
   const du=c.toDataURL('image/jpeg',.9),bin=atob(du.split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const blob=new Blob([u8],{type:'image/jpeg'}),id=uid();c.width=c.height=1;await putImg(id,blob);
-  S.pad.imgs.push({id,w:PW,h:PH,orig:'page.jpg'});openPage(S.pad.imgs.length-1);goTab('g')}
-function openPage(i){if(!S.pad||!S.pad.imgs[i])return;S.cur.pad=true;S.cur.img=i;save();renderAll()}
-function deletePage(i){const pd=S.pad;if(!pd||!pd.imgs[i])return;
-  const m=modal(`<h2>${esc(L('حذف الصفحة '+(i+1)+'؟','Delete page '+(i+1)+'?'))}</h2><div class="small">${esc(L('تُحذف الصفحة ورسمها من هذا الجهاز.','The page and its drawing are deleted from this device.'))}</div><div class="row"><button class="btn" id="pNo">${esc(L('إلغاء','Cancel'))}</button><span style="flex:1"></span><button class="btn danger" id="pYes">${esc(L('حذف','Delete'))}</button></div>`);
-  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pNo'){m.remove();return}
-    if(b.id==='pYes'){const im=pd.imgs.splice(i,1)[0];if(im)delete pd.ann[im.id];m.remove();
-      if(S.cur.pad){if(!pd.imgs.length){S.cur.pad=false;S.cur.img=0}else S.cur.img=Math.min(S.cur.img,pd.imgs.length-1)}save();renderAll()}})}
+  bd.imgs.push({id,w:PW,h:PH,orig:'page.jpg'});openPage(bid,bd.imgs.length-1);goTab('g')}
+function openPage(bid,i){const bd=S.boards.find(x=>x.id===bid);if(!bd||!bd.imgs[i])return;S.cur.pad=bid;S.cur.img=i;save();renderAll()}
+function renameBoard(bid){const bd=S.boards.find(x=>x.id===bid);if(!bd)return;
+  const sh=Studio.sheet({title:L('تسمية اللوحة','Rename board'),body:FLD(L('الاسم','Name'),`<input type="text" id="bdName" value="${esc(bd.name)}">`),
+    onSave:sh=>{const n=$('#bdName',sh).value.trim();if(!n)return false;bd.name=n;save();renderAll()}});
+  setTimeout(()=>{const i=$('#bdName',sh);if(i)i.select()},60)}
+function confirmDel(title,msg,go){const m=modal(`<h2>${esc(title)}</h2><div class="small">${esc(msg)}</div><div class="row"><button class="btn" id="pNo">${esc(L('إلغاء','Cancel'))}</button><span style="flex:1"></span><button class="btn danger" id="pYes">${esc(L('حذف','Delete'))}</button></div>`);
+  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pNo'){m.remove();return}if(b.id==='pYes'){m.remove();go();save();renderAll()}})}
+function deletePage(bid,i){const bd=S.boards.find(x=>x.id===bid);if(!bd||!bd.imgs[i])return;
+  confirmDel(L('حذف الصفحة '+(i+1)+'؟','Delete page '+(i+1)+'?'),L('تُحذف الصفحة ورسمها من هذا الجهاز.','The page and its drawing are deleted from this device.'),()=>{
+    const im=bd.imgs.splice(i,1)[0];if(im)delete bd.ann[im.id];
+    if(S.cur.pad===bid){if(!bd.imgs.length){S.cur.pad=false;S.cur.img=0}else S.cur.img=Math.min(S.cur.img,bd.imgs.length-1)}})}
+function deleteBoard(bid){const bd=S.boards.find(x=>x.id===bid);if(!bd)return;
+  confirmDel(L('حذف «'+bd.name+'»؟','Delete “'+bd.name+'”?'),L('تُحذف اللوحة وكل صفحاتها من هذا الجهاز.','The board and all its pages are deleted from this device.'),()=>{
+    S.boards=S.boards.filter(x=>x!==bd);if(S.cur.pad===bid){S.cur.pad=false;S.cur.img=0}})}
 
 /* ---------- record (4.14.0, user 2026-12-11): the plate as seen in the free area (panels excluded) + the microphone → a small MP4.
    Safari on iPad cannot record the screen, so each frame is drawn here: the image with the view's zoom, then the highlighter and the ink layers. */
@@ -1415,7 +1429,7 @@ document.addEventListener('click',e=>{
     case'fit':fitView();break;case'keys':showKeys();break;case'nextSt':stepSt(1);break;case'prevSt':stepSt(-1);break;
     case'rev':{const s=curSt();if(s){s.rev=!s.rev;save();renderPanel();renderNav()}}break;
     case'addChip':addChip();break;case'newCo':newCourse();break;
-    case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;case'panel':UI.noPanel=!UI.noPanel;uiSave();renderBar();if(!V.zoomed)fitView();break;case'addPage':addPage();break;case'newCo':newCourse();break;
+    case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;case'panel':UI.noPanel=!UI.noPanel;uiSave();renderBar();if(!V.zoomed)fitView();break;case'addBoard':newBoard();break;case'newCo':newCourse();break;
     case'constrain':UI.constrain=!UI.constrain;uiSave();renderBar();toast(UI.constrain?L('التقييد مفعّل: أفقي وعمودي و45°','Constrain on: horizontal, vertical and 45°'):L('التقييد متوقف','Constrain off'));break;
     case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + الشبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
     case'vpTool':V.tool=V.tool==='vp'?'pen':'vp';renderBar();fillPop();if(V.tool==='vp')toast(L('اضغط على اللوحة لوضع نقطة تلاشي، واسحبها لتحريكها','Tap the plate to place a vanishing point; drag it to move it'));break;
@@ -1466,7 +1480,7 @@ Studio.brand();
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
   V.fingers=!!UI.fingers;if(['ext','line'].includes(V.tool))V.tool='pen';if(!UI.con)UI.con={on:false,m:'ortho'};delete UI.constrain;
-  migrate();gridFix();S.cur.pad=false;
+  migrate();gridFix();boardsFix();S.cur.pad=false;
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}{const e=curEx();if(e)S.cur.co=e.course}
   started=true;renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000);loadIdx()})})();
 addEventListener('online',()=>setTimeout(loadIdx,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIdx()});
