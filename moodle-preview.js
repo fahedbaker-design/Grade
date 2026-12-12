@@ -1,4 +1,4 @@
-/* Grade · Moodle preview. Full-screen quick review on the "View all submissions" page.
+/* Sketch · Moodle preview. Full-screen quick review on the "View all submissions" page.
    Read-only towards Moodle: grades are kept on this device and exported as CSV. */
 (function(){
 'use strict';

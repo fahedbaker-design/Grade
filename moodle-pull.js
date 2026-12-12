@@ -1,4 +1,4 @@
-/* Grade · Moodle pull — step 2. Runs inside a Moodle page you are signed in to (loaded by the Safari bookmark).
+/* Sketch · Moodle pull — step 2. Runs inside a Moodle page you are signed in to (loaded by the Safari bookmark).
    Read-only: it reads the "View all submissions" table, downloads the files with your open session,
    and saves a ZIP of all shown submissions in Moodle's folder format. It never changes anything in Moodle. */
 (function(){
@@ -34,7 +34,7 @@ box.innerHTML=`<style>
 #gpull button:disabled{opacity:.4}
 #gpull .note{font-size:12px;color:#6b6b6b;margin-top:8px}
 </style>
-<div id="gpull"><div class="hd"><b>Grade · السحب من مودل</b><button class="x" title="إغلاق">✕</button></div>
+<div id="gpull"><div class="hd"><b>Sketch · السحب من مودل</b><button class="x" title="إغلاق">✕</button></div>
 <div class="bd">
 <div class="st" data-s="1"><div class="mk">1</div><div class="tx"><b>الصفحة</b><div class="d">—</div></div></div>
 <div class="st" data-s="2"><div class="mk">2</div><div class="tx"><b>الطلاب والملفات في الجدول</b><div class="d">—</div></div></div>
@@ -42,7 +42,7 @@ box.innerHTML=`<style>
 <div class="st" data-s="4"><div class="mk">4</div><div class="tx"><b>حفظ مؤقت للإكمال بعد الانقطاع</b><div class="d">—</div></div></div>
 <div class="st" data-s="5"><div class="mk">5</div><div class="tx"><b>وظائف مودل الداخلية (معلومة إضافية)</b><div class="d">—</div></div></div>
 <div class="btns"><button class="b" id="gpZip" disabled>حفظ ZIP لكل التسليمات</button><button class="b g" id="gpCopy">نسخ التقرير</button></div>
-<div class="note">الأداة للقراءة فقط ولا تغيّر شيئًا في مودل. ملف ZIP بصيغة مودل نفسها، استورده في Grade.</div>
+<div class="note">الأداة للقراءة فقط ولا تغيّر شيئًا في مودل. ملف ZIP بصيغة مودل نفسها، استورده في Sketch.</div>
 </div></div>`;
 D.body.appendChild(box);
 const $=s=>box.querySelector(s);
@@ -175,6 +175,6 @@ $('#gpZip').onclick=async()=>{
     if(failed.length)alert('ملفات لم تنزل:\n'+failed.join('\n'));
   }catch(e){btn.textContent='فشل: '+(e.message||e);LOG.zip='ZIP ✗ '+(e.message||e);btn.disabled=false}
 };
-$('#gpCopy').onclick=async()=>{const t=[`Grade · Moodle pull ${VER} · ${new Date().toLocaleString('en-GB')}`,location.host,...[1,2,3,4,5].map(i=>i+'. '+(LOG[i]||'-')),LOG.zip||''].filter(Boolean).join('\n');
+$('#gpCopy').onclick=async()=>{const t=[`Sketch · Moodle pull ${VER} · ${new Date().toLocaleString('en-GB')}`,location.host,...[1,2,3,4,5].map(i=>i+'. '+(LOG[i]||'-')),LOG.zip||''].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);$('#gpCopy').textContent='تم النسخ'}catch(_){prompt('انسخ التقرير:',t)}setTimeout(()=>$('#gpCopy').textContent='نسخ التقرير',1500)};
 })();
