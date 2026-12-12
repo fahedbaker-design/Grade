@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Grade">
+<meta name="apple-mobile-web-app-title" content="Sketch">
 <meta name="theme-color" content="#ececeb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Grade</title>
+<title>Sketch</title>
 <link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.19.3">
 <style>
-/* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
-   Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
+/* Sketch 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
+   Inside dialogs the older Sketch layout classes are kept and drawn with the core's colours and sizes. */
 :root{--mute:var(--ink2);--bg:var(--btn);--field:var(--btn);--stage:var(--canvas);--h:var(--c);--r:var(--rb);--f12:var(--fs);--f16:var(--f);--p3:color-mix(in srgb,var(--good) 16%,var(--card));--p4:var(--btn);--ok:var(--good);--warn:#c98a12;--btnink:var(--onink)}
 
 /* ---- workspace: the plate ---- */
@@ -49,7 +49,7 @@
 /* ---- toolbar: one row that never changes length; tool options open from the tool's own button (Studio.toolPop) ---- */
 #cTools{max-width:calc(100vw - 2 * var(--m) - var(--sal) - var(--sar));overflow-x:auto;scrollbar-width:none}
 #cTools::-webkit-scrollbar{display:none}
-/* extra rows that Grade adds inside the core tool pop-up: eraser modes (text) and the highlighter angle */
+/* extra rows that Sketch adds inside the core tool pop-up: eraser modes (text) and the highlighter angle */
 .s-pop.opt>.r>button.tx{width:auto;padding:0 10px;font-size:var(--fs);white-space:nowrap}
 .s-pop.opt .angs{background:var(--menuh)}
 .s-pop.opt .angs button{color:inherit}
@@ -110,7 +110,7 @@ textarea.note{min-height:72px}
 .imgs{display:flex;gap:4px;flex-wrap:wrap}
 .imgs button.n{min-width:28px;height:28px;padding:0 6px}
 
-/* ---- dialogs (older Grade layout, drawn with the core look) ---- */
+/* ---- dialogs (older Sketch layout, drawn with the core look) ---- */
 .modal{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.28);display:grid;place-items:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px)}
 .box{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--card);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:var(--p);display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
 .box h2{margin:0;font-size:var(--fl);font-weight:600;unicode-bidi:plaintext}
@@ -182,13 +182,13 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.22.0';
-/* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
+const APP_VER='4.22.1';
+/* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=(ar,en)=>Studio.tr(ar,en);
-/* icons: the core's (Lucide + Studio) where one fits; Grade's own drawings for its special tools */
+/* icons: the core's (Lucide + Studio) where one fits; Sketch's own drawings for its special tools */
 const GIC={keys:'<path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',fitx:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="8" x="7" y="8" rx="1"/>',pentool:'<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>',ruler:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',"pen":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path>","mark":"<path d=\"m9 11-6 6v3h9l3-3\"></path><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"></path>","plan":"<path d=\"M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z\"></path><path d=\"m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18\"></path><path d=\"m2.3 2.3 7.286 7.286\"></path><circle cx=\"11\" cy=\"11\" r=\"2\"></circle>","line":"<path d=\"M5 19L19 5\"/>","eraser":"<path d=\"m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21\"></path><path d=\"M22 21H7\"></path><path d=\"m5 11 9 9\"></path>","oval":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","rect":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect>","tri":"<path d=\"M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"></path>","undo":"<path d=\"M9 14 4 9l5-5\"></path><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"></path>","redo":"<path d=\"m15 14 5-5-5-5\"></path><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13\"></path>","trash":"<path d=\"M3 6h18\"></path><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"></path><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"></path><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"></line><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"></line>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle>","ref":"<path d=\"M18 22H4a2 2 0 0 1-2-2V6\"></path><path d=\"m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18\"></path><circle cx=\"12\" cy=\"8\" r=\"2\"></circle><rect width=\"16\" height=\"16\" x=\"6\" y=\"2\" rx=\"2\"></rect>","contrast":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 18a6 6 0 0 0 0-12v12z\"></path>","plus":"<path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path>","minus":"<path d=\"M5 12h14\"></path>","import":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"7 10 12 15 17 10\"></polyline><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"></line>","export":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"></line>","flag":"<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"></path><line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"></line>","next":"<path d=\"m9 18 6-6-6-6\"></path>","prev":"<path d=\"m15 18-6-6 6-6\"></path>","close":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","fit":"<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"></path><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"></path><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"></path><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"></path>","focus":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path>","sliders":"<line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"></line><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"></line><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"></line><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"></line><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"></line><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"></line><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"></line><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"></line><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"></line>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path>","rotR":"<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"></path><path d=\"M21 3v5h-5\"></path>","rotL":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path>","mirrorH":"<path d=\"m3 7 5 5-5 5V7\"></path><path d=\"m21 7-5 5 5 5V7\"></path><path d=\"M12 20v2\"></path><path d=\"M12 14v2\"></path><path d=\"M12 8v2\"></path><path d=\"M12 2v2\"></path>","mirrorV":"<path d=\"m17 3-5 5-5-5h10\"></path><path d=\"m17 21-5-5-5 5h10\"></path><path d=\"M4 12H2\"></path><path d=\"M10 12H8\"></path><path d=\"M16 12h-2\"></path><path d=\"M22 12h-2\"></path>","up":"<path d=\"m18 15-6-6-6 6\"></path>","down":"<path d=\"m6 9 6 6 6-6\"></path>","sidebar":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M15 3v18\"></path>","touch":"<path d=\"M22 14a8 8 0 0 1-8 8\"></path><path d=\"M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"></path><path d=\"M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1\"></path><path d=\"M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10\"></path><path d=\"M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"></path>","expand":"<polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","shrink":"<polyline points=\"4 14 10 14 10 20\"></polyline><polyline points=\"20 10 14 10 14 4\"></polyline><line x1=\"14\" x2=\"21\" y1=\"10\" y2=\"3\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","tools":"<path d=\"M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13\"></path><path d=\"m8 6 2-2\"></path><path d=\"m18 16 2-2\"></path><path d=\"m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17\"></path><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path>","list":"<path d=\"M3 6h18\"></path><path d=\"M7 12h10\"></path><path d=\"M10 18h4\"></path>","circ":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","circk":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path>","check":"<path d=\"M20 6 9 17l-5-5\"></path>","page":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M9 15h6\"></path><path d=\"M12 18v-6\"></path>","grid":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M3 15h18\"></path><path d=\"M9 3v18\"></path><path d=\"M15 3v18\"></path>","gsq":"<path d=\"M12 3v18\"></path><path d=\"M3 12h18\"></path><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect>","gnone":"<path d=\"M5 3a2 2 0 0 0-2 2\"></path><path d=\"M19 3a2 2 0 0 1 2 2\"></path><path d=\"M21 19a2 2 0 0 1-2 2\"></path><path d=\"M5 21a2 2 0 0 1-2-2\"></path><path d=\"M9 3h1\"></path><path d=\"M9 21h1\"></path><path d=\"M14 3h1\"></path><path d=\"M14 21h1\"></path><path d=\"M3 9v1\"></path><path d=\"M21 9v1\"></path><path d=\"M3 14v1\"></path><path d=\"M21 14v1\"></path>","magnet":"<path d=\"m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15\"></path><path d=\"m5 8 4 4\"></path><path d=\"m12 15 4 4\"></path>","vp":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"></line><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"></line><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"></line><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"></line>","shape":"<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"></path><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"></rect><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"></circle>","printer":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"></path><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"></path><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"></rect>","sheet":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M8 13h2\"></path><path d=\"M14 13h2\"></path><path d=\"M8 17h2\"></path><path d=\"M14 17h2\"></path>","save":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"></path><line x1=\"12\" x2=\"12\" y1=\"7\" y2=\"13\"></line><line x1=\"15\" x2=\"9\" y1=\"10\" y2=\"10\"></line>","grip":"<circle cx=\"12\" cy=\"9\" r=\"1\"></circle><circle cx=\"19\" cy=\"9\" r=\"1\"></circle><circle cx=\"5\" cy=\"9\" r=\"1\"></circle><circle cx=\"12\" cy=\"15\" r=\"1\"></circle><circle cx=\"19\" cy=\"15\" r=\"1\"></circle><circle cx=\"5\" cy=\"15\" r=\"1\"></circle>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"></circle><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"></path>","move":"<path d=\"M12 2v20\"></path><path d=\"m15 19-3 3-3-3\"></path><path d=\"m19 9 3 3-3 3\"></path><path d=\"M2 12h20\"></path><path d=\"m5 9-3 3 3 3\"></path><path d=\"m9 5 3-3 3 3\"></path>","frame":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"></line><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"></line><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"></line><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"></line>","ext":"<path d=\"M3 21L21 3\" stroke-dasharray=\"2.5 3\"/><circle cx=\"9\" cy=\"15\" r=\"1.6\"/><circle cx=\"15\" cy=\"9\" r=\"1.6\"/>","giso":"<path d=\"M12 3v18M4 7.5l16 9M4 16.5l16-9\"/>","gper":"<path d=\"M3 9h18\"/><circle cx=\"12\" cy=\"9\" r=\"1.5\"/><path d=\"M12 9L4 21M12 9l8 12M12 9l-3 12M12 9l3 12\"/>"};
 /* 4.2.0: Ortho (horizontal, vertical and 45°, like AutoCAD's Ortho): a right angle with its 45° line */
 GIC.ortho='<path d="M4 4v16h16"/><path d="M4 20 15 9"/>';
@@ -808,7 +808,7 @@ function deleteCourse(c){const exs=S.ex.filter(e=>e.course===c.id),st=S.st.filte
   save();renderAll();toast(L('حُذف المساق','Course deleted'))}
 /* from a row's press-and-hold menu «حذف»: a small confirm (the window's own «حذف» is two-step) */
 function confirmDelete(ex){Studio.sheet({title:L('حذف التمرين','Delete exercise'),body:`<div class="s-hint">${esc(L(`يُحذف «${ex.name}» وطلابه وصوره ودرجاته من هذا الجهاز. لا يمكن التراجع.`,`«${ex.name}», its students, images and grades are deleted from this device. This cannot be undone.`))}</div>`,del:{t:L('حذف التمرين','Delete exercise'),act:()=>deleteEx(ex)}})}
-function confirmDeleteCourse(c){Studio.sheet({title:L('حذف المساق','Delete course'),body:`<div class="s-hint">${esc(L(`يُحذف «${cName(c)}» وتمارينه وطلابه وصوره ودرجاته من هذا الجهاز. لا يمكن التراجع.`,`«${cName(c)}» and its exercises, students, images and grades are deleted from this device. This cannot be undone.`))}${mkOf(c)?' '+esc(L('المساق نفسه يبقى في Marks.','The course itself stays in Marks.')):''}</div>`,del:{t:L('حذف المساق','Delete course'),act:()=>deleteCourse(c)}})}
+function confirmDeleteCourse(c){Studio.sheet({title:L('حذف المساق','Delete course'),body:`<div class="s-hint">${esc(L(`يُحذف «${cName(c)}» وتمارينه وطلابه وصوره ودرجاته من هذا الجهاز. لا يمكن التراجع.`,`«${cName(c)}» and its exercises, students, images and grades are deleted from this device. This cannot be undone.`))}${mkOf(c)?' '+esc(L('المساق نفسه يبقى في Grade.','The course itself stays in Grade.')):''}</div>`,del:{t:L('حذف المساق','Delete course'),act:()=>deleteCourse(c)}})}
 function backup(){const cn=id=>{const c=S.co.find(x=>x.id===id);return c?c.name:''};
   saveFile('grade-backup.json',new Blob([JSON.stringify({v:3,app:APP_VER,co:S.co.map(c=>({name:c.name,chips:c.chips})),ex:S.ex.map(e=>({name:e.name,course:cn(e.course),sec:e.sec||'',final:e.final,crit:e.crit,qv:e.qv,items:e.items,itemPen:e.itemPen,qNext:e.qNext,mk:e.mk})),st:S.st.map(s=>({ex:(S.ex.find(e=>e.id===s.ex)||{}).name,folder:s.folder,sc:s.sc,q:s.q,qm:s.qm,note:s.note,notes:s.notes||[],rev:s.rev,rot:s.imgs.map(m=>m.rot||0),fh:s.imgs.map(m=>!!m.fh),fv:s.imgs.map(m=>!!m.fv),ann:Object.fromEntries(s.imgs.map((m,i)=>[i,s.ann[m.id]||[]]))}))})],{type:'application/json'}))}
 async function restore(file){try{const o=JSON.parse(await file.text());let n=0;const seen=new Set();
@@ -900,12 +900,12 @@ function openExport(){
 
 
 /* =====================================================================
-   Grade 4 — the interface on Studio Core
+   Sketch 4 — the interface on Studio Core
    ===================================================================== */
 const STR={
   tabCo:['مساقات','Courses'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
-  toMarks:['إرسال إلى Marks','Send to Marks'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Marks','Sends this exercise’s marks to its column in Marks'],
+  toMarks:['إرسال إلى Grade','Send to Grade'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Grade','Sends this exercise’s marks to its column in Grade'],
   addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
   rev:['للمراجعة','To review'],revD:['تذكير بالرجوع إلى هذا الطالب','A reminder to come back to this student'],
   addChip:['تعليق جديد','New comment'],addChipD:['يُضاف إلى التعليقات الجاهزة للمساق','Added to the course presets'],
@@ -941,7 +941,7 @@ function total(s,ex){if(s&&ex&&num(s.q)&&s.q>=0&&s.q<5){const F=num(ex.final)?ex
 function bandParts(s,ex){const t=total(s,ex);if(t.q){const it=ex.items||[],out=[`${QN[s.q][1]} · ${QN[s.q][0]}: ${fmt(qVals(ex)[s.q])}`];(s.qm||[]).filter(i=>i<it.length).forEach(i=>out.push(`− ${fmt(itemPen(ex))} ${it[i]}`));return out}
   return ex.crit.map(cr=>`${cr.name}: ${num(s.sc[cr.id])?fmt(s.sc[cr.id]):'—'}/${fmt(cr.max)}`)}
 
-/* ---------- dialogs and progress (older Grade dialogs, drawn with the core look) ---------- */
+/* ---------- dialogs and progress (older Sketch dialogs, drawn with the core look) ---------- */
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(m);fillIcons(m);
   m.addEventListener('click',e=>{if(e.target===m&&!m.dataset.busy&&m.querySelector('.mh'))m.remove()});return m}
 function busy(msg){const m=modal(`<h2 id="bt">${esc(msg)}</h2><div class="bprog"><i id="bb"></i></div><div class="small" id="bs"></div>`);m.dataset.busy='1';return{set(t,sub,f){$('#bt',m).textContent=t;$('#bs',m).textContent=sub||'';if(f!=null)$('#bb',m).style.width=(f*100)+'%'},close(){m.remove()}}}
@@ -962,7 +962,7 @@ function exProg(ex){const all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)),done=all
 function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo();
   /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
   /* no title row and no divider: the tree starts at the top of the card; a course's settings open from its press-and-hold menu (user 2026-12-10) */
-  /* courses tab (user 2026-12-11): only «+ مساق» at the top (end side) and the tree; the exercise's progress and Marks button live in the grading tab */
+  /* courses tab (user 2026-12-11): only «+ مساق» at the top (end side) and the tree; the exercise's progress and Grade button live in the grading tab */
   const h=`<div class="s-sec"><div class="co-add"><button class="btn" data-act="newCo">${Studio.ic('plus')}<span>${esc(L('مساق','Course'))}</span></button></div><div id="coTree"></div></div>`;
   nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);renderSt();renderExHead()}
 /* students of the exercise, with previous / next and the student's images: the «الطلاب» tab of the Properties (core rule 18) */
@@ -974,14 +974,14 @@ function renderSt(){const nb=$('#stBody'),ex=curEx(),keep=$('.stl',nb),sy=keep?k
     `<div class="s-list stl">${v.map(x=>{const t=total(x,ex),on=x.id===S.cur.st;return `<button class="s-li${on?' on':''}${hasFiles(x)?'':' nofile'}" data-st="${x.id}"><span class="mk${x.rev&&!t.all?' rv':''}">${t.all?'✓':x.rev?'⚑':''}</span><span class="l" dir="auto">${esc(x.name)}</span><span class="n">${hasFiles(x)?(t.all?fmt(t.fin):''):esc(L('بلا ملف','no file'))}</span></button>`}).join('')||`<div class="s-hint" style="padding:0 8px">${esc(L('لا أحد في هذه القائمة','Nobody in this list'))}</div>`}</div>`,0,'n-st')}
   nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);
   const st=$('.stl',nb);if(st){st.scrollTop=sy;const on=$('.s-li.on',st);if(on&&!keep)on.scrollIntoView({block:'nearest'})}}
-/* the tree comes from Marks (organize-inbox/marks-index.json: insts, terms, courses); a Grade course is matched to a Marks
-   course by c.mk, then by an exercise linked to one of its columns, then by code or name. Grade-only courses stand at the top level. */
+/* the tree comes from Grade (organize-inbox/marks-index.json: insts, terms, courses); a Sketch course is matched to a Grade
+   course by c.mk, then by an exercise linked to one of its columns, then by code or name. Sketch-only courses stand at the top level. */
 const IDXK='grade-mkidx';let MKI=null;try{MKI=JSON.parse(localStorage.getItem(IDXK)||'null')}catch(e){}
-/* Marks marks a batch it refused (course not open to assistants, or locked): done.rejected 'closed' | 'locked'; Grade shows it on the exercise */
+/* Grade marks a batch it refused (course not open to assistants, or locked): done.rejected 'closed' | 'locked'; Sketch shows it on the exercise */
 async function checkRejected(){const B=busOf();if(!S.ex.some(e=>e.mkSent&&e.mkSent.id&&!e.mkSent.rej))return;let o=null;try{const f=await Studio.ghFile(B.inn,B.repo||undefined);o=f.text?JSON.parse(f.text):null}catch(e){return}
   const R=new Map(((o&&o.batches)||[]).filter(x=>x.done&&x.done.rejected).map(x=>[x.id,x.done.rejected]));let n=0;
   for(const e of S.ex){const k=e.mkSent&&R.get(e.mkSent.id);if(k&&!e.mkSent.rej){e.mkSent.rej=k;n++}}
-  if(n){save();renderNav();toast(L('رفض Marks درجات تمرين: المساق غير مفتوح للمساعدين أو مقفل','Marks refused an exercise\'s marks: the course is not open to assistants, or locked'))}}
+  if(n){save();renderNav();toast(L('رفض Grade درجات تمرين: المساق غير مفتوح للمساعدين أو مقفل','Grade refused an exercise\'s marks: the course is not open to assistants, or locked'))}}
 async function loadIdx(){if(!navigator.onLine||!Studio.gh().token)return;setTimeout(checkRejected,2000);try{const o=await readIdx();if(!o)return;if(MKI&&MKI.at===o.at)return;MKI=o;localStorage.setItem(IDXK,JSON.stringify(o));if(started)renderNav()}catch(e){}}
 const nrm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
 function mkOf(c){const L2=(MKI&&MKI.courses)||[];if(c.mk&&L2.some(m=>m.id===c.mk))return c.mk;
@@ -989,7 +989,7 @@ function mkOf(c){const L2=(MKI&&MKI.courses)||[];if(c.mk&&L2.some(m=>m.id===c.mk
   const n=nrm(c.name);if(!n)return null;const m=L2.find(m=>(m.code&&nrm(m.code)===n)||(m.name&&nrm(m.name)===n)||(m.code&&m.name&&nrm(m.code+' '+m.name)===n));return m?m.id:null}
 function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co){const m=mkOf(c);if(m&&!gOf[m])gOf[m]=c}
   const used=new Set(Object.values(gOf).map(c=>c.id)),cnt=c=>{const n=S.ex.filter(e=>e.course===c.id).length;return n||''};
-  /* sections (الشعب) under a course: Marks' secs and the ones its Grade exercises carry (user decision 2026-12-10) */
+  /* sections (الشعب) under a course: Grade's secs and the ones its Sketch exercises carry (user decision 2026-12-10) */
   /* exercises are rows of the tree too, under their section or straight under the course (user 2026-12-10) */
   const exNode=e=>{const pr=exProg(e);return{id:'e:'+e.id,ic:'clipboard-check',t:e.short||e.name,n:pr.all?pr.done+'/'+pr.all:''}};
   /* sections are not a level of the tree: an exercise belongs to the course; sections filter the students (user 2026-12-10) */
@@ -1011,14 +1011,14 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   return out}
 function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes();
   if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
-  /* institutions and terms are set in Marks (it owns the tree), so here they only fold */
+  /* institutions and terms are set in Grade (it owns the tree), so here they only fold */
   const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
   Studio.tree(el,nodes,{key:'grade',sel:S.cur.pad?'p:'+S.cur.img:ex?'e:'+ex.id:co?'g:'+co.id:null,
     menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
       return k==='g:'?[{...set[0],act:()=>courseSettings(id)},'-',{...del,act:()=>{const c=S.co.find(x=>x.id===id);if(c)confirmDeleteCourse(c)}}]
         :k==='p:'?[{...del,act:()=>deletePage(+id)}]
         :k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}},{ic:'move',t:L('نقل','Move'),act:()=>moveMenu(id,el.querySelector(`[data-tid="e:${id}"]`)||el)},'-',{...del,act:()=>{const x=S.ex.find(e=>e.id===id);if(x)confirmDelete(x)}}]:[]},
-    /* drag an exercise onto another course to move it (user 2026-12-10); nothing else moves here (Marks owns the tree) */
+    /* drag an exercise onto another course to move it (user 2026-12-10); nothing else moves here (Grade owns the tree) */
     canDrop:(nd,t)=>nd.id.startsWith('e:')&&!!t&&/^[gm]:/.test(t.id)&&t.id!=='g:'+((S.ex.find(x=>x.id===nd.id.slice(2))||{}).course),
     onMove:(nd,t)=>{if(t)moveEx(nd.id.slice(2),t.id)},
     onPick:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);
@@ -1029,7 +1029,7 @@ function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes(
 /* the section filter above the students: only when the exercise's students come from more than one section (core .s-seg) */
 function secSegHtml(ex){const L2=secsOfEx(ex);if(L2.length<2){if(S.cur.sec&&!L2.includes(S.cur.sec))S.cur.sec=null;return''}
   return `<div class="s-seg" id="secSeg">${['',...L2].map(x=>`<button data-v="${esc(x)}" class="${(S.cur.sec||'')===x?'on':''}">${esc(x||L('الكل','All'))}</button>`).join('')}</div>`}
-/* move an exercise to another course: «m:» is a Marks course with no Grade course yet (made now); its section is read again */
+/* move an exercise to another course: «m:» is a Grade course with no Sketch course yet (made now); its section is read again */
 function courseFor(tid){const k=tid.slice(0,2),id=tid.slice(2);if(k==='g:')return S.co.find(c=>c.id===id)||null;
   const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return null;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);return c}
 function moveEx(id,tid){const ex=S.ex.find(x=>x.id===id),c=ex&&courseFor(tid);if(!c||ex.course===c.id)return;
@@ -1039,7 +1039,7 @@ function moveMenu(id,at){const ex=S.ex.find(x=>x.id===id);if(!ex)return;const it
   (function walk(L2){for(const n of L2){if(/^[gm]:/.test(n.id)&&n.id!=='g:'+ex.course)items.push({v:n.id,t:n.t+(n.n?' · '+n.n:'')});if(n.kids&&!/^[gm]:/.test(n.id))walk(n.kids)}})(treeNodes());
   if(!items.length){toast(L('لا مساق آخر','No other course'));return}Studio.select(at,items,'',v=>moveEx(id,v))}
 function openEx(id){const e=S.ex.find(x=>x.id===id);if(!e||(S.cur.ex===id&&!S.cur.pad))return;S.cur.pad=false;S.cur.sec=null;S.cur.co=e.course;S.cur.ex=id;const f=firstSt();S.cur.st=f?f.id:null;S.cur.img=0;save();renderAll()}
-/* sections come from the Marks roster (marks-index courses[].stu {sid,name,sec}): a student is found by id, then by name */
+/* sections come from the Grade roster (marks-index courses[].stu {sid,name,sec}): a student is found by id, then by name */
 const nrmName=x=>String(x||'').normalize('NFKC').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
 const RCACHE=new Map();
 function roster(cid){const c=S.co.find(x=>x.id===cid),mid=c&&mkOf(c),m=mid&&((MKI&&MKI.courses)||[]).find(x=>x.id===mid);if(!m)return null;
@@ -1075,7 +1075,7 @@ const INF=txt=>Studio.inf(txt);
 function updUndo(){const hu=$('#hUndo'),hr=$('#hRedo');if(hu)hu.disabled=!V.hist.length;if(hr)hr.disabled=!V.fut.length}
 /* grading tab, top (user 2026-12-11): the exercise's progress and the send-to-Marks button, then the student with ↑ ↓ and flag, and the student's images */
 function exHeadHtml(ex){if(!ex)return'';const pr=exProg(ex),sent=ex.mkSent?new Date(ex.mkSent.at):null;
-  const sub=pr.done+'/'+pr.all+(ex.sec?' · '+L('شعبة ','Section ')+ex.sec:'')+(sent?L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')+(ex.mkSent.rej?L(' · رفضه Marks (',' · refused by Marks (')+(ex.mkSent.rej==='locked'?L('مقفل','locked'):L('غير مفتوح','not open'))+')':''):'');
+  const sub=pr.done+'/'+pr.all+(ex.sec?' · '+L('شعبة ','Section ')+ex.sec:'')+(sent?L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')+(ex.mkSent.rej?L(' · رفضه Grade (',' · refused by Grade (')+(ex.mkSent.rej==='locked'?L('مقفل','locked'):L('غير مفتوح','not open'))+')':''):'');
   return `<div class="s-st"><span class="n s-trim" dir="auto">${esc(ex.name)}</span><span class="sp"></span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div><div class="prog"><i style="width:${pr.pc}%"></i></div><div class="s-hint">${esc(sub)}</div>`}
 function renderExHead(){const el=$('#exHead');if(!el)return;el.innerHTML=exHeadHtml(curEx());el.hidden=!el.innerHTML;fillIcons(el);Studio.apply(el);updMarksBtn()}
 function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec" id="exHead"${ex&&!S.cur.pad?'':' hidden'}>${ex&&!S.cur.pad?exHeadHtml(ex):''}</div><div class="s-sec"><div class="s-st"><span class="n big s-trim" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('arrow-up','prevSt','prevSt')}${B('arrow-down','nextSt','nextSt')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}</div><div class="imgs" id="imgsBox">${imgsHtml()}</div></div>`;
@@ -1154,7 +1154,7 @@ async function recStart(){if(REC)return;if(!window.MediaRecorder||!HTMLCanvasEle
   mr.onstop=async()=>{const r=REC;REC=null;cancelAnimationFrame(r.raf);if(r.mic)r.mic.getTracks().forEach(t=>t.stop());vs.getTracks().forEach(t=>t.stop());renderBar();
     const type=(r.mime||'video/mp4').split(';')[0],blob=new Blob(r.parts,{type}),ext=type.includes('webm')?'webm':'mp4';
     if(!blob.size){toast(L('التسجيل فارغ','The recording is empty'));return}
-    const s=curSt(),nm=S.cur.pad?L('صفحة ','Page ')+(S.cur.img+1):(s&&s.name)||'Grade',d=new Date(),ts=d.toISOString().slice(0,16).replace(/[-:T]/g,'');
+    const s=curSt(),nm=S.cur.pad?L('صفحة ','Page ')+(S.cur.img+1):(s&&s.name)||'Sketch',d=new Date(),ts=d.toISOString().slice(0,16).replace(/[-:T]/g,'');
     await saveFile(`${safe(nm)}_${ts}.${ext}`,blob)};
   mr.start(1000);renderBar();toast(L('بدأ التسجيل','Recording'))}
 function recStop(){if(REC&&REC.mr.state!=='inactive')REC.mr.stop()}
@@ -1244,21 +1244,21 @@ function openAppSettings(){const body=Studio.setRow({label:L('الرسم بال�
   const sh=Studio.settings({body});const f=$('#setFing',sh);if(f)f.addEventListener('change',e=>{V.fingers=!!(e.detail&&e.detail.value);UI.fingers=V.fingers;uiSave()});const q=$('#setRecQ',sh);if(q)q.addEventListener('change',e=>{UI.recQ=e.detail&&e.detail.value||'480';uiSave()});const fr=$('#setRecF',sh);if(fr)fr.addEventListener('change',e=>{UI.recFps=e.detail&&e.detail.value||'12';uiSave()})}
 /* «سحب من مودل» (4.11.0): a core window (Studio.sheet) with an x, not a separate page that has no way back in the installed app */
 function openPull(){const src=new URL('moodle-pull.js',location.href).href;
-  const code=`javascript:(function(){var s=document.createElement('script');s.src='${src}?v='+Date.now();s.onerror=function(){alert('تعذّر تحميل أداة Grade. ربما يمنع مودل تحميلها، أخبر Claude.')};document.body.appendChild(s)})();`;
+  const code=`javascript:(function(){var s=document.createElement('script');s.src='${src}?v='+Date.now();s.onerror=function(){alert('تعذّر تحميل أداة Sketch. ربما يمنع مودل تحميلها، أخبر Claude.')};document.body.appendChild(s)})();`;
   const st=(n,t)=>`<div class="s-hint"><b>${n}.</b> ${t}</div>`;
-  const body=`<div class="s-hint">${esc(L('زر في مفضلة Safari يسحب كل تسليمات التمرين من مودل بحسابك المفتوح هناك، في ملف ZIP تستورده في Grade. لا يغيّر شيئًا في مودل.','A Safari bookmark that pulls all of an exercise\'s submissions from Moodle with the account you are signed in with, as a ZIP to import into Grade. It changes nothing in Moodle.'))}</div>
+  const body=`<div class="s-hint">${esc(L('زر في مفضلة Safari يسحب كل تسليمات التمرين من مودل بحسابك المفتوح هناك، في ملف ZIP تستورده في Sketch. لا يغيّر شيئًا في مودل.','A Safari bookmark that pulls all of an exercise\'s submissions from Moodle with the account you are signed in with, as a ZIP to import into Sketch. It changes nothing in Moodle.'))}</div>
    <label class="s-field"><span class="k">${esc(L('كود الزر','Bookmark code'))}</span><input id="pCode" type="text" readonly dir="ltr" value="${esc(code)}"></label>
    ${st(1,esc(L('اضغط «نسخ».','Tap «Copy».')))}
-   ${st(2,esc(L('في Safari أضف أي صفحة إلى المفضلة. ثم افتح المفضلة ← تعديل، واضغط الإشارة: سمّها «Grade · سحب»، وامسح عنوانها والصق الكود مكانه، ثم تم.','In Safari, bookmark any page. Then open Bookmarks → Edit, tap the bookmark, name it «Grade · Pull», replace its address with the code, then Done.')))}
-   ${st(3,esc(L('في مودل افتح التمرين ← عرض جميع التسليمات (واختر «الكل» في عدد الصفوف)، ثم اضغط «Grade · سحب» من المفضلة.','In Moodle open the exercise → View all submissions (choose «All» per page), then tap «Grade · Pull» in Bookmarks.')))}
+   ${st(2,esc(L('في Safari أضف أي صفحة إلى المفضلة. ثم افتح المفضلة ← تعديل، واضغط الإشارة: سمّها «Sketch · سحب»، وامسح عنوانها والصق الكود مكانه، ثم تم.','In Safari, bookmark any page. Then open Bookmarks → Edit, tap the bookmark, name it «Sketch · Pull», replace its address with the code, then Done.')))}
+   ${st(3,esc(L('في مودل افتح التمرين ← عرض جميع التسليمات (واختر «الكل» في عدد الصفوف)، ثم اضغط «Sketch · سحب» من المفضلة.','In Moodle open the exercise → View all submissions (choose «All» per page), then tap «Sketch · Pull» in Bookmarks.')))}
    ${st(4,esc(L('اضغط «حفظ ZIP لكل التسليمات» وانتظر حتى ينتهي، ثم استورد الملف هنا: ≡ ← استيراد ZIP من مودل.','Tap «Save ZIP of all submissions» and wait, then import the file here: ≡ → Import a Moodle ZIP.')))}`;
   Studio.sheet({title:L('سحب من مودل','Pull from Moodle'),body,
     foot:`<span class="sp"></span><button class="s-btn w dark" id="pCopy">${esc(L('نسخ','Copy'))}</button><button class="s-btn w" data-x>${esc(L('إغلاق','Close'))}</button>`,
     onOpen:d=>{$('#pCopy',d).onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(_){const i=$('#pCode',d);i.focus();i.select();try{ok=document.execCommand('copy')}catch(__){}}
       toast(ok?L('نُسخ الكود','Code copied'):L('تعذّر النسخ، انسخه من الخانة','Could not copy; copy it from the field'))}}})}
-/* ---------- Send to Marks (Studio bus: organize-inbox repo, marks-index.json + marks-in.json; see handoff/STUDIO_BUS_v1.md) ---------- */
-/* two buses (Marks 2.5.0): the owner's key reads organize-inbox (marks-index.json, marks-in.json); an assistant's key sees only the private
-   marks-bus repo (index.json with the courses open to assistants, in.json). A key that can't see organize-inbox gets 404 there, so Grade falls back to marks-bus. */
+/* ---------- Send to Grade (Studio bus: organize-inbox repo, marks-index.json + marks-in.json; see handoff/STUDIO_BUS_v1.md) ---------- */
+/* two buses (Grade 2.5.0): the owner's key reads organize-inbox (marks-index.json, marks-in.json); an assistant's key sees only the private
+   marks-bus repo (index.json with the courses open to assistants, in.json). A key that can't see organize-inbox gets 404 there, so Sketch falls back to marks-bus. */
 const BUSES={inbox:{repo:null,idx:'marks-index.json',inn:'marks-in.json'},bus:{repo:'marks-bus',idx:'index.json',inn:'in.json'}};
 const busOf=()=>BUSES[localStorage.getItem('grade-bus')==='bus'?'bus':'inbox'];
 async function readIdx(){for(const k of['inbox','bus']){const B=BUSES[k];let f=null;try{f=await Studio.ghFile(B.idx,B.repo||undefined)}catch(e){continue}
@@ -1270,42 +1270,42 @@ function mkUnsent(ex){const r=mkRows(ex);return r.length>0&&(!ex.mkSent||ex.mkSe
 function updMarksBtn(){const b=$('#bMarks'),ex=curEx();if(!b)return;b.disabled=!ex;let d=b.querySelector('.dot');const want=ex&&exComplete(ex)&&mkUnsent(ex);if(want&&!d){d=document.createElement('span');d.className='dot';b.appendChild(d)}else if(!want&&d)d.remove()}
 const reminded=new Set();
 function remindMarks(){updMarksBtn();const ex=curEx();if(!ex||reminded.has(ex.id)||!exComplete(ex)||!mkUnsent(ex))return;reminded.add(ex.id);
-  toast(L('اكتمل تصحيح التمرين','Exercise fully graded'),[[L('إرسال إلى Marks','Send to Marks'),sendMarks]])}
+  toast(L('اكتمل تصحيح التمرين','Exercise fully graded'),[[L('إرسال إلى Grade','Send to Grade'),sendMarks]])}
 async function ghTry(fn){for(let k=0;k<3;k++){try{return await fn()}catch(e){if((e.status!==409&&e.status!==422)||k===2)throw e}}}
 async function pushBatch(b){const B=busOf();await ghTry(async()=>{const f=await Studio.ghFile(B.inn,B.repo||undefined);let o={batches:[]};try{if(f.text)o=JSON.parse(f.text)}catch(e){}o.batches=(o.batches||[]).filter(x=>x.id!==b.id);
-  /* keep the file small: drop batches Marks has finished more than 30 days ago */
+  /* keep the file small: drop batches Grade has finished more than 30 days ago */
   const old=Date.now()-30*864e5;o.batches=o.batches.filter(x=>!(x.done&&Date.parse(x.done.at||0)<old));o.batches.push(b);
-  return Studio.ghPut(B.inn,JSON.stringify(o,null,1),f.sha,'Grade → Marks: '+(b.ex&&b.ex.name||''),B.repo||undefined)})}
+  return Studio.ghPut(B.inn,JSON.stringify(o,null,1),f.sha,'Sketch → Grade: '+(b.ex&&b.ex.name||''),B.repo||undefined)})}
 async function retryPending(){if(!navigator.onLine||!Studio.gh().token)return;for(const ex of S.ex){if(!ex.mkPend)continue;try{await pushBatch(ex.mkPend);ex.mkSent={id:ex.mkPend.id,at:ex.mkPend.at,sig:ex.mkPend.sig,n:ex.mkPend.rows.length};delete ex.mkPend;save();renderNav();updMarksBtn()}catch(e){}}}
 addEventListener('online',()=>setTimeout(retryPending,1500));
-/* the exercise's Marks column (user 2026-12-11: linked in the exercise settings, not in the send window) */
+/* the exercise's Grade column (user 2026-12-11: linked in the exercise settings, not in the send window) */
 const needKey=()=>{if(Studio.gh().token)return false;toast(L('أضف مفتاح GitHub من الإعدادات','Add the GitHub key in Settings'),[[L('مفتاح GitHub','GitHub key'),()=>Studio.ghKey({})]]);return true};
 /* the column field of the exercise window; it edits the window's draft (d.mk), kept only on «حفظ» */
-const mkLinkHtml=d=>`<div class="s-field ex-mk"><span class="k">${esc(L('العمود في Marks','Marks column'))}</span><button type="button" class="ex-pick" id="kPick">${esc(d.mk?(d.mk.cname+' · '+d.mk.colname):L('اختر…','Choose…'))}</button>${d.mk?`<button type="button" class="s-btn" id="kUnlink" data-ic="x" data-tk="unlink"></button>`:''}</div>`;
+const mkLinkHtml=d=>`<div class="s-field ex-mk"><span class="k">${esc(L('العمود في Grade','Grade column'))}</span><button type="button" class="ex-pick" id="kPick">${esc(d.mk?(d.mk.cname+' · '+d.mk.colname):L('اختر…','Choose…'))}</button>${d.mk?`<button type="button" class="s-btn" id="kUnlink" data-ic="x" data-tk="unlink"></button>`:''}</div>`;
 async function mkLinkClick(b,d,m){const redraw=()=>{const f=$('#mkFld',m);if(f){f.innerHTML=mkLinkHtml(d);fillIcons(f);Studio.apply(f)}};
     if(b.id==='kUnlink'){d.mk=null;redraw();return true}
     if(b.id==='kPick'){if(needKey())return true;
       b.disabled=true;let idx=null;try{idx=await readIdx();if(idx){MKI=idx;localStorage.setItem(IDXK,JSON.stringify(idx))}}catch(err){}b.disabled=false;
       const cols=[];(idx&&idx.courses||[]).forEach(c=>(c.cols||[]).forEach(col=>cols.push({v:c.id+'|'+col.id,t:(c.name||c.code||'')+' · '+(col.name||'')+(col.max?' ('+col.max+')':''),c,col})));
-      if(!cols.length){toast(L('لم تصل قائمة المساقات من Marks بعد. افتح Marks مرة بعد تحديثه لينشرها.','The course list from Marks has not arrived yet. Open Marks once after its update so it publishes it.'));return true}
+      if(!cols.length){toast(L('لم تصل قائمة المساقات من Grade بعد. افتح Grade مرة بعد تحديثه لينشرها.','The course list from Grade has not arrived yet. Open Grade once after its update so it publishes it.'));return true}
       Studio.select(b,cols,d.mk?d.mk.course+'|'+d.mk.col:'',(v,it)=>{d.mk={course:it.c.id,col:it.col.id,cname:it.c.name||it.c.code||'',colname:it.col.name||''};redraw()});return true}
   return false}
 function sendMarks(){const ex=curEx();if(!ex){toast(L('اختر تمرينًا أولًا','Choose an exercise first'));return}
   const rows=mkRows(ex),all=S.st.filter(s=>s.ex===ex.id&&hasFiles(s)).length;
-  const m=modal(`<div class="mh"><h2>${L('إرسال إلى Marks','Send to Marks')}</h2><button class="ib" id="kX"${T(L('إغلاق','Close'),'')}>${ic('close')}</button></div>
+  const m=modal(`<div class="mh"><h2>${L('إرسال إلى Grade','Send to Grade')}</h2><button class="ib" id="kX"${T(L('إغلاق','Close'),'')}>${ic('close')}</button></div>
    <div>${esc(exLabel(ex))}</div><div class="small">${L(`${rows.length} من ${all} طالبًا اكتمل تصحيحهم؛ تُرسل درجاتهم فقط، من ${fmt(num(ex.final)?ex.final:10)}.`,`${rows.length} of ${all} students fully graded; only their marks are sent, out of ${fmt(num(ex.final)?ex.final:10)}.`)}</div>
-   <div class="small">${esc(ex.mk?L('العمود في Marks: ','Column in Marks: ')+ex.mk.cname+' · '+ex.mk.colname:L('غير مرتبط بعمود. يُربط من إعدادات التمرين، وبلا ربط يسألك Marks عن العمود عند الاستلام.','Not linked to a column. Link it in the exercise settings; without a link, Marks asks for the column when it receives the marks.'))}</div>
-   <div class="small">${L('تصل الدرجات إلى Marks عند فتحه، ويضعها في العمود المرتبط. لا يكتب Marks فوق درجة أدخلتها بيدك دون أن يسألك.','The marks reach Marks when you open it, and go into the linked column. Marks never writes over a mark you typed without asking.')}</div>
+   <div class="small">${esc(ex.mk?L('العمود في Grade: ','Column in Grade: ')+ex.mk.cname+' · '+ex.mk.colname:L('غير مرتبط بعمود. يُربط من إعدادات التمرين، وبلا ربط يسألك Grade عن العمود عند الاستلام.','Not linked to a column. Link it in the exercise settings; without a link, Grade asks for the column when it receives the marks.'))}</div>
+   <div class="small">${L('تصل الدرجات إلى Grade عند فتحه، ويضعها في العمود المرتبط. لا يكتب Grade فوق درجة أدخلتها بيدك دون أن يسألك.','The marks reach Grade when you open it, and go into the linked column. Grade never writes over a mark you typed without asking.')}</div>
    <div class="row"><span style="flex:1"></span><button class="btn dark" id="kSend" ${rows.length?'':'disabled'}>${Studio.ic('send')}${L('إرسال','Send')}</button></div>`);
   /* the key lives only in Settings (core 1.16.0 rule 12); without it, a toast opens the key window */
   m.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='kX'){m.remove();return}
     if(b.id==='kSend'){const r=mkRows(ex);if(!r.length)return;
-      const batch={id:uid(),from:'Grade',ver:APP_VER,at:new Date().toISOString(),course:cName(courseOf(ex)),ex:{name:ex.name,short:ex.short||''},link:ex.mk?{course:ex.mk.course,col:ex.mk.col,cname:ex.mk.cname,colname:ex.mk.colname}:null,max:num(ex.final)?ex.final:10,rows:r,done:null};
+      const batch={id:uid(),from:'Sketch',ver:APP_VER,at:new Date().toISOString(),course:cName(courseOf(ex)),ex:{name:ex.name,short:ex.short||''},link:ex.mk?{course:ex.mk.course,col:ex.mk.col,cname:ex.mk.cname,colname:ex.mk.colname}:null,max:num(ex.final)?ex.final:10,rows:r,done:null};
       batch.sig=mkSig(r);
       if(needKey())return;
       b.disabled=true;b.textContent=L('جارٍ الإرسال…','Sending…');
-      try{await pushBatch(batch);ex.mkSent={id:batch.id,at:batch.at,sig:batch.sig,n:r.length};delete ex.mkPend;save();m.remove();renderNav();updMarksBtn();toast(L(`أُرسلت درجات ${r.length} طالبًا إلى Marks`,`Sent ${r.length} marks to Marks`))}
+      try{await pushBatch(batch);ex.mkSent={id:batch.id,at:batch.at,sig:batch.sig,n:r.length};delete ex.mkPend;save();m.remove();renderNav();updMarksBtn();toast(L(`أُرسلت درجات ${r.length} طالبًا إلى Grade`,`Sent ${r.length} marks to Grade`))}
       catch(err){ex.mkPend=batch;save();m.remove();toast(L('تعذّر الإرسال الآن؛ سيُعاد تلقائيًا عند توفر الإنترنت','Could not send now; it will retry when online'))}}})}
 
 /* ---------- keyboard shortcuts ---------- */
@@ -1393,7 +1393,7 @@ $('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const 
 
 /* ---------- start ---------- */
 let started=false;
-Studio.init({app:'Grade',ver:APP_VER,keys:KEYS,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
+Studio.init({app:'Sketch',ver:APP_VER,keys:KEYS,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
   onLang:()=>{if(started){renderNav();renderPanel();renderBar();if(!V.zoomed)fitView();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','pc','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
