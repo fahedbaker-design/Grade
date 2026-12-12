@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Sketch</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.1">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.2">
 <style>
 /* Sketch 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Sketch layout classes are kept and drawn with the core's colours and sizes. */
@@ -20,6 +20,7 @@
 /* ---- workspace: the plate ---- */
 #stage{touch-action:none;direction:ltr;background:var(--canvas)}
 #sheet{position:absolute;left:0;top:0;transform-origin:0 0}
+#nbr{position:absolute;inset:0;pointer-events:none;overflow:hidden}#nbr>img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-select:none}
 #pic,#grid{position:absolute;left:0;top:0;display:block;max-width:none;-webkit-user-drag:none}
 #pic{box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 2px 10px rgba(0,0,0,.08)}
 #hl,#ink{position:absolute;inset:0;width:100%;height:100%;display:block}#ink{z-index:3}#hl{z-index:1;mix-blend-mode:multiply}
@@ -151,7 +152,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 <div class="s-app" id="app">
   <div class="s-stage" id="stage">
     <canvas id="gbg"></canvas>
-    <div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
+    <div id="nbr"></div><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
     <canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas>
     <div class="empty" id="empty"></div>
     <!-- the file's info sits on the plate area, at its end corner (left in Arabic, right in English; user 2026-12-11), not in Settings -->
@@ -177,12 +178,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.20.1"></script>
-<script src="../Studio-core/1/studio.js?v=1.20.1"></script>
+<script src="../Studio-core/1/icons.js?v=1.20.2"></script>
+<script src="../Studio-core/1/studio.js?v=1.20.2"></script>
 
 <script>
 'use strict';
-const APP_VER='4.23.0';
+const APP_VER='4.24.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -443,8 +444,26 @@ const SHAPES=[['oval','Circle'],['rect','Square'],['tri','Triangle']];
 const stage=$('#stage'),sheet=$('#sheet'),pic=$('#pic'),ink=$('#ink'),pts=new Map();
 let loadTok=0,gest=null,drawing=null,raf=0,erasedSnap=false;
 const rotOf=()=>{const im=curIm();return(im&&im.rot)||0};
+/* 4.24.0 (user 2026-12-12): all the student's images side by side in the workspace, in reading order, scaled to the open image's height.
+   The open (active) image keeps all the tools; the others are drawn with their marks, and touching one with the pen makes it the open image in place. */
+function nbLayout(){const st=curSt();if(!st||S.cur.pad||!V.iw||st.imgs.length<2)return[];const a=S.cur.img,rtl=document.documentElement.dir==='rtl',dir=rtl?-1:1;
+  const disp=im=>{const q=((im.rot||0)%180)!==0;return q?[im.h,im.w]:[im.w,im.h]},[dwa,dha]=disp(curIm()||{w:V.iw,h:V.ih}),g=dha*.06,cy=V.ih/2;
+  const L2=st.imgs.map((im,i)=>{const[dw,dh]=disp(im),k=i===a?1:dha/(dh||1);return{i,im,k,W:dw*k,H:dha}});
+  L2[a].cx=V.iw/2;for(let i=a+1;i<L2.length;i++){const p=L2[i-1];L2[i].cx=p.cx+dir*(p.W/2+g+L2[i].W/2)}for(let i=a-1;i>=0;i--){const p=L2[i+1];L2[i].cx=p.cx-dir*(p.W/2+g+L2[i].W/2)}
+  for(const n of L2){n.cy=cy;const im=n.im;n.M=new DOMMatrix().translate(n.cx,cy).rotate(im.rot||0).scale((im.fh?-1:1)*n.k,(im.fv?-1:1)*n.k).translate(-im.w/2,-im.h/2)}
+  return L2}
+const NBI=new Map();
+function updNbr(){const box=$('#nbr');if(!box)return;const L2=nbLayout().filter(n=>n.i!==S.cur.img),keep=new Set();V.nb=L2;
+  const base=new DOMMatrix().translate(V.tx,V.ty).scale(V.sc);
+  for(const n of L2){let el=NBI.get(n.im.id);if(!el){el=document.createElement('img');el.alt='';el.draggable=false;NBI.set(n.im.id,el);imgUrl(n.im.id).then(u=>{el.src=u}).catch(()=>{})}
+    keep.add(n.im.id);if(el.parentNode!==box)box.appendChild(el);el.style.width=n.im.w+'px';el.style.height=n.im.h+'px';el.style.filter=pic.style.filter;el.style.transform=base.multiply(n.M).toString()}
+  for(const[id,el]of[...NBI])if(!keep.has(id)){el.remove();NBI.delete(id)}}
+/* which neighbour image is under a screen point (stage coordinates) */
+function nbHit(x,y){if(!V.nb||!V.nb.length)return null;const wx=(x-V.tx)/V.sc,wy=(y-V.ty)/V.sc;for(const n of V.nb)if(Math.abs(wx-n.cx)<=n.W/2&&Math.abs(wy-n.cy)<=n.H/2)return n;return null}
+/* make a neighbour the open image without moving it on screen */
+async function openNb(n){const sx=V.tx+V.sc*n.cx,sy=V.ty+V.sc*n.cy,sc=V.sc*n.k;V.keep={sx,sy,sc};S.cur.img=n.i;save();await loadView();renderThumbs()}
 /* rotation and both flips are stored with the image and baked into exported files */
-function applyT(){queueMicrotask(()=>{drawGrid();placeFrame()});{const z=$('#zoomTx');if(z)z.textContent=(V.iw&&V.fit?Math.round(V.sc/V.fit*100):100)+'%'}if(typeof redraw==='function')redraw();const im=curIm(),cx=V.iw/2,cy=V.ih/2;sheet.style.setProperty('--inv',String(1/(V.sc||1)));sheet.style.transform=`translate(${V.tx}px,${V.ty}px) scale(${V.sc}) translate(${cx}px,${cy}px) rotate(${rotOf()}deg) scale(${im&&im.fh?-1:1},${im&&im.fv?-1:1}) translate(${-cx}px,${-cy}px)`}
+function applyT(){updNbr();queueMicrotask(()=>{drawGrid();placeFrame()});{const z=$('#zoomTx');if(z)z.textContent=(V.iw&&V.fit?Math.round(V.sc/V.fit*100):100)+'%'}if(typeof redraw==='function')redraw();const im=curIm(),cx=V.iw/2,cy=V.ih/2;sheet.style.setProperty('--inv',String(1/(V.sc||1)));sheet.style.transform=`translate(${V.tx}px,${V.ty}px) scale(${V.sc}) translate(${cx}px,${cy}px) rotate(${rotOf()}deg) scale(${im&&im.fh?-1:1},${im&&im.fv?-1:1}) translate(${-cx}px,${-cy}px)`}
 /* the part of the plate area the floating panel does not cover (the wider side of it) */
 /* the part of the screen the floating cards leave free (in stage coordinates) */
 function freeRect(){const I=Studio.insets(),W=stage.clientWidth,H=stage.clientHeight,rtl=document.documentElement.dir==='rtl',l=rtl?I.end:I.start,r=rtl?I.start:I.end;
@@ -453,7 +472,11 @@ function freeArea(){const f=freeRect();return{x0:f.x0,x1:f.x1}}
 function refFit(){const q=rotOf()%180!==0,dw=q?V.ih:V.iw,dh=q?V.iw:V.ih;return dw&&dh?Math.min(REF_W/dw,REF_H/dh)*.98:1000/1400}
 /* fitted into the free area once; hiding or folding the panels does not move the plate */
 function fitView(){const r=stage.getBoundingClientRect();if(!V.iw||!r.width||!r.height)return;const A=freeRect(),fw=Math.max(80,A.x1-A.x0),fh=Math.max(80,A.y1-A.y0),q=rotOf()%180!==0,dw=q?V.ih:V.iw,dh=q?V.iw:V.ih;
-  V.fit=Math.min(fw/dw,fh/dh)*.98;V.sc=V.fit;V.tx=A.x0+fw/2-V.sc*V.iw/2;V.ty=A.y0+fh/2-V.sc*V.ih/2;V.zoomed=false;applyT()}
+  /* 4.24.0: fit the whole row of the student's images */
+  const L2=nbLayout();let x0=V.iw/2-dw/2,x1=V.iw/2+dw/2;for(const n of L2){x0=Math.min(x0,n.cx-n.W/2);x1=Math.max(x1,n.cx+n.W/2)}
+  V.fit=Math.min(fw/(x1-x0),fh/dh)*.98;
+  if(V.keep){const k=V.keep;V.keep=null;V.sc=k.sc;V.tx=k.sx-V.sc*V.iw/2;V.ty=k.sy-V.sc*V.ih/2;V.zoomed=true;applyT();return}
+  V.sc=V.fit;V.tx=A.x0+fw/2-V.sc*(x0+x1)/2;V.ty=A.y0+fh/2-V.sc*V.ih/2;V.zoomed=false;applyT()}
 const PAPERS={A5:[148,210],A4:[210,297],A3:[297,420],Letter:[215.9,279.4],Legal:[215.9,355.6]};
 const paperMm=pp=>{const[w,h]=PAPERS[pp.k]||PAPERS.A4;return pp.o==='l'?[h,w]:[w,h]};
 /* print frame of a blank page in page pixels: [x, y, w, h] */
@@ -517,11 +540,14 @@ function fitCanvas(c){const r=stage.getBoundingClientRect(),dpr=window.devicePix
 function viewMatrix(dpr){const im=curIm(),cx=V.iw/2,cy=V.ih/2;return new DOMMatrix().scale(dpr,dpr).translate(V.tx,V.ty).scale(V.sc,V.sc).translate(cx,cy).rotate(rotOf()).scale(im&&im.fh?-1:1,im&&im.fv?-1:1).translate(-cx,-cy)}
 function drawInk(){const dpr=fitCanvas(ink);fitCanvas(hlc);const g=ink.getContext('2d'),h=hlc.getContext('2d');
   for(const c of[g,h]){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height)}if(!V.iw||!V.imgId)return;
-  const M=viewMatrix(dpr),cur=drawing&&drawing.s,im=curIm()||{},vk=[V.tx,V.ty,V.sc,V.iw,V.ih,V.imgId,rotOf(),im.fh,im.fv,ink.width,ink.height].join();
+  const M=viewMatrix(dpr),cur=drawing&&drawing.s,im=curIm()||{},vk=[V.tx,V.ty,V.sc,V.iw,V.ih,V.imgId,rotOf(),im.fh,im.fv,ink.width,ink.height,(V.nb||[]).length,S.cur.st].join();
   /* 4.21.0 (user 2026-12-11: the pen was slow while recording): during a stroke the finished strokes come from a cached copy, so each move draws only the stroke in hand */
   if(cur&&INKC&&INKC.v===vk&&INKC.s===V.strokes&&INKC.n===V.strokes.length){g.drawImage(INKC.g,0,0);h.drawImage(INKC.h,0,0);g.setTransform(M);h.setTransform(M);h.globalCompositeOperation='multiply';drawStroke(cur.t==='mark'?h:g,cur,V.iw,V.ih);h.globalCompositeOperation='source-over';return}
   g.setTransform(M);h.setTransform(M);h.globalCompositeOperation='multiply';
-  for(const s of V.strokes)drawStroke(s.t==='mark'?h:g,s,V.iw,V.ih);h.globalCompositeOperation='source-over';
+  for(const s of V.strokes)drawStroke(s.t==='mark'?h:g,s,V.iw,V.ih);
+  /* the other images' marks, each in its own place in the row */
+  {const st=curSt();if(st&&V.nb)for(const n of V.nb){const A=st.ann[n.im.id];if(!A||!A.length)continue;const Mn=new DOMMatrix().scale(dpr,dpr).translate(V.tx,V.ty).scale(V.sc).multiply(n.M);g.setTransform(Mn);h.setTransform(Mn);for(const s of A)drawStroke(s.t==='mark'?h:g,s,n.im.w,n.im.h)}g.setTransform(M);h.setTransform(M)}
+  h.globalCompositeOperation='source-over';
   if(cur){const cp=c=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o};
     INKC={v:vk,s:V.strokes,n:V.strokes.length,g:cp(ink),h:cp(hlc)};h.globalCompositeOperation='multiply';drawStroke(cur.t==='mark'?h:g,cur,V.iw,V.ih);h.globalCompositeOperation='source-over'}
   else INKC=null}
@@ -688,14 +714,17 @@ stage.addEventListener('pointerdown',e=>{
   try{stage.setPointerCapture(e.pointerId)}catch(_){}
   const pan=e.pointerType==='mouse'&&(V.space||e.button===1);
   const canDraw=e.pointerType==='pen'||(e.pointerType==='mouse'&&e.button===0&&!V.space)||(e.pointerType==='touch'&&V.fingers&&pts.size===0);
-  if(canDraw){for(const[k,v]of[...pts])if(v.type==='touch')pts.delete(k);gest=null;beginStroke(e);return}
+  if(canDraw){for(const[k,v]of[...pts])if(v.type==='touch')pts.delete(k);gest=null;
+    const r=stage.getBoundingClientRect(),n=nbHit(e.clientX-r.left,e.clientY-r.top);
+    if(n){V.nbPid=e.pointerId;openNb(n).then(()=>{if(V.nbPid===e.pointerId&&!drawing){V.nbPid=null;beginStroke(e)}});return}
+    beginStroke(e);return}
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType,pan});
   if(drawing&&e.pointerType==='touch'){endStroke(false);drawInk()}
   gestUpdate(true)});
 stage.addEventListener('pointermove',e=>{
   if(drawing&&drawing.pid===e.pointerId){moveStroke(e);return}
   const p=pts.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;gestUpdate(false)});
-const up=e=>{if(drawing&&drawing.pid===e.pointerId){endStroke(e.type==='pointerup')}if(pts.delete(e.pointerId))gestUpdate(true)};
+const up=e=>{if(V.nbPid===e.pointerId)V.nbPid=null;if(drawing&&drawing.pid===e.pointerId){endStroke(e.type==='pointerup')}if(pts.delete(e.pointerId))gestUpdate(true)};
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',e=>{if(!V.imgId)return;e.preventDefault();const r=stage.getBoundingClientRect(),k0=Math.exp(-e.deltaY*.0015),ns=clamp(V.sc*k0,V.fit*.4,16),k=ns/V.sc;
   V.tx=(e.clientX-r.left)-(e.clientX-r.left-V.tx)*k;V.ty=(e.clientY-r.top)-(e.clientY-r.top-V.ty)*k;V.sc=ns;V.zoomed=true;applyT()},{passive:false});
@@ -704,7 +733,7 @@ stage.addEventListener('contextmenu',e=>e.preventDefault());
 async function loadView(){
   const tok=++loadTok,s=curSt(),em=$('#empty');drawing=null;pts.clear();gest=null;
   const im=s&&s.imgs[S.cur.img];
-  if(!im){V.imgId=null;V.iw=0;pic.removeAttribute('src');pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';V.strokes=[];em.hidden=false;
+  if(!im){V.imgId=null;V.iw=0;updNbr();pic.removeAttribute('src');pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';V.strokes=[];em.hidden=false;
     em.innerHTML=!S.ex.length?`<h2>${L('لا توجد تسليمات بعد','No submissions yet')}</h2><div class="row" style="justify-content:center"><button class="btn dark" data-act="import">${ic('import')}${L('استيراد ZIP','Import ZIP')}</button><button class="btn" data-act="pull">${Studio.ic('cloud-download')}${L('سحب من مودل','Pull from Moodle')}</button></div>`
       :(s?`<h2>${L('لا صورة لهذا الطالب','No image for this student')}</h2><div class="s-hint">${s.skipped?L('التسليم ملف غير مدعوم (مثل Word). يُصحَّح في Check أو في مودل.','The submission is an unsupported file (e.g. Word). Grade it in Check or in Moodle.'):L('لم يسلّم الطالب ملفًا.','The student did not submit a file.')}</div>`:`<h2>${L('اختر طالبًا من القائمة','Choose a student from the list')}</h2>`);
     fillIcons(em);renderBar();renderThumbs();loadRef();return}
@@ -1067,7 +1096,7 @@ function scrollToCur(){const on=$('#stBody .stl .s-li.on');if(on)on.scrollIntoVi
 /* ---------- end card: the open student ---------- */
 function totHtml(t){const sub=t.q?L('تصحيح سريع','Quick grade')+(t.miss?L(` · ${t.miss} بند ناقص`,` · ${t.miss} missing item${t.miss>1?'s':''}`):''):t.all?L(`المجموع ${fmt(t.t)} من ${fmt(t.max)}`,`Total ${fmt(t.t)} of ${fmt(t.max)}`):t.n?L(`غير مكتمل · ${fmt(t.t)} من ${fmt(t.max)}`,`Incomplete · ${fmt(t.t)} of ${fmt(t.max)}`):L('لم يُصحَّح بعد','Not graded yet');
   return `<div class="lab2"><span>${esc(L('الدرجة النهائية','Final grade'))}</span><span class="small">${esc(sub)}</span></div><b>${fmt(t.fin)} <span class="den">/ ${fmt(t.F)}</span></b>`}
-function imgsHtml(){const s=curSt();if(!s||s.imgs.length<2)return s&&s.skipped?`<span class="s-hint">${esc(L(`${s.skipped} ملف غير مدعوم`,`${s.skipped} unsupported file(s)`))}</span>`:'';
+function imgsHtml(){const s=curSt();if(!s||s.imgs.length<2||!S.cur.pad&&s.imgs.length>1)return s&&s.skipped?`<span class="s-hint">${esc(L(`${s.skipped} ملف غير مدعوم`,`${s.skipped} unsupported file(s)`))}</span>`:'';if(!s||s.imgs.length<2)return s&&s.skipped?`<span class="s-hint">${esc(L(`${s.skipped} ملف غير مدعوم`,`${s.skipped} unsupported file(s)`))}</span>`:'';
   return s.imgs.map((m,i)=>`<button class="n${i===S.cur.img?' on':''}" data-img="${i}"${T(L('صورة ','Image ')+(i+1),'← →')}>${i+1}</button>`).join('')+(s.skipped?`<span class="s-hint">· ${esc(L(`${s.skipped} غير مدعوم`,`${s.skipped} unsupported`))}</span>`:'')}
 function renderThumbs(){const d=$('#imgsBox');if(d){d.innerHTML=imgsHtml();d.hidden=!d.innerHTML}updInfo()}
 /* guidance in bubbles: a small (i) beside the thing; tapping it shows the text (user rule 2026-12-08, as in Check and Organize) */
@@ -1109,7 +1138,7 @@ function selectSt(id,img=0){S.cur.pad=false;S.cur.st=id;S.cur.img=img;save();ren
 function stepSt(d){const v=visible().filter(hasFiles);if(!v.length){toast(L('لا توجد تسليمات بملفات في هذه القائمة','No submissions with files in this list'));return}const i=v.findIndex(s=>s.id===S.cur.st);
   if(i<0){if(d>0){toast(L('هذا آخر طالب في القائمة','This is the last student in the list'));return}selectSt(v[v.length-1].id);return}
   const n=v[clamp(i+d,0,v.length-1)];if(n.id!==S.cur.st)selectSt(n.id);else toast(d>0?L('هذا آخر طالب في القائمة','This is the last student in the list'):L('هذا أول طالب','This is the first student'))}
-function stepImg(d){const s=curSt();if(!s||!s.imgs.length)return;const j=S.cur.img+d;if(j<0||j>=s.imgs.length){toast(d>0?L('هذه آخر صورة','This is the last image'):L('هذه أول صورة','This is the first image'));return}S.cur.img=j;save();loadView()}
+function stepImg(d){const s=curSt();if(!s||!s.imgs.length)return;const j=S.cur.img+d;if(j<0||j>=s.imgs.length){toast(d>0?L('هذه آخر صورة','This is the last image'):L('هذه أول صورة','This is the first image'));return}const n=(V.nb||[]).find(x=>x.i===j);if(n){openNb(n);return}S.cur.img=j;save();loadView()}
 function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)return;
   const sh=Studio.sheet({title:L('تعليق جديد','New comment'),body:`<div class="s-hint">${esc(L(`يُضاف إلى التعليقات الجاهزة لمساق ${cName(c)}.`,`Added to the presets of ${cName(c)}.`))}</div><textarea class="s-text" id="nChip" dir="auto" placeholder="${esc(L('اكتب التعليق','Type the comment'))}"></textarea>`,
     onSave:sh=>{const v=$('#nChip',sh).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return false}if(!c.chips.includes(v))c.chips.push(v);save();renderPanel()}});
@@ -1145,9 +1174,10 @@ async function recStart(){if(REC)return;if(!window.MediaRecorder||!HTMLCanvasEle
   /* 4.21.0: a frame is drawn only at the video's own rate (12 or 24 a second, not 60), and the plate is drawn once into a cached frame until the view changes */
   const plate=document.createElement('canvas');plate.width=W;plate.height=H;const pg=plate.getContext('2d');let pk='',last=-1e9;
   const frame=t=>{if(!REC)return;REC.raf=requestAnimationFrame(frame);if(t!=null&&t-last<1000/fps-4)return;last=t||performance.now();
-    const dpr=ink.width/Math.max(1,stage.clientWidth),im=curIm()||{},key=[V.tx,V.ty,V.sc,V.imgId,rotOf(),im.fh,im.fv,pic.complete&&pic.naturalWidth].join();
+    const dpr=ink.width/Math.max(1,stage.clientWidth),im=curIm()||{},key=[V.tx,V.ty,V.sc,V.imgId,rotOf(),im.fh,im.fv,pic.complete&&pic.naturalWidth,(V.nb||[]).map(n=>{const el=NBI.get(n.im.id);return el&&el.naturalWidth?1:0}).join('')].join();
     if(key!==pk){pk=key;pg.setTransform(1,0,0,1,0,0);pg.fillStyle=bg;pg.fillRect(0,0,W,H);
-      if(V.imgId&&pic.complete&&pic.naturalWidth){pg.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).multiply(viewMatrix(1)));pg.drawImage(pic,0,0,V.iw,V.ih)}}
+      if(V.imgId&&pic.complete&&pic.naturalWidth){pg.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).multiply(viewMatrix(1)));pg.drawImage(pic,0,0,V.iw,V.ih);
+        for(const n of V.nb||[]){const el=NBI.get(n.im.id);if(el&&el.complete&&el.naturalWidth){pg.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).translate(V.tx,V.ty).scale(V.sc).multiply(n.M));pg.drawImage(el,0,0,n.im.w,n.im.h)}}}}
     g.setTransform(1,0,0,1,0,0);g.drawImage(plate,0,0);const sx=f.x0*dpr,sy=f.y0*dpr,sw=fw*dpr,sh=fh*dpr;
     if(!V.hide){g.globalCompositeOperation='multiply';g.drawImage(hlc,sx,sy,sw,sh,ox,oy,fw*k,fh*k);g.globalCompositeOperation='source-over';g.drawImage(ink,sx,sy,sw,sh,ox,oy,fw*k,fh*k)}};
   REC={mr,mic,parts,mime:mr.mimeType||mime,at:Date.now(),raf:0};frame();
