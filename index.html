@@ -191,7 +191,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.35.0';
+const APP_VER='4.36.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -617,7 +617,7 @@ function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const
   const s=gridSp(),dense=s*V.sc<3,Lg=Math.hypot(iw,ih)*3;
   if(G.t==='iso'&&!dense){const h=s*Math.sqrt(3)/2,k=1/Math.sqrt(3);for(let x=0;x<=iw;x+=h)Ln([x,0],[x,ih]);
     for(let c=-iw*k-s;c<=ih+iw*k+s;c+=s){Ln([0,c],[iw,c+iw*k]);Ln([0,c],[iw,c-iw*k])}}
-  else if(G.t==='per'){const V2=vpList().map(v=>[v[0]*iw,v[1]*iw]).slice(0,G.n),st=PANG[G.s]*Math.PI/180;
+  else if(G.t==='per'){{const L0=vpList();if(G.n>=2&&L0[0]&&L0[1])L0[1][1]=L0[0][1]}const V2=vpList().map(v=>[v[0]*iw,v[1]*iw]).slice(0,G.n),st=PANG[G.s]*Math.PI/180;
     for(const v of V2)for(let a=0;a<Math.PI*2-1e-6;a+=st)Ln(v,[v[0]+Math.cos(a)*Lg,v[1]+Math.sin(a)*Lg]);
     if(!dense){if(G.n<3)for(let x=0;x<=iw;x+=s)Ln([x,0],[x,ih]);if(G.n===1)for(let y=0;y<=ih;y+=s)Ln([0,y],[iw,y])}
     g.stroke();g.beginPath();g.strokeStyle=dark?'rgba(150,185,255,.95)':'rgba(31,91,216,.9)';
@@ -656,8 +656,10 @@ function fillSq(p){const G=gridDef(),Q=UI.sq||{},on=!!Q.on,st=Q.st==='d'?'d':'l'
    +`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
 function vpDown(e){const L=vpList(),p=sp(e),r=26/V.sc/V.iw;if(!curIm())return;let k=L.findIndex(v=>Math.hypot(v[0]-p[0],v[1]-p[1])<r);
   if(k<0){if(L.length<UI.grid.n){L.push(p);k=L.length-1}else{let b=1e9;L.forEach((v,i)=>{const d=Math.hypot(v[0]-p[0],v[1]-p[1]);if(d<b){b=d;k=i}});L[k]=p}}
-  drawing.vp=k;drawGrid()}
-function vpMove(e){const L=vpList();if(L[drawing.vp]){L[drawing.vp]=sp(e);drawGrid()}}
+  if(k===1&&L[0]&&UI.grid.n>=2)L[1][1]=L[0][1];else level(L,k);drawing.vp=k;drawGrid()}
+/* two and three points (user 2026-12-12): the first two points sit on one level horizon; moving one up or down moves the horizon with both */
+function level(L,k){if(UI.grid.n>=2&&k<2&&L[0]&&L[1])L[1-k][1]=L[k][1]}
+function vpMove(e){const L=vpList(),k=drawing.vp;if(L[k]){L[k]=sp(e);level(L,k);drawGrid()}}
 /* ---------- snapping: grid points, vanishing directions and your own strokes (ends, middles, crossings) ---------- */
 const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
 function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-12)return null;
