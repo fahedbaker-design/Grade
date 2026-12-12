@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Sketch</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.19.3">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.1">
 <style>
 /* Sketch 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Sketch layout classes are kept and drawn with the core's colours and sizes. */
@@ -28,7 +28,7 @@
 #grid,#hl,#ink,#vps,#snapm{pointer-events:none}
 #vps{position:absolute;left:0;top:0}
 #pframe{position:absolute;border:calc(1.5px * var(--inv,1)) dashed #c0392b;pointer-events:none}
-.vpm{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2.5px solid #1f5bd8;background:rgba(255,255,255,.75);transform:scale(var(--inv,1));display:flex;align-items:center;justify-content:center;font:600 12px/1 var(--font);color:#1f5bd8}
+.vpm{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2.5px solid #1f5bd8;background:rgba(255,255,255,.75);transform:scale(var(--inv,1));display:flex;align-items:center;justify-content:center;font:600 var(--fs)/1 var(--font);color:#1f5bd8}
 #snapm{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;transform:scale(var(--inv,1));z-index:3}
 #snapm svg{display:block;stroke:#1f5bd8;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;pointer-events:none}
@@ -177,12 +177,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.19.3"></script>
-<script src="../Studio-core/1/studio.js?v=1.19.3"></script>
+<script src="../Studio-core/1/icons.js?v=1.20.1"></script>
+<script src="../Studio-core/1/studio.js?v=1.20.1"></script>
 
 <script>
 'use strict';
-const APP_VER='4.22.1';
+const APP_VER='4.23.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1395,6 +1395,8 @@ $('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const 
 let started=false;
 Studio.init({app:'Sketch',ver:APP_VER,keys:KEYS,strings:STR,lang:'ar',sw:'./sw.js',beforeReload:()=>{try{save()}catch(e){}},
   onLang:()=>{if(started){renderNav();renderPanel();renderBar();if(!V.zoomed)fitView();updInfo();const em=$('#empty');if(em&&!em.hidden)loadView()}},onTheme:()=>{try{drawGrid()}catch(e){}}});
+/* the app's icon and name in the bar above the panel (core 1.20.1, rule 21) */
+Studio.brand();
 (async()=>{db=await idbOpen();await load();uiLoad();if(UI.pens&&UI.pens.v===3){for(const k of['pen','pc','hl','ln','ex'])if(UI.pens[k])Object.assign(V[k],UI.pens[k])}
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
