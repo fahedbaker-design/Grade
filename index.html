@@ -151,6 +151,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 #fPanel{top:calc(var(--sat) + var(--brh))}
 #fPanel>.s-card{max-height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
 #fPanel>.s-card:only-child:not(.min):not(.s-short){height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
+.mk-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 </style>
 </head>
 <body>
@@ -188,7 +189,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.33.0';
+const APP_VER='4.34.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1139,9 +1140,10 @@ function exHeadHtml(ex){if(!ex)return'';const pr=exProg(ex),sent=ex.mkSent?new D
   return `<div class="s-st"><span class="n s-trim" dir="auto">${esc(ex.name)}</span><span class="sp"></span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div><div class="prog"><i style="width:${pr.pc}%"></i></div><div class="s-hint">${esc(sub)}</div>`}
 function renderExHead(){const el=$('#exHead');if(!el)return;el.innerHTML=exHeadHtml(curEx());el.hidden=!el.innerHTML;fillIcons(el);Studio.apply(el);updMarksBtn()}
 /* hide markup and clear all (user 2026-12-12): out of the toolbar, beside the student's name in the grading tab */
-const mkBtns=()=>'<i class="s-vsep"></i>'+B(V.hide?'eye-off':'eye','hideM','hide',V.hide?'on':'',' id="hHide"')+B('trash-2','clrAll','clearAll');
-function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec" id="exHead"${ex&&!S.cur.pad?'':' hidden'}>${ex&&!S.cur.pad?exHeadHtml(ex):''}</div><div class="s-sec"><div class="s-st"><span class="n big s-trim" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('arrow-up','prevSt','prevSt')}${B('arrow-down','nextSt','nextSt')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}${mkBtns()}</div><div class="imgs" id="imgsBox">${imgsHtml()}</div></div>`;
-  if(S.cur.pad&&s){h=`<div class="s-sec"><div class="s-st"><span class="n big">${esc(L('صفحة ','Page ')+(S.cur.img+1))}</span><span class="sp"></span>${mkBtns()}</div><div class="s-hint">${esc(L('صفحة بيضاء للشرح. سجّلها بزر التسجيل في الشريط السفلي.','A blank page to explain on. Record it with the record button in the bottom bar.'))}</div></div>`}
+/* user 2026-12-12: text buttons, in their own row under the name (the name keeps its room) */
+const mkBtns=()=>`<div class="mk-row"><button class="btn" data-act="hide" id="hHide">${esc(V.hide?L('إظهار التصحيح','Show markup'):L('إخفاء التصحيح','Hide markup'))}</button><button class="btn" data-act="clearAll">${esc(L('حذف التصحيح','Delete markup'))}</button></div>`;
+function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec" id="exHead"${ex&&!S.cur.pad?'':' hidden'}>${ex&&!S.cur.pad?exHeadHtml(ex):''}</div><div class="s-sec"><div class="s-st"><span class="n big s-trim" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('arrow-up','prevSt','prevSt')}${B('arrow-down','nextSt','nextSt')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}</div>${mkBtns()}<div class="imgs" id="imgsBox">${imgsHtml()}</div></div>`;
+  if(S.cur.pad&&s){h=`<div class="s-sec"><div class="s-st"><span class="n big">${esc(L('صفحة ','Page ')+(S.cur.img+1))}</span></div>${mkBtns()}<div class="s-hint">${esc(L('صفحة بيضاء للشرح. سجّلها بزر التسجيل في الشريط السفلي.','A blank page to explain on. Record it with the record button in the bottom bar.'))}</div></div>`}
   else if(!ex||!s){h+=SEC(L('ابدأ','Start'),INF(L('استورد ملف ZIP من زر +، أو اختر طالبًا من تبويب «الطلاب».','Import a ZIP from the + button, or choose a student in the «Students» tab.')),'',1)}
   else{const t=total(s,ex),qv=qVals(ex),items=ex.items||[],qm=s.qm||[],nl=s.notes||[],chips=(courseOf(ex)||{chips:[]}).chips;
     const ql=num(s.q)?`<b>${esc(L(QN[s.q][0],QN[s.q][1]))} · ${fmt(qv[s.q])}</b>`+(t.q&&t.miss?esc(L(` − ${fmt(t.miss*itemPen(ex))} (${t.miss} بند ناقص) = ${fmt(t.fin)}`,` − ${fmt(t.miss*itemPen(ex))} (${t.miss} missing) = ${fmt(t.fin)}`)):''):'';
