@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="robots" content="noindex">
-<title>Draw · فحص الاتصال بمودل</title>
+<title>Sketch · فحص الاتصال بمودل</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +41,7 @@ img.prev{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-
 <body>
 <main>
   <h1>فحص الاتصال بمودل</h1>
-  <p class="sub">صفحة فحص لميزة «سحب من مودل» في Draw · للقراءة فقط، لا تكتب شيئًا في مودل</p>
+  <p class="sub">صفحة فحص لميزة «سحب من مودل» في Sketch · للقراءة فقط، لا تكتب شيئًا في مودل</p>
 
   <div class="card">
     <div class="row">
@@ -206,7 +206,7 @@ $('#getTok').onclick=getToken;
 $('#pwd').addEventListener('keydown',e=>{if(e.key==='Enter')getToken()});
 $('#go').onclick=run;
 $('#tok').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
-$('#copy').onclick=async()=>{const t=['Draw · Moodle test · '+new Date().toLocaleString('en-GB'),'Site: '+($('#site').value||''),...[0,1,2,3,4,5,6].filter(i=>i||LOG[0]).map(i=>i+'. '+(LOG[i]||'-')),LOG.fn?'Functions: '+LOG.fn:''].filter(Boolean).join('\n');
+$('#copy').onclick=async()=>{const t=['Sketch · Moodle test · '+new Date().toLocaleString('en-GB'),'Site: '+($('#site').value||''),...[0,1,2,3,4,5,6].filter(i=>i||LOG[0]).map(i=>i+'. '+(LOG[i]||'-')),LOG.fn?'Functions: '+LOG.fn:''].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);$('#copy').textContent='تم النسخ'}catch(_){prompt('انسخ التقرير:',t)}
   setTimeout(()=>$('#copy').textContent='نسخ التقرير',1500)};
 </script>

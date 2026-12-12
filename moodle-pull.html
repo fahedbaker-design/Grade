@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="robots" content="noindex">
-<title>Draw · زر السحب من مودل</title>
+<title>Sketch · زر السحب من مودل</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#ececeb;--card:#f6f6f5;--ink:#222;--mute:#6b6b6b;--line:#d6d6d4}
@@ -24,7 +24,7 @@ b{font-weight:600}
 </head>
 <body>
 <main>
-  <h1>زر «Draw · سحب» لمودل</h1>
+  <h1>زر «Sketch · سحب» لمودل</h1>
   <p class="sub">سحب كل التسليمات · يُحفظ في مفضلة Safari مرة واحدة · للقراءة فقط</p>
 
   <div class="card">
@@ -38,7 +38,7 @@ b{font-weight:600}
     <ol>
       <li>وأنت في هذه الصفحة، اضغط زر المشاركة ⬆︎ ثم <b>إضافة إشارة مرجعية</b> (Add Bookmark)، ثم <b>حفظ</b>.</li>
       <li>افتح المفضلة (أيقونة الكتاب)، واضغط <b>تعديل</b> (Edit) في أسفلها.</li>
-      <li>اضغط الإشارة التي حفظتها للتو. غيّر اسمها إلى <b>Draw · سحب</b>.</li>
+      <li>اضغط الإشارة التي حفظتها للتو. غيّر اسمها إلى <b>Sketch · سحب</b>.</li>
       <li>امسح العنوان الموجود تحت الاسم كاملًا، والصق الكود الذي نسخته مكانه. ثم <b>تم</b>.</li>
     </ol>
   </div>
@@ -48,8 +48,8 @@ b{font-weight:600}
     <ol>
       <li>ادخل إلى مودل في Safari كالعادة، وافتح تمرينًا فيه تسليمات بملفات.</li>
       <li>اضغط <b>عرض جميع التسليمات</b> (View all submissions). إن كان الجدول مقسّمًا على صفحات، اختر <b>الكل</b> في «التسليمات في كل صفحة» أسفله.</li>
-      <li>افتح المفضلة واضغط <b>Draw · سحب</b>. يظهر مربع فوق صفحة مودل فيه نتيجة كل فحص.</li>
-      <li>اضغط <b>حفظ ZIP لكل التسليمات</b>، وأبقِ الصفحة مفتوحة حتى ينتهي. احفظ الملف في «الملفات»، ثم افتح تطبيق Draw واستورده كأي ملف من مودل.</li>
+      <li>افتح المفضلة واضغط <b>Sketch · سحب</b>. يظهر مربع فوق صفحة مودل فيه نتيجة كل فحص.</li>
+      <li>اضغط <b>حفظ ZIP لكل التسليمات</b>، وأبقِ الصفحة مفتوحة حتى ينتهي. احفظ الملف في «الملفات»، ثم افتح تطبيق Sketch واستورده كأي ملف من مودل.</li>
       <li>إن ظهرت ملفات فاشلة اضغط <b>أعد المحاولة</b>. وللإبلاغ عن مشكلة اضغط <b>نسخ التقرير</b>.</li>
     </ol>
     <p class="note">الزر يعمل بحسابك المفتوح في مودل ولا يحتاج مفتاحًا. لا يغيّر أي شيء في مودل، ولا يرسل شيئًا إلى أي جهة أخرى.</p>
@@ -57,7 +57,7 @@ b{font-weight:600}
 </main>
 <script>
 const SRC=new URL('moodle-pull.js',location.href).href;
-const code=`javascript:(function(){var s=document.createElement('script');s.src='${SRC}?v='+Date.now();s.onerror=function(){alert('تعذّر تحميل أداة Draw. ربما يمنع مودل تحميلها، أخبر Claude.')};document.body.appendChild(s)})();`;
+const code=`javascript:(function(){var s=document.createElement('script');s.src='${SRC}?v='+Date.now();s.onerror=function(){alert('تعذّر تحميل أداة Sketch. ربما يمنع مودل تحميلها، أخبر Claude.')};document.body.appendChild(s)})();`;
 const ta=document.getElementById('code');ta.value=code;
 document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(code)}catch(_){ta.focus();ta.select();document.execCommand('copy')}e.target.textContent='تم النسخ';setTimeout(()=>e.target.textContent='نسخ الكود',1500)};
 </script>

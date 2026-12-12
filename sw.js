@@ -1,11 +1,11 @@
-const V='draw-4.22.0';
+const V='sketch-4.22.0';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 /* PDF reader (pdf.js): cached too so PDFs open offline; a missing file never blocks the app */
-/* Studio Core (shared UI): cached too, so Draw opens offline; a missing file never blocks the app */
+/* Studio Core (shared UI): cached too, so Sketch opens offline; a missing file never blocks the app */
 const SC=['../Studio-core/1/studio.css?v=1.19.3','../Studio-core/1/icons.js?v=1.19.3','../Studio-core/1/studio.js?v=1.19.3'];
 const PDF=['./pdf.min.mjs','./pdf.worker.min.mjs','./jbig2.wasm','./openjpeg.wasm','./qcms_bg.wasm'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);await c.addAll(CORE);await Promise.all(SC.concat(PDF).map(u=>c.add(u).catch(()=>{})));await self.skipWaiting()})())});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&/^(draw-|grade-|plates-pwa-)/.test(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&/^(sketch-|draw-|grade-|plates-pwa-)/.test(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){
