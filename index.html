@@ -191,7 +191,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.36.0';
+const APP_VER='4.37.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -398,12 +398,14 @@ function askCourse(names){return new Promise(res=>{
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='aNo'){m.remove();res(null)}
     if(b.id==='aOk'){let v=$('#aCo',m).value;if(v==='__new'){const c={id:uid(),name:$('#aNew',m).value.trim(),chips:DEF_CHIPS.slice()};S.co.push(c);v=c.id}UI.lastCo=v;uiSave();m.remove();res(v)}})})}
+/* the course a row's «+» (or a ZIP dropped on the row) chose; the import then skips its course question */
+let preCo=null;
 async function importZips(files){
   const plan=[];
   try{for(const file of files)plan.push({file,ens:(await zipEntries(file)).filter(JUNK)})}catch(err){toast(err.message||L('تعذّر الاستيراد','Import failed'));return}
   const fresh=new Set();
   for(const{file,ens}of plan)for(const e of ens){const p=e.name.split('/');p.pop();if(!p.length)continue;const n=placeOf(file,p).exName;if(!S.ex.find(x=>x.name===n))fresh.add(n)}
-  let coId=null;if(fresh.size){coId=await askCourse([...fresh]);if(!coId)return}
+  let coId=null;const pc=preCo;preCo=null;if(fresh.size){coId=pc||await askCourse([...fresh]);if(!coId)return}
   const touched=new Set(),b=busy(L('قراءة الملف','Reading the file'));let add=0,skipped=0,fail=0,first=null,newSt=0,firstErr='';
   try{
     for(const{file,ens}of plan){
@@ -961,7 +963,7 @@ function openExport(){
    Sketch 4 — the interface on Studio Core
    ===================================================================== */
 const STR={
-  tabCo:['عام','General'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
+  tabCo:['عام','General'],addBoardT:['لوحة جديدة','New board'],addBoardTD:['تضيف لوحة فيها صفحة بيضاء','Adds a board with one blank page'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
   toMarks:['إرسال إلى Grade','Send to Grade'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Grade','Sends this exercise’s marks to its column in Grade'],
   addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],tSel:['اختيار','Select'],tSelD:['اضغط صورة لاختيارها، ثم دوّرها أو اعكسها من زر الصورة · V','Tap an image to choose it, then rotate or mirror it from the image button · V'],hideP:['إخفاء اللوحة','Hide the panel'],hidePD:['يخفي اللوحة الجانبية، والشريط ينتقل إلى وسط الشاشة','Hides the side panel; the toolbar moves to the middle'],showP:['إظهار اللوحة','Show the panel'],showPD:['يعيد اللوحة الجانبية','Brings the side panel back'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
@@ -1023,7 +1025,9 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo();
   /* courses tab (user 2026-12-11): only «+ مساق» at the top (end side) and the tree; the exercise's progress and Grade button live in the grading tab */
   /* 4.27.0 (user 2026-12-12): two foldable sections, «المساقات» and «الصفحات», each with its own add button */
   const addB=(act,t)=>`<div class="co-add"><button class="btn" data-act="${act}">${Studio.ic('plus')}<span>${esc(t)}</span></button></div>`;
-  const h=SEC(L('المساقات','Courses'),'',addB('newCo',L('مساق','Course'))+`<div id="coTree"></div>`,0,'n-co')+SEC(L('اللوحات','Boards'),'',addB('addBoard',L('لوحة','Board'))+`<div id="pgTree"></div>`,0,'n-pg')+aidsHtml();
+  /* 4.37.0 trial (user 2026-12-12): no big add buttons. Courses come from Grade; a course row's «+» (or a ZIP dropped on it) adds an exercise;
+     the «+» beside «اللوحات» adds a board, a board row's «+» adds a page */
+  const h=SEC(L('المساقات','Courses'),'',`<div id="coTree"></div>`,0,'n-co')+SEC(L('اللوحات','Boards'),B('plus','addBoardT','addBoard'),`<div id="pgTree"></div>`,0,'n-pg')+aidsHtml();
   nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);fillAids();drawTree(co);renderSt();renderExHead()}
 /* students of the exercise, with previous / next and the student's images: the «الطلاب» tab of the Properties (core rule 18) */
 function renderSt(){const nb=$('#stBody'),ex=curEx(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;let h='';
@@ -1074,13 +1078,15 @@ function drawPages(){const el=$('#pgTree');if(!el)return;
   const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
   Studio.tree(el,S.boards.map(b=>({id:'b:'+b.id,ic:'layers',t:b.name,kids:b.imgs.map((im,i)=>({id:'p:'+b.id+':'+i,ic:'rectangle-horizontal',t:L('صفحة ','Page ')+(i+1)}))})),
     {key:'grade-pg',sel:S.cur.pad?'p:'+S.cur.pad+':'+S.cur.img:null,
+    canAdd:nd=>nd.id.startsWith('b:')?L('صفحة جديدة','New page'):'',onAdd:nd=>addPage(nd.id.slice(2)),
     menu:nd=>{const[k,b,i]=nd.id.split(':');return k==='b'?[{ic:'plus',t:L('صفحة','Page'),act:()=>addPage(b)},{ic:'pencil',t:L('تسمية','Rename'),act:()=>renameBoard(b)},'-',{...del,act:()=>deleteBoard(b)}]:[{...del,act:()=>deletePage(b,+i)}]},
     onPick:nd=>{const[k,b,i]=nd.id.split(':');openPage(b,k==='p'?+i:0);goTab('g')}})}
 function drawTree(co){drawPages();const el=$('#coTree');if(!el)return;const nodes=treeNodes();
   if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
   /* institutions and terms are set in Grade (it owns the tree), so here they only fold */
   const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
-  Studio.tree(el,nodes,{key:'grade',sel:S.cur.pad?null:ex?'e:'+ex.id:co?'g:'+co.id:null,
+  Studio.tree(el,nodes,{key:'grade',
+    canAdd:nd=>/^[gm]:/.test(nd.id)?L('تمرين جديد من ZIP','New exercise from a ZIP'):'',onAdd:nd=>{const c=courseFor(nd.id);if(!c)return;preCo=c.id;$('#fZip').click()},sel:S.cur.pad?null:ex?'e:'+ex.id:co?'g:'+co.id:null,
     menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
       return k==='g:'?[{...set[0],act:()=>courseSettings(id)},'-',{...del,act:()=>{const c=S.co.find(x=>x.id===id);if(c)confirmDeleteCourse(c)}}]
         :k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}},{ic:'move',t:L('نقل','Move'),act:()=>moveMenu(id,el.querySelector(`[data-tid="e:${id}"]`)||el)},'-',{...del,act:()=>{const x=S.ex.find(e=>e.id===id);if(x)confirmDelete(x)}}]:[]},
@@ -1323,7 +1329,7 @@ function updInfo(){const id=V.imgId,out=[],st=curSt();if(st&&st.sid)out.push(L('
 
 /* ---------- menu ---------- */
 function openMenu(btn){
-  Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>$('#fZip').click()},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
+  Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>{preCo=null;$('#fZip').click()}},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
   {ic:'upload',t:L('تصدير…','Export…'),act:openExport},{ic:'table-2',t:L('ورقة مودل…','Moodle worksheet…'),act:()=>{if(!curEx())return toast(L('اختر تمرينًا أولًا','Choose an exercise first'));$('#fMoodle').click()}},'-',
   {ic:'archive',t:L('نسخة احتياطية…','Backup…'),act:backup},{ic:'rotate-ccw',t:L('استعادة نسخة…','Restore a backup…'),act:()=>$('#fBak').click()},'-',
   {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings}])}
@@ -1477,6 +1483,11 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.classList&&t.classList.contains('sc-in')){const s=curSt();t.value=num(s.sc[t.dataset.c])?s.sc[t.dataset.c]:''}});
 addEventListener('resize',()=>{closePop();hideTip();setTimeout(()=>{renderBar();if(!V.zoomed)fitView();if(V.ref&&!rw.hidden)refCorner()},120)});
 document.addEventListener('studio:ui',()=>{renderBar()});
+/* drop a ZIP on a course row: a new exercise in that course */
+{const ct=()=>document.getElementById('navBody');ct().addEventListener('dragover',e=>{const r=e.target.closest&&e.target.closest('#coTree [data-tid^="g:"],#coTree [data-tid^="m:"]');if(r&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();e.stopPropagation();r.classList.add('drop')}});
+ ct().addEventListener('dragleave',e=>{const r=e.target.closest&&e.target.closest('#coTree .drop');if(r)r.classList.remove('drop')});
+ ct().addEventListener('drop',e=>{const r=e.target.closest&&e.target.closest('#coTree [data-tid^="g:"],#coTree [data-tid^="m:"]');if(!r)return;e.preventDefault();e.stopPropagation();r.classList.remove('drop');
+   const f=[...e.dataTransfer.files].filter(x=>/\.zip$/i.test(x.name));const c=courseFor(r.dataset.tid);if(f.length&&c){preCo=c.id;importZips(f)}})}
 $('#fZip').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importZips(f)};
 $('#fMoodle').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)moodleFill(f)};
 $('#fBak').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
