@@ -182,7 +182,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.22.0';
+const APP_VER='4.22.1';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -477,16 +477,30 @@ function chisel(g,s,iw){const H=s.w*iw*6,hw=s.t==='plan'?H/20:H/8,hh=H/2,an=(s.a
   if(q.length<2)add(hullPoly(cn(q[0])));else for(let i=1;i<q.length;i++)add(hullPoly(cn(q[i-1]).concat(cn(q[i]))));
   g.globalAlpha=1;g.fillStyle=s.c;g.fill('nonzero')}
 const box=p=>{const x0=Math.min(p[0][0],p[1][0]),x1=Math.max(p[0][0],p[1][0]),y0=Math.min(p[0][1],p[1][1]),y1=Math.max(p[0][1],p[1][1]);return[x0,y0,x1,y1]};
+/* 4.22.0 pencil (user 2026-12-11, like Freeform's): graphite grain on the paper, pressure darkens and widens, and tilting the Pencil
+   gives a wide, light shading edge along its direction. Drawn as small grainy stamps along the smoothed path.
+   A point is [x, y, pressure 0..1, upright 0..1 (1 = vertical), direction in radians]. */
+const GRAIN={};
+function grainOf(g,c){let pt=GRAIN[c];if(pt)return pt;const n=96,cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d'),d=x.createImageData(n,n);
+  const r=parseInt(c.slice(1,3),16),gg=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<n*n;i++){const v=rnd(),w=rnd();d.data[i*4]=r;d.data[i*4+1]=gg;d.data[i*4+2]=b;d.data[i*4+3]=Math.round(255*Math.min(1,Math.pow(v,1.6)*.9+(w>.93?.5:0)))}
+  x.putImageData(d,0,0);pt=g.createPattern(cv,'repeat');GRAIN[c]=pt;return pt}
+function pencilStroke(g,s,iw,W){const P=s.p.map(a=>[a[0]*iw,a[1]*iw,num(a[2])?a[2]:.5,num(a[3])?a[3]:1,num(a[4])?a[4]:0]);
+  /* smooth the path (mid-point curves) into evenly spaced samples */
+  const S=[],step=Math.max(.6,W*.22);let prev=null;
+  const put=q=>{if(!prev){S.push(q);prev=q;return}const dx=q[0]-prev[0],dy=q[1]-prev[1],L=Math.hypot(dx,dy);if(L<step)return;const k=Math.floor(L/step);
+    for(let i=1;i<=k;i++){const t=i*step/L;S.push([prev[0]+dx*t,prev[1]+dy*t,prev[2]+(q[2]-prev[2])*t,prev[3]+(q[3]-prev[3])*t,q[4]])}prev=S[S.length-1]};
+  if(P.length<3)P.forEach(put);
+  else{put(P[0]);for(let i=1;i<P.length-1;i++){const a=i===1?P[0]:[(P[i-1][0]+P[i][0])/2,(P[i-1][1]+P[i][1])/2],c=P[i],b=[(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2];
+    for(let t=.25;t<=1.001;t+=.25){const u=1-t;put([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1],c[2],c[3],c[4]])}}put(P[P.length-1])}
+  g.save();g.fillStyle=grainOf(g,/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#2b2b2b');
+  for(const q of S){const pr=q[2],tf=1-q[3],r=W*(.3+.8*pr)/2,R=r*(1+tf*7);
+    g.globalAlpha=Math.min(1,(.22+.5*pr)*(1-tf*.6));g.beginPath();g.ellipse(q[0],q[1],Math.max(.4,R),Math.max(.4,r),q[4],0,6.2832);g.fill()}
+  g.restore()}
 function drawStroke(g,s,iw,ih){
   if(isCh(s.t)){chisel(g,s,iw);return}
   const W=s.w*iw,p=s.p;g.lineWidth=W;g.strokeStyle=g.fillStyle=s.c;g.lineCap='round';g.lineJoin='round';g.globalAlpha=1;g.setLineDash([]);g.beginPath();
-  if(s.t==='pencil'){const q=p.map(a=>[a[0]*iw,a[1]*iw,num(a[2])?a[2]:.5]);g.globalAlpha=.88;
-    /* graphite: thinner and lighter with light pressure, darker and wider when pressed */
-    if(q.length<2){g.arc(q[0][0],q[0][1],W*(.35+.9*q[0][2])/2,0,7);g.fill()}
-    else{const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],n=q.length;let a0=q[0];
-      /* smoothed like the pen: a curve through each point from mid-point to mid-point, each piece with its own pressure width */
-      for(let i=1;i<n;i++){const e=i<n-1?m(q[i],q[i+1]):q[i];g.beginPath();g.lineWidth=W*(.35+.9*q[i][2]);g.moveTo(a0[0],a0[1]);if(i<n-1)g.quadraticCurveTo(q[i][0],q[i][1],e[0],e[1]);else g.lineTo(e[0],e[1]);g.stroke();a0=e}}
-    g.globalAlpha=1;return}
+  if(s.t==='pencil'){pencilStroke(g,s,iw,W);return}
   if(s.t==='pen'){const q=p.map(a=>[a[0]*iw,a[1]*iw]);
     if(q.length<2){g.arc(q[0][0],q[0][1],g.lineWidth/2,0,7);g.fill()}
     else{g.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length-1;i++)g.quadraticCurveTo(q[i][0],q[i][1],(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2);g.lineTo(q[q.length-1][0],q[q.length-1][1]);g.stroke()}}
@@ -517,7 +531,11 @@ function persist(){const s=curSt();if(s&&V.imgId){s.ann[V.imgId]=V.strokes;save(
 const snap=()=>{V.hist.push(V.strokes.slice());if(V.hist.length>60)V.hist.shift();V.fut=[]};
 function sp(e){const im=curIm(),r=stage.getBoundingClientRect(),cx=V.iw/2,cy=V.ih/2,a=rotOf()*Math.PI/180,dx=(e.clientX-r.left-V.tx)/V.sc-cx,dy=(e.clientY-r.top-V.ty)/V.sc-cy,x=dx*Math.cos(a)+dy*Math.sin(a),y=-dx*Math.sin(a)+dy*Math.cos(a);return[(cx+(im&&im.fh?-x:x))/V.iw,(cy+(im&&im.fv?-y:y))/V.iw]}
 /* a pencil point carries the Apple Pencil pressure (0..1) as a third number; mouse and finger = 0.5 */
-const spP=e=>{const q=sp(e);q.push(e.pointerType==='pen'&&e.pressure>0?Math.round(e.pressure*100)/100:.5);return q};
+const spP=e=>{const q=sp(e),pen=e.pointerType==='pen';q.push(pen&&e.pressure>0?Math.round(e.pressure*100)/100:.5);
+  /* tilt: altitudeAngle (π/2 = upright) and azimuthAngle where the browser gives them (iPad Safari), else tiltX/tiltY; turned into the plate's own direction */
+  let alt=Math.PI/2,az=0;if(pen){if(num(e.altitudeAngle)){alt=e.altitudeAngle;az=e.azimuthAngle||0}else if(e.tiltX||e.tiltY){const tx=Math.tan(e.tiltX*Math.PI/180),ty=Math.tan(e.tiltY*Math.PI/180);alt=Math.atan(1/Math.hypot(tx,ty));az=Math.atan2(ty,tx)}}
+  const im=curIm()||{};az-=rotOf()*Math.PI/180;if(im.fh)az=Math.PI-az;if(im.fv)az=-az;
+  q.push(Math.round(Math.min(1,alt/(Math.PI/2))*100)/100,Math.round(az*100)/100);return q};
 function samples(s,iw,ih){const p=s.p;if(isFH(s.t))return p;const out=[],seg=(a,b,n=20)=>{for(let i=0;i<=n;i++){const t=i/n;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}};
   if(s.t==='line')seg(p[0],p[1],40);
   else if(s.t==='ext'){const e=extSeg(p[0],p[1],iw,ih);if(e)seg([e[0][0]/iw,e[0][1]/iw],[e[1][0]/iw,e[1][1]/iw],40)}
@@ -646,8 +664,8 @@ function moveStroke(e){
      which drew a second, straight line across each curve. Every point is now put in its place by time (drawing.ts). */
   if(isFH(s.t)&&!drawing.st){let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];const f=s.t==='pencil'?spP:sp;
     const T=drawing.ts;for(const q of evs){const t=q.timeStamp;if(T.includes(t))continue;let i=T.length;while(i>0&&T[i-1]>t)i--;T.splice(i,0,t);s.p.splice(i,0,f(q))}}
-  else{let q=s.t==='pencil'?spP(e):sp(e);if(V.snapC){const r=snapPt(q,s.p[0]);q=r.p.length<3&&s.t==='pencil'?r.p.concat([q[2]]):r.p;showSnap(r)}
-    if(V.shift||(drawing.st&&UI.con.m!=='free')||(UI.con.on&&UI.con.m!=='free'&&s.t==='ext'))q=constrain45(s.p[0],q).concat(s.t==='pencil'?[q[2]]:[]);s.p[1]=q}redraw()}
+  else{let q=s.t==='pencil'?spP(e):sp(e);if(V.snapC){const r=snapPt(q,s.p[0]);q=r.p.length<3&&s.t==='pencil'?r.p.concat(q.slice(2)):r.p;showSnap(r)}
+    if(V.shift||(drawing.st&&UI.con.m!=='free')||(UI.con.on&&UI.con.m!=='free'&&s.t==='ext'))q=constrain45(s.p[0],q).concat(s.t==='pencil'?q.slice(2):[]);s.p[1]=q}redraw()}
 const conOn=()=>!!(UI.con&&UI.con.on)||!!V.shift;
 /* direction locked to the nearest 45°, measured on screen so it matches what you see even on a rotated or flipped plate */
 function constrain45(a,b){const A=imgToScr([a[0]*V.iw,a[1]*V.iw]),B=imgToScr([b[0]*V.iw,b[1]*V.iw]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<1)return b;
