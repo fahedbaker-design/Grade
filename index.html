@@ -152,6 +152,8 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 #fPanel>.s-card{max-height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
 #fPanel>.s-card:only-child:not(.min):not(.s-short){height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
 .mk-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.aid{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.aid .sep{width:1px;height:20px;background:var(--line2);margin:0 4px;flex:none}
 </style>
 </head>
 <body>
@@ -169,7 +171,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <!-- one panel (user 2026-12-11): on the start side (right in Arabic, left in English); tabs «مساقات | طلاب | تصحيح» and ≡; «+ مساق» sits inside the courses tab -->
   <div class="s-float s-ts" id="fPanel">
     <div class="s-card" id="cProps">
-      <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">مساقات</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><span class="sp"></span><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
+      <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">عام</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><span class="sp"></span><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
       <div id="navBody" class="colb" data-pane="co"></div>
       <div id="stBody" class="colb" data-pane="st" hidden></div>
       <div id="panel" class="colb" data-pane="g" hidden></div>
@@ -189,7 +191,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.34.0';
+const APP_VER='4.35.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -957,7 +959,7 @@ function openExport(){
    Sketch 4 — the interface on Studio Core
    ===================================================================== */
 const STR={
-  tabCo:['مساقات','Courses'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
+  tabCo:['عام','General'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
   toMarks:['إرسال إلى Grade','Send to Grade'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Grade','Sends this exercise’s marks to its column in Grade'],
   addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],tSel:['اختيار','Select'],tSelD:['اضغط صورة لاختيارها، ثم دوّرها أو اعكسها من زر الصورة · V','Tap an image to choose it, then rotate or mirror it from the image button · V'],hideP:['إخفاء اللوحة','Hide the panel'],hidePD:['يخفي اللوحة الجانبية، والشريط ينتقل إلى وسط الشاشة','Hides the side panel; the toolbar moves to the middle'],showP:['إظهار اللوحة','Show the panel'],showPD:['يعيد اللوحة الجانبية','Brings the side panel back'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
@@ -1019,8 +1021,8 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo();
   /* courses tab (user 2026-12-11): only «+ مساق» at the top (end side) and the tree; the exercise's progress and Grade button live in the grading tab */
   /* 4.27.0 (user 2026-12-12): two foldable sections, «المساقات» and «الصفحات», each with its own add button */
   const addB=(act,t)=>`<div class="co-add"><button class="btn" data-act="${act}">${Studio.ic('plus')}<span>${esc(t)}</span></button></div>`;
-  const h=SEC(L('المساقات','Courses'),'',addB('newCo',L('مساق','Course'))+`<div id="coTree"></div>`,0,'n-co')+SEC(L('اللوحات','Boards'),'',addB('addBoard',L('لوحة','Board'))+`<div id="pgTree"></div>`,0,'n-pg');
-  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);renderSt();renderExHead()}
+  const h=SEC(L('المساقات','Courses'),'',addB('newCo',L('مساق','Course'))+`<div id="coTree"></div>`,0,'n-co')+SEC(L('اللوحات','Boards'),'',addB('addBoard',L('لوحة','Board'))+`<div id="pgTree"></div>`,0,'n-pg')+aidsHtml();
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);fillAids();drawTree(co);renderSt();renderExHead()}
 /* students of the exercise, with previous / next and the student's images: the «الطلاب» tab of the Properties (core rule 18) */
 function renderSt(){const nb=$('#stBody'),ex=curEx(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;let h='';
   if(!ex)h=SEC(L('لا تمرين','No exercise'),'','',1);
@@ -1142,6 +1144,10 @@ function renderExHead(){const el=$('#exHead');if(!el)return;el.innerHTML=exHeadH
 /* hide markup and clear all (user 2026-12-12): out of the toolbar, beside the student's name in the grading tab */
 /* user 2026-12-12: text buttons, in their own row under the name (the name keeps its room) */
 const mkBtns=()=>`<div class="mk-row"><button class="btn" data-act="hide" id="hHide">${esc(V.hide?L('إظهار التصحيح','Show markup'):L('إخفاء التصحيح','Hide markup'))}</button><button class="btn" data-act="clearAll">${esc(L('حذف التصحيح','Delete markup'))}</button></div>`;
+/* drawing aids' settings (user 2026-12-12): perspective, grid and magnet are on/off buttons in the toolbar; their settings live in the courses tab, under the boards, while the aid is on */
+function aidsHtml(){const A=(t,id,k)=>SEC(t,'',`<div class="aid" id="${id}"></div>`,0,k);
+  return (UI.grid.t==='per'?A(L('المنظور','Perspective'),'aidPer','g-per'):'')+(sqOn()?A(L('الشبكة','Grid'),'aidSq','g-sq'):'')+(UI.snap?A(L('الالتقاط','Snap'),'aidSnap','g-snap'):'')}
+function fillAids(){for(const[id,f]of[['aidPer',fillGrid],['aidSq',fillSq],['aidSnap',fillSnap]]){const el=document.getElementById(id);if(el){f(el);fillIcons(el)}}}
 function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec" id="exHead"${ex&&!S.cur.pad?'':' hidden'}>${ex&&!S.cur.pad?exHeadHtml(ex):''}</div><div class="s-sec"><div class="s-st"><span class="n big s-trim" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('arrow-up','prevSt','prevSt')}${B('arrow-down','nextSt','nextSt')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}</div>${mkBtns()}<div class="imgs" id="imgsBox">${imgsHtml()}</div></div>`;
   if(S.cur.pad&&s){h=`<div class="s-sec"><div class="s-st"><span class="n big">${esc(L('صفحة ','Page ')+(S.cur.img+1))}</span></div>${mkBtns()}<div class="s-hint">${esc(L('صفحة بيضاء للشرح. سجّلها بزر التسجيل في الشريط السفلي.','A blank page to explain on. Record it with the record button in the bottom bar.'))}</div></div>`}
   else if(!ex||!s){h+=SEC(L('ابدأ','Start'),INF(L('استورد ملف ZIP من زر +، أو اختر طالبًا من تبويب «الطلاب».','Import a ZIP from the + button, or choose a student in the «Students» tab.')),'',1)}
@@ -1246,7 +1252,7 @@ function fillImg(p){const ex=curEx(),im=curIm(),b=(act,icn,tk,on)=>`<button clas
   p.innerHTML=b('rotL','rotL','rotL')+b('rotR','rotR','rotR')+b('flipH','mirrorH','flipH',im&&im.fh)+b('flipV','mirrorV','flipV',im&&im.fv)+'<span class="sep"></span>'+b('boost','contrast','boost',V.boost)+(ex&&ex.ref?b('ref','image','ref',V.ref):'');
   p.querySelectorAll('[data-tk=rotL],[data-tk=rotR]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('rotD'));
   p.querySelectorAll('[data-tk=flipH],[data-tk=flipV]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('flipD'))}
-function fillPop(){const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='con')fillCon(p);else if(popFor==='snap')fillSnap(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
+function fillPop(){fillAids();const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='con')fillCon(p);else if(popFor==='snap')fillSnap(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
 function openPop(k){closePop();Studio.closePop();const btn=$(`[data-pop="${k}"]`);if(!btn)return;popFor=k;const p=document.createElement('div');p.id='pop';p.className='pop';document.body.appendChild(p);fillPop()}
 document.addEventListener('pointerdown',e=>{if(popFor&&!(e.target.closest&&e.target.closest('#pop,[data-pop]')))closePop()},true);
 function rePlace(p,btn){const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;if(btn.closest('.s-card.v'))return sideAt(p,r,w,h);p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';p.style.top=Math.max(8,r.top-h-8)+'px'}
@@ -1402,7 +1408,7 @@ document.addEventListener('click',e=>{
   if(d.sk){const K=snapK();K[d.sk]=K[d.sk]?0:1;UI.snapK=K;uiSave();fillPop();return}
   if(d.pop==='sq'||d.pop==='per'||d.pop==='snap'){const k=d.pop;let on;
     if(k==='snap'){on=!UI.snap;UI.snap=on}else if(k==='sq'){const Q=UI.sq||{};on=!Q.on;UI.sq={on,st:Q.st||'l'}}else{on=UI.grid.t!=='per';UI.grid.t=on?'per':'none';if(!on&&V.tool==='vp')V.tool='pen'}
-    uiSave();drawGrid();renderBar();if(on)openPop(k);else closePop()}
+    uiSave();drawGrid();renderBar();closePop();renderNav();if(on)goTab('co')}
   else if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
   else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop()}
   else if(d.gs){const G=gridDef();G.s=clamp(G.s-(+d.gs),0,4);uiSave();drawGrid();fillPop()}
