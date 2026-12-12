@@ -28,6 +28,7 @@
 #gbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #grid,#hl,#ink,#vps,#snapm{pointer-events:none}
 #vps{position:absolute;left:0;top:0}
+#selbox{position:absolute;left:0;top:0;outline:calc(2.5px * var(--inv,1)) solid var(--acc);outline-offset:calc(3px * var(--inv,1));pointer-events:none}
 #pframe{position:absolute;border:calc(1.5px * var(--inv,1)) dashed #c0392b;pointer-events:none}
 .vpm{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2.5px solid #1f5bd8;background:rgba(255,255,255,.75);transform:scale(var(--inv,1));display:flex;align-items:center;justify-content:center;font:600 var(--fs)/1 var(--font);color:#1f5bd8}
 #snapm{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;transform:scale(var(--inv,1));z-index:3}
@@ -152,7 +153,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 <div class="s-app" id="app">
   <div class="s-stage" id="stage">
     <canvas id="gbg"></canvas>
-    <div id="nbr"></div><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
+    <div id="nbr"></div><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="selbox" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
     <canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas>
     <div class="empty" id="empty"></div>
     <!-- the file's info sits on the plate area, at its end corner (left in Arabic, right in English; user 2026-12-11), not in Settings -->
@@ -171,7 +172,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   </div>
 
   <!-- Toolbar (bottom): tools (options from the tool button), drawing aids, image, view; the last button hides the panels and stays -->
-  <div class="s-float s-bc s-shrink" id="fTools"><div class="s-card h" id="cTools"></div></div>
+  <div class="s-float s-be s-shrink" id="fTools"><div class="s-card h" id="cTools"></div></div>
 
   <input type="file" id="fZip" accept=".zip,application/zip" multiple hidden>
   <input type="file" id="fRef" accept="image/*" hidden>
@@ -183,7 +184,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.24.0';
+const APP_VER='4.25.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -713,6 +714,7 @@ stage.addEventListener('pointerdown',e=>{
   if(drawing&&drawing.pid!==e.pointerId&&e.pointerType==='touch')return;
   try{stage.setPointerCapture(e.pointerId)}catch(_){}
   const pan=e.pointerType==='mouse'&&(V.space||e.button===1);
+  if(V.tool==='sel'){const r=stage.getBoundingClientRect(),n=nbHit(e.clientX-r.left,e.clientY-r.top);if(n)openNb(n);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType,pan:true});gestUpdate(true);return}
   const canDraw=e.pointerType==='pen'||(e.pointerType==='mouse'&&e.button===0&&!V.space)||(e.pointerType==='touch'&&V.fingers&&pts.size===0);
   if(canDraw){for(const[k,v]of[...pts])if(v.type==='touch')pts.delete(k);gest=null;
     const r=stage.getBoundingClientRect(),n=nbHit(e.clientX-r.left,e.clientY-r.top);
@@ -740,7 +742,7 @@ async function loadView(){
   em.hidden=true;let u;try{u=await imgUrl(im.id)}catch(err){if(tok!==loadTok)return;V.imgId=null;V.iw=0;pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';em.hidden=false;em.innerHTML=`<h2>${L('تعذّر عرض هذه الصورة','Could not display this image')}</h2><div class="small" dir="auto" style="max-width:520px;user-select:text;-webkit-user-select:text">${esc(err.message||err)}</div><div class="small">${L('صوّر هذا النص وأرسله إلى Claude.','Take a screenshot of this text and send it to Claude.')}</div>`;renderBar();renderThumbs();return}
   if(tok!==loadTok)return;
   V.imgId=im.id;V.iw=im.w;V.ih=im.h;pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='block';
-  pic.width=im.w;pic.height=im.h;pic.style.width=im.w+'px';pic.style.height=im.h+'px';
+  pic.width=im.w;pic.height=im.h;pic.style.width=im.w+'px';pic.style.height=im.h+'px';{const sb=$('#selbox');sb.style.width=im.w+'px';sb.style.height=im.h+'px'}
   stage.classList.toggle('pad',!!S.cur.pad);
 
   pic.src=u;pic.style.filter=V.boost?'contrast(1.4) brightness(1.06) grayscale(.2)':'none';ink.style.opacity=hlc.style.opacity=V.hide?0:1;
@@ -935,7 +937,7 @@ const STR={
   tabCo:['مساقات','Courses'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
   toMarks:['إرسال إلى Grade','Send to Grade'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Grade','Sends this exercise’s marks to its column in Grade'],
-  addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
+  addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],tSel:['اختيار','Select'],tSelD:['اضغط صورة لاختيارها، ثم دوّرها أو اعكسها من زر الصورة · V','Tap an image to choose it, then rotate or mirror it from the image button · V'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
   rev:['للمراجعة','To review'],revD:['تذكير بالرجوع إلى هذا الطالب','A reminder to come back to this student'],
   addChip:['تعليق جديد','New comment'],addChipD:['يُضاف إلى التعليقات الجاهزة للمساق','Added to the course presets'],
   grid:['شبكة المنظور','Perspective grid'],gridD:['أشعة من نقاط التلاشي، على الشاشة فقط ولا تُصدَّر · G','Rays from vanishing points; on screen only, never exported · G'],
@@ -1225,9 +1227,11 @@ function openToolOpts(btn){closePop();const k=V.tool;
   rePlace(p,btn)}
 function clearAll(){if(V.strokes.length){snap();V.strokes=[];persist();drawInk();toast(L('مُسح كل التصحيح، والتراجع يعيده','All markup cleared — Undo brings it back'))}else toast(L('لا تصحيح على هذه الصورة','No markup on this image'));renderBar()}
 function renderBar(){
-  if(!['pencil','pen','mark','eraser','vp'].includes(V.tool))V.tool='pen';
+  if(!['sel','pencil','pen','mark','eraser','vp'].includes(V.tool))V.tool='pen';{const sb=$('#selbox');if(sb)sb.hidden=V.tool!=='sel'||!V.imgId}
   const min=$('#app').classList.contains('s-min'),h=[];
   const tb=(t,g,tk)=>`<button class="s-btn${V.tool===t?' on':''}" data-tool="${t}" data-gic="${g}" data-tk="${tk}"></button>`;
+  /* select (user 2026-12-12): tap an image to choose it; the image button's rotate and mirror act on the chosen image; dragging moves the view */
+  h.push(`<button class="s-btn${V.tool==='sel'?' on':''}" data-tool="sel" data-ic="mouse-pointer-2" data-tk="tSel"></button><span class="s-vsep"></span>`);
   h.push(`<button class="s-btn${V.tool==='pencil'?' on':''}" data-tool="pencil" data-ic="pencil" data-tk="tPencil"></button>`+tb('pen','pen','tPen')+tb('mark','mark','tMark')+tb('eraser','eraser','tErase'));
   /* undo / redo of the open plate (user 2026-12-11: from the grading tab to the toolbar) */
   h.push('<span class="s-vsep"></span>'+B('undo-2','undo','undo','',' id="hUndo"')+B('redo-2','redo','redo','',' id="hRedo"'));
@@ -1395,7 +1399,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();V.space=true;stage.style.cursor='grab';return}
   if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();setQuick(+e.code.slice(5)-1);return}
   if(!e.metaKey&&!e.ctrlKey&&!e.altKey){if(e.code==='KeyL'&&!e.repeat){UI.con.on=!UI.con.on;uiSave();renderBar();toast(UI.con.on?L('الاستقامة مفعّلة','Straight lines on'):L('الاستقامة متوقفة','Straight lines off'));return}
-    const K={KeyN:'pencil',KeyP:'pen',KeyH:'mark',KeyE:'eraser'}[e.code];
+    const K={KeyV:'sel',KeyN:'pencil',KeyP:'pen',KeyH:'mark',KeyE:'eraser'}[e.code];
     if(K){V.tool=K;closePop();Studio.closePop();renderBar();return}
     if(/^Digit[1-3]$/.test(e.code)&&!['eraser','vp'].includes(V.tool)){PEN_OF(curKind()).w3=+e.code.slice(5)-1;penSave();renderBar();toast(L('السماكة ','Thickness ')+e.code.slice(5));return}
     if(e.code==='KeyG'){const G=UI.grid;G.t=G.t==='per'?'none':'per';if(G.t==='none'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();toast(G.t==='per'?L('شبكة المنظور ظاهرة','Perspective grid shown'):L('الشبكة مخفية','Grid hidden'));return}
