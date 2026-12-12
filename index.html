@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Sketch</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.1">
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.3">
 <style>
 /* Sketch 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Sketch layout classes are kept and drawn with the core's colours and sizes. */
@@ -20,6 +20,7 @@
 /* ---- workspace: the plate ---- */
 #stage{touch-action:none;direction:ltr;background:var(--canvas)}
 #sheet{position:absolute;left:0;top:0;transform-origin:0 0}
+#nbr{position:absolute;inset:0;pointer-events:none;overflow:hidden}#nbr>img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-select:none}
 #pic,#grid{position:absolute;left:0;top:0;display:block;max-width:none;-webkit-user-drag:none}
 #pic{box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 2px 10px rgba(0,0,0,.08)}
 #hl,#ink{position:absolute;inset:0;width:100%;height:100%;display:block}#ink{z-index:3}#hl{z-index:1;mix-blend-mode:multiply}
@@ -27,6 +28,7 @@
 #gbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #grid,#hl,#ink,#vps,#snapm{pointer-events:none}
 #vps{position:absolute;left:0;top:0}
+#selbox{position:absolute;left:0;top:0;outline:calc(2.5px * var(--inv,1)) solid var(--acc);outline-offset:calc(3px * var(--inv,1));pointer-events:none}
 #pframe{position:absolute;border:calc(1.5px * var(--inv,1)) dashed #c0392b;pointer-events:none}
 .vpm{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2.5px solid #1f5bd8;background:rgba(255,255,255,.75);transform:scale(var(--inv,1));display:flex;align-items:center;justify-content:center;font:600 var(--fs)/1 var(--font);color:#1f5bd8}
 #snapm{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;transform:scale(var(--inv,1));z-index:3}
@@ -145,13 +147,20 @@ textarea.note{min-height:72px}
 kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;padding:3px 8px;white-space:nowrap;direction:ltr;display:inline-block}
 .bprog{height:6px;border-radius:99px;background:var(--btn);overflow:hidden}.bprog i{display:block;height:100%;background:var(--on);width:0}
 .mklist{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto}
+/* 4.28.0 (user 2026-12-12): the panel starts under the brand bar, like Check and Grade */
+#fPanel{top:calc(var(--sat) + var(--brh))}
+#fPanel>.s-card{max-height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
+#fPanel>.s-card:only-child:not(.min):not(.s-short){height:calc(100dvh - var(--sat) - var(--brh) - var(--mb))}
+.mk-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.aid{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.aid .sep{width:1px;height:20px;background:var(--line2);margin:0 4px;flex:none}
 </style>
 </head>
 <body>
 <div class="s-app" id="app">
   <div class="s-stage" id="stage">
     <canvas id="gbg"></canvas>
-    <div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
+    <div id="nbr"></div><div id="sheet"><img id="pic" alt="" draggable="false"><canvas id="grid"></canvas><div id="pframe" hidden></div><div id="selbox" hidden></div><div id="vps"></div><div id="snapm" hidden></div></div>
     <canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="gov"></canvas>
     <div class="empty" id="empty"></div>
     <!-- the file's info sits on the plate area, at its end corner (left in Arabic, right in English; user 2026-12-11), not in Settings -->
@@ -160,9 +169,9 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   </div>
 
   <!-- one panel (user 2026-12-11): on the start side (right in Arabic, left in English); tabs «مساقات | طلاب | تصحيح» and ≡; «+ مساق» sits inside the courses tab -->
-  <div class="s-float s-ts">
+  <div class="s-float s-ts" id="fPanel">
     <div class="s-card" id="cProps">
-      <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">مساقات</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><span class="sp"></span><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
+      <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">عام</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><span class="sp"></span><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
       <div id="navBody" class="colb" data-pane="co"></div>
       <div id="stBody" class="colb" data-pane="st" hidden></div>
       <div id="panel" class="colb" data-pane="g" hidden></div>
@@ -170,26 +179,27 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   </div>
 
   <!-- Toolbar (bottom): tools (options from the tool button), drawing aids, image, view; the last button hides the panels and stays -->
-  <div class="s-float s-bc s-shrink" id="fTools"><div class="s-card h" id="cTools"></div></div>
+  <div class="s-float s-be s-shrink" id="fTools"><div class="s-card v" id="cTools"></div></div>
 
   <input type="file" id="fZip" accept=".zip,application/zip" multiple hidden>
   <input type="file" id="fRef" accept="image/*" hidden>
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.20.1"></script>
-<script src="../Studio-core/1/studio.js?v=1.20.1"></script>
+<script src="../Studio-core/1/icons.js?v=1.20.3"></script>
+<script src="../Studio-core/1/studio.js?v=1.20.3"></script>
 
 <script>
 'use strict';
-const APP_VER='4.23.0';
+const APP_VER='4.37.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=(ar,en)=>Studio.tr(ar,en);
 /* icons: the core's (Lucide + Studio) where one fits; Sketch's own drawings for its special tools */
-const GIC={keys:'<path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',fitx:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="8" x="7" y="8" rx="1"/>',pentool:'<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>',ruler:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',"pen":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path>","mark":"<path d=\"m9 11-6 6v3h9l3-3\"></path><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"></path>","plan":"<path d=\"M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z\"></path><path d=\"m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18\"></path><path d=\"m2.3 2.3 7.286 7.286\"></path><circle cx=\"11\" cy=\"11\" r=\"2\"></circle>","line":"<path d=\"M5 19L19 5\"/>","eraser":"<path d=\"m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21\"></path><path d=\"M22 21H7\"></path><path d=\"m5 11 9 9\"></path>","oval":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","rect":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect>","tri":"<path d=\"M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"></path>","undo":"<path d=\"M9 14 4 9l5-5\"></path><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"></path>","redo":"<path d=\"m15 14 5-5-5-5\"></path><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13\"></path>","trash":"<path d=\"M3 6h18\"></path><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"></path><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"></path><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"></line><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"></line>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle>","ref":"<path d=\"M18 22H4a2 2 0 0 1-2-2V6\"></path><path d=\"m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18\"></path><circle cx=\"12\" cy=\"8\" r=\"2\"></circle><rect width=\"16\" height=\"16\" x=\"6\" y=\"2\" rx=\"2\"></rect>","contrast":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 18a6 6 0 0 0 0-12v12z\"></path>","plus":"<path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path>","minus":"<path d=\"M5 12h14\"></path>","import":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"7 10 12 15 17 10\"></polyline><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"></line>","export":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"></line>","flag":"<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"></path><line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"></line>","next":"<path d=\"m9 18 6-6-6-6\"></path>","prev":"<path d=\"m15 18-6-6 6-6\"></path>","close":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","fit":"<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"></path><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"></path><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"></path><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"></path>","focus":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path>","sliders":"<line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"></line><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"></line><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"></line><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"></line><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"></line><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"></line><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"></line><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"></line><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"></line>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path>","rotR":"<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"></path><path d=\"M21 3v5h-5\"></path>","rotL":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path>","mirrorH":"<path d=\"m3 7 5 5-5 5V7\"></path><path d=\"m21 7-5 5 5 5V7\"></path><path d=\"M12 20v2\"></path><path d=\"M12 14v2\"></path><path d=\"M12 8v2\"></path><path d=\"M12 2v2\"></path>","mirrorV":"<path d=\"m17 3-5 5-5-5h10\"></path><path d=\"m17 21-5-5-5 5h10\"></path><path d=\"M4 12H2\"></path><path d=\"M10 12H8\"></path><path d=\"M16 12h-2\"></path><path d=\"M22 12h-2\"></path>","up":"<path d=\"m18 15-6-6-6 6\"></path>","down":"<path d=\"m6 9 6 6 6-6\"></path>","sidebar":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M15 3v18\"></path>","touch":"<path d=\"M22 14a8 8 0 0 1-8 8\"></path><path d=\"M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"></path><path d=\"M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1\"></path><path d=\"M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10\"></path><path d=\"M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"></path>","expand":"<polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","shrink":"<polyline points=\"4 14 10 14 10 20\"></polyline><polyline points=\"20 10 14 10 14 4\"></polyline><line x1=\"14\" x2=\"21\" y1=\"10\" y2=\"3\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","tools":"<path d=\"M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13\"></path><path d=\"m8 6 2-2\"></path><path d=\"m18 16 2-2\"></path><path d=\"m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17\"></path><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path>","list":"<path d=\"M3 6h18\"></path><path d=\"M7 12h10\"></path><path d=\"M10 18h4\"></path>","circ":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","circk":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path>","check":"<path d=\"M20 6 9 17l-5-5\"></path>","page":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M9 15h6\"></path><path d=\"M12 18v-6\"></path>","grid":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M3 15h18\"></path><path d=\"M9 3v18\"></path><path d=\"M15 3v18\"></path>","gsq":"<path d=\"M12 3v18\"></path><path d=\"M3 12h18\"></path><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect>","gnone":"<path d=\"M5 3a2 2 0 0 0-2 2\"></path><path d=\"M19 3a2 2 0 0 1 2 2\"></path><path d=\"M21 19a2 2 0 0 1-2 2\"></path><path d=\"M5 21a2 2 0 0 1-2-2\"></path><path d=\"M9 3h1\"></path><path d=\"M9 21h1\"></path><path d=\"M14 3h1\"></path><path d=\"M14 21h1\"></path><path d=\"M3 9v1\"></path><path d=\"M21 9v1\"></path><path d=\"M3 14v1\"></path><path d=\"M21 14v1\"></path>","magnet":"<path d=\"m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15\"></path><path d=\"m5 8 4 4\"></path><path d=\"m12 15 4 4\"></path>","vp":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"></line><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"></line><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"></line><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"></line>","shape":"<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"></path><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"></rect><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"></circle>","printer":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"></path><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"></path><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"></rect>","sheet":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M8 13h2\"></path><path d=\"M14 13h2\"></path><path d=\"M8 17h2\"></path><path d=\"M14 17h2\"></path>","save":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"></path><line x1=\"12\" x2=\"12\" y1=\"7\" y2=\"13\"></line><line x1=\"15\" x2=\"9\" y1=\"10\" y2=\"10\"></line>","grip":"<circle cx=\"12\" cy=\"9\" r=\"1\"></circle><circle cx=\"19\" cy=\"9\" r=\"1\"></circle><circle cx=\"5\" cy=\"9\" r=\"1\"></circle><circle cx=\"12\" cy=\"15\" r=\"1\"></circle><circle cx=\"19\" cy=\"15\" r=\"1\"></circle><circle cx=\"5\" cy=\"15\" r=\"1\"></circle>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"></circle><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"></path>","move":"<path d=\"M12 2v20\"></path><path d=\"m15 19-3 3-3-3\"></path><path d=\"m19 9 3 3-3 3\"></path><path d=\"M2 12h20\"></path><path d=\"m5 9-3 3 3 3\"></path><path d=\"m9 5 3-3 3 3\"></path>","frame":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"></line><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"></line><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"></line><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"></line>","ext":"<path d=\"M3 21L21 3\" stroke-dasharray=\"2.5 3\"/><circle cx=\"9\" cy=\"15\" r=\"1.6\"/><circle cx=\"15\" cy=\"9\" r=\"1.6\"/>","giso":"<path d=\"M12 3v18M4 7.5l16 9M4 16.5l16-9\"/>","gper":"<path d=\"M3 9h18\"/><circle cx=\"12\" cy=\"9\" r=\"1.5\"/><path d=\"M12 9L4 21M12 9l8 12M12 9l-3 12M12 9l3 12\"/>"};
+const erMode=()=>UI.erM==='part'?'part':'whole';
+const GIC={eraserx:'<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.828 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/><path d="M2.5 2.5l4 4M6.5 2.5l-4 4"/>',curve:'<path d="M3 17c3-9 6-9 9-5s6 4 9-5"/>',poly:'<path d="M3 18l5-11 6 9 7-11"/>',keys:'<path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',fitx:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="8" x="7" y="8" rx="1"/>',pentool:'<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>',ruler:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',"pen":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path>","mark":"<path d=\"m9 11-6 6v3h9l3-3\"></path><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"></path>","plan":"<path d=\"M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z\"></path><path d=\"m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18\"></path><path d=\"m2.3 2.3 7.286 7.286\"></path><circle cx=\"11\" cy=\"11\" r=\"2\"></circle>","line":"<path d=\"M5 19L19 5\"/>","eraser":"<path d=\"m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21\"></path><path d=\"M22 21H7\"></path><path d=\"m5 11 9 9\"></path>","oval":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","rect":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect>","tri":"<path d=\"M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"></path>","undo":"<path d=\"M9 14 4 9l5-5\"></path><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"></path>","redo":"<path d=\"m15 14 5-5-5-5\"></path><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13\"></path>","trash":"<path d=\"M3 6h18\"></path><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"></path><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"></path><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"></line><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"></line>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle>","ref":"<path d=\"M18 22H4a2 2 0 0 1-2-2V6\"></path><path d=\"m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18\"></path><circle cx=\"12\" cy=\"8\" r=\"2\"></circle><rect width=\"16\" height=\"16\" x=\"6\" y=\"2\" rx=\"2\"></rect>","contrast":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 18a6 6 0 0 0 0-12v12z\"></path>","plus":"<path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path>","minus":"<path d=\"M5 12h14\"></path>","import":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"7 10 12 15 17 10\"></polyline><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"></line>","export":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"></line>","flag":"<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"></path><line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"></line>","next":"<path d=\"m9 18 6-6-6-6\"></path>","prev":"<path d=\"m15 18-6-6 6-6\"></path>","close":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","fit":"<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"></path><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"></path><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"></path><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"></path>","focus":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path>","sliders":"<line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"></line><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"></line><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"></line><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"></line><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"></line><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"></line><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"></line><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"></line><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"></line>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path>","rotR":"<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"></path><path d=\"M21 3v5h-5\"></path>","rotL":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path>","mirrorH":"<path d=\"m3 7 5 5-5 5V7\"></path><path d=\"m21 7-5 5 5 5V7\"></path><path d=\"M12 20v2\"></path><path d=\"M12 14v2\"></path><path d=\"M12 8v2\"></path><path d=\"M12 2v2\"></path>","mirrorV":"<path d=\"m17 3-5 5-5-5h10\"></path><path d=\"m17 21-5-5-5 5h10\"></path><path d=\"M4 12H2\"></path><path d=\"M10 12H8\"></path><path d=\"M16 12h-2\"></path><path d=\"M22 12h-2\"></path>","up":"<path d=\"m18 15-6-6-6 6\"></path>","down":"<path d=\"m6 9 6 6 6-6\"></path>","sidebar":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M15 3v18\"></path>","touch":"<path d=\"M22 14a8 8 0 0 1-8 8\"></path><path d=\"M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"></path><path d=\"M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1\"></path><path d=\"M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10\"></path><path d=\"M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"></path>","expand":"<polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","shrink":"<polyline points=\"4 14 10 14 10 20\"></polyline><polyline points=\"20 10 14 10 14 4\"></polyline><line x1=\"14\" x2=\"21\" y1=\"10\" y2=\"3\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>","tools":"<path d=\"M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13\"></path><path d=\"m8 6 2-2\"></path><path d=\"m18 16 2-2\"></path><path d=\"m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17\"></path><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path>","list":"<path d=\"M3 6h18\"></path><path d=\"M7 12h10\"></path><path d=\"M10 18h4\"></path>","circ":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","circk":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path>","check":"<path d=\"M20 6 9 17l-5-5\"></path>","page":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M9 15h6\"></path><path d=\"M12 18v-6\"></path>","grid":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M3 15h18\"></path><path d=\"M9 3v18\"></path><path d=\"M15 3v18\"></path>","gsq":"<path d=\"M12 3v18\"></path><path d=\"M3 12h18\"></path><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect>","gnone":"<path d=\"M5 3a2 2 0 0 0-2 2\"></path><path d=\"M19 3a2 2 0 0 1 2 2\"></path><path d=\"M21 19a2 2 0 0 1-2 2\"></path><path d=\"M5 21a2 2 0 0 1-2-2\"></path><path d=\"M9 3h1\"></path><path d=\"M9 21h1\"></path><path d=\"M14 3h1\"></path><path d=\"M14 21h1\"></path><path d=\"M3 9v1\"></path><path d=\"M21 9v1\"></path><path d=\"M3 14v1\"></path><path d=\"M21 14v1\"></path>","magnet":"<path d=\"m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15\"></path><path d=\"m5 8 4 4\"></path><path d=\"m12 15 4 4\"></path>","vp":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"></line><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"></line><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"></line><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"></line>","shape":"<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"></path><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"></rect><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"></circle>","printer":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"></path><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"></path><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"></rect>","sheet":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M8 13h2\"></path><path d=\"M14 13h2\"></path><path d=\"M8 17h2\"></path><path d=\"M14 17h2\"></path>","save":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"></path><line x1=\"12\" x2=\"12\" y1=\"7\" y2=\"13\"></line><line x1=\"15\" x2=\"9\" y1=\"10\" y2=\"10\"></line>","grip":"<circle cx=\"12\" cy=\"9\" r=\"1\"></circle><circle cx=\"19\" cy=\"9\" r=\"1\"></circle><circle cx=\"5\" cy=\"9\" r=\"1\"></circle><circle cx=\"12\" cy=\"15\" r=\"1\"></circle><circle cx=\"19\" cy=\"15\" r=\"1\"></circle><circle cx=\"5\" cy=\"15\" r=\"1\"></circle>","palette":"<circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"></circle><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"></path>","move":"<path d=\"M12 2v20\"></path><path d=\"m15 19-3 3-3-3\"></path><path d=\"m19 9 3 3-3 3\"></path><path d=\"M2 12h20\"></path><path d=\"m5 9-3 3 3 3\"></path><path d=\"m9 5 3-3 3 3\"></path>","frame":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"></line><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"></line><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"></line><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"></line>","ext":"<path d=\"M3 21L21 3\" stroke-dasharray=\"2.5 3\"/><circle cx=\"9\" cy=\"15\" r=\"1.6\"/><circle cx=\"15\" cy=\"9\" r=\"1.6\"/>","giso":"<path d=\"M12 3v18M4 7.5l16 9M4 16.5l16-9\"/>","gper":"<path d=\"M3 9h18\"/><circle cx=\"12\" cy=\"9\" r=\"1.5\"/><path d=\"M12 9L4 21M12 9l8 12M12 9l-3 12M12 9l3 12\"/>"};
 /* 4.2.0: Ortho (horizontal, vertical and 45°, like AutoCAD's Ortho): a right angle with its 45° line */
 GIC.ortho='<path d="M4 4v16h16"/><path d="M4 20 15 9"/>';
 const ICMAP={undo:'undo-2',redo:'redo-2',trash:'trash-2',eye:'eye',contrast:'contrast',plus:'plus',minus:'minus',import:'download',export:'upload',flag:'flag',next:'arrow-down',prev:'arrow-up',
@@ -232,10 +242,10 @@ async function imgUrl(id){
 /* ---------- state ---------- */
 const DEF_CRIT=()=>[{id:uid(),name:'دقة الخطوط واستقامتها',max:5},{id:uid(),name:'المنظور ورسمه',max:5},{id:uid(),name:'الظلال والانعكاسات والإضاءة',max:5}];
 const DEF_CHIPS=['خطوط الاختفاء لا تلتقي في نقطة واحدة','الخطوط غير مستقيمة وتحتاج مسطرة','خط الأفق غير واضح','الظل لا يتبع اتجاه مصدر الضوء','أهملت الانعكاسات على الأسطح اللامعة','تدرّج الظلال جيد','تنفيذ نظيف ودقيق','ينقص مقياس الرسم أو الأبعاد'];
-const S={co:[],ex:[],st:[],pad:null,cur:{ex:null,st:null,img:0,pad:false},filter:'all',q:''};
+const S={co:[],ex:[],st:[],pad:null,boards:[],cur:{ex:null,st:null,img:0,pad:false},filter:'all',q:''};
 let saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{const j=JSON.stringify({co:S.co,ex:S.ex,st:S.st,pad:S.pad,cur:S.cur});if(db){const r=await idb('kv','readwrite',s=>s.put(j,'state'));if(r!==undefined)return}try{localStorage.setItem('plates-state',j)}catch(e){}},350)}
-async function load(){let j=null;if(db)j=await idb('kv','readonly',s=>s.get('state'));if(!j)try{j=localStorage.getItem('plates-state')}catch(e){}if(j){try{const o=JSON.parse(j);S.co=o.co||[];S.pad=o.pad||null;S.ex=o.ex||[];S.st=o.st||[];S.cur=o.cur||S.cur}catch(e){}}}
+function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{const j=JSON.stringify({co:S.co,ex:S.ex,st:S.st,pad:null,boards:S.boards,cur:S.cur});if(db){const r=await idb('kv','readwrite',s=>s.put(j,'state'));if(r!==undefined)return}try{localStorage.setItem('plates-state',j)}catch(e){}},350)}
+async function load(){let j=null;if(db)j=await idb('kv','readonly',s=>s.get('state'));if(!j)try{j=localStorage.getItem('plates-state')}catch(e){}if(j){try{const o=JSON.parse(j);S.co=o.co||[];S.pad=o.pad||null;S.boards=o.boards||[];S.ex=o.ex||[];S.st=o.st||[];S.cur=o.cur||S.cur}catch(e){}}}
 const num=v=>typeof v==='number'&&!isNaN(v);
 const r2=x=>Math.round(x*100)/100;
 const fmt=n=>String(r2(n));
@@ -258,13 +268,18 @@ const exStudents=()=>S.st.filter(s=>s.ex===S.cur.ex);
 const hasFiles=s=>!!(s&&s.imgs&&s.imgs.length);
 const firstSt=()=>exStudents().find(hasFiles)||exStudents()[0]||null;
 const stLabel=(x,ex)=>(total(x,ex).all?'✓ ':'')+(x.rev?'⚑ ':'')+x.name+(hasFiles(x)?'':' · no file');
-const curSt=()=>S.cur.pad&&S.pad?S.pad:(S.st.find(s=>s.id===S.cur.st)||null);
+/* boards (user 2026-12-12): blank pages are grouped in boards; S.cur.pad holds the open board's id */
+const curBd=()=>S.cur.pad?S.boards.find(b=>b.id===S.cur.pad)||null:null;
+const curSt=()=>S.cur.pad?curBd():(S.st.find(s=>s.id===S.cur.st)||null);
+function boardsFix(){if(S.pad&&S.pad.imgs&&S.pad.imgs.length&&!S.boards.length)S.boards.push(Object.assign({},S.pad,{id:uid(),name:L('لوحة 1','Board 1')}));S.pad=null;
+  if(S.cur.pad&&!curBd())S.cur.pad=false}
 const curIm=()=>{const s=curSt();return s&&s.imgs[S.cur.img]||null};
 /* raw sum of criteria; final mark = exercise final × raw ÷ sum of caps, rounded to the nearest half (shown as incomplete until every criterion is graded) */
 function totalCrit(s,ex){let t=0,n=0;for(const c of ex.crit){if(num(s.sc[c.id])){t+=s.sc[c.id];n++}}
   const max=ex.crit.reduce((a,c)=>a+c.max,0),all=n===ex.crit.length&&n>0,F=num(ex.final)?ex.final:10;
   return{t:r2(t),n,all,max:r2(max),F,fin:n&&max>0?Math.round(F*t/max*2)/2:0}}
 const noteList=s=>[...(s.notes||[]),...(s.note&&s.note.trim()?[s.note.trim()]:[])];
+const SNAPK0={end:1,mid:1,ctr:1,quad:1,x:1,near:0,grid:1};
 const UI={panel:true,tools:true,theme:'light',refCorner:'br',lastCo:null};
 function uiLoad(){try{Object.assign(UI,JSON.parse(localStorage.getItem('plates-ui')||'{}'))}catch(e){}}
 function uiSave(){try{localStorage.setItem('plates-ui',JSON.stringify(UI))}catch(e){}}
@@ -383,12 +398,14 @@ function askCourse(names){return new Promise(res=>{
   m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='aNo'){m.remove();res(null)}
     if(b.id==='aOk'){let v=$('#aCo',m).value;if(v==='__new'){const c={id:uid(),name:$('#aNew',m).value.trim(),chips:DEF_CHIPS.slice()};S.co.push(c);v=c.id}UI.lastCo=v;uiSave();m.remove();res(v)}})})}
+/* the course a row's «+» (or a ZIP dropped on the row) chose; the import then skips its course question */
+let preCo=null;
 async function importZips(files){
   const plan=[];
   try{for(const file of files)plan.push({file,ens:(await zipEntries(file)).filter(JUNK)})}catch(err){toast(err.message||L('تعذّر الاستيراد','Import failed'));return}
   const fresh=new Set();
   for(const{file,ens}of plan)for(const e of ens){const p=e.name.split('/');p.pop();if(!p.length)continue;const n=placeOf(file,p).exName;if(!S.ex.find(x=>x.name===n))fresh.add(n)}
-  let coId=null;if(fresh.size){coId=await askCourse([...fresh]);if(!coId)return}
+  let coId=null;const pc=preCo;preCo=null;if(fresh.size){coId=pc||await askCourse([...fresh]);if(!coId)return}
   const touched=new Set(),b=busy(L('قراءة الملف','Reading the file'));let add=0,skipped=0,fail=0,first=null,newSt=0,firstErr='';
   try{
     for(const{file,ens}of plan){
@@ -443,8 +460,26 @@ const SHAPES=[['oval','Circle'],['rect','Square'],['tri','Triangle']];
 const stage=$('#stage'),sheet=$('#sheet'),pic=$('#pic'),ink=$('#ink'),pts=new Map();
 let loadTok=0,gest=null,drawing=null,raf=0,erasedSnap=false;
 const rotOf=()=>{const im=curIm();return(im&&im.rot)||0};
+/* 4.24.0 (user 2026-12-12): all the student's images side by side in the workspace, in reading order, scaled to the open image's height.
+   The open (active) image keeps all the tools; the others are drawn with their marks, and touching one with the pen makes it the open image in place. */
+function nbLayout(){const st=curSt();if(!st||S.cur.pad||!V.iw||st.imgs.length<2)return[];const a=S.cur.img,rtl=document.documentElement.dir==='rtl',dir=rtl?-1:1;
+  const disp=im=>{const q=((im.rot||0)%180)!==0;return q?[im.h,im.w]:[im.w,im.h]},[dwa,dha]=disp(curIm()||{w:V.iw,h:V.ih}),g=dha*.06,cy=V.ih/2;
+  const L2=st.imgs.map((im,i)=>{const[dw,dh]=disp(im),k=i===a?1:dha/(dh||1);return{i,im,k,W:dw*k,H:dha}});
+  L2[a].cx=V.iw/2;for(let i=a+1;i<L2.length;i++){const p=L2[i-1];L2[i].cx=p.cx+dir*(p.W/2+g+L2[i].W/2)}for(let i=a-1;i>=0;i--){const p=L2[i+1];L2[i].cx=p.cx-dir*(p.W/2+g+L2[i].W/2)}
+  for(const n of L2){n.cy=cy;const im=n.im;n.M=new DOMMatrix().translate(n.cx,cy).rotate(im.rot||0).scale((im.fh?-1:1)*n.k,(im.fv?-1:1)*n.k).translate(-im.w/2,-im.h/2)}
+  return L2}
+const NBI=new Map();
+function updNbr(){const box=$('#nbr');if(!box)return;const L2=nbLayout().filter(n=>n.i!==S.cur.img),keep=new Set();V.nb=L2;
+  const base=new DOMMatrix().translate(V.tx,V.ty).scale(V.sc);
+  for(const n of L2){let el=NBI.get(n.im.id);if(!el){el=document.createElement('img');el.alt='';el.draggable=false;NBI.set(n.im.id,el);imgUrl(n.im.id).then(u=>{el.src=u}).catch(()=>{})}
+    keep.add(n.im.id);if(el.parentNode!==box)box.appendChild(el);el.style.width=n.im.w+'px';el.style.height=n.im.h+'px';el.style.filter=pic.style.filter;el.style.transform=base.multiply(n.M).toString()}
+  for(const[id,el]of[...NBI])if(!keep.has(id)){el.remove();NBI.delete(id)}}
+/* which neighbour image is under a screen point (stage coordinates) */
+function nbHit(x,y){if(!V.nb||!V.nb.length)return null;const wx=(x-V.tx)/V.sc,wy=(y-V.ty)/V.sc;for(const n of V.nb)if(Math.abs(wx-n.cx)<=n.W/2&&Math.abs(wy-n.cy)<=n.H/2)return n;return null}
+/* make a neighbour the open image without moving it on screen */
+async function openNb(n){const sx=V.tx+V.sc*n.cx,sy=V.ty+V.sc*n.cy,sc=V.sc*n.k;V.keep={sx,sy,sc};S.cur.img=n.i;save();await loadView();renderThumbs()}
 /* rotation and both flips are stored with the image and baked into exported files */
-function applyT(){queueMicrotask(()=>{drawGrid();placeFrame()});{const z=$('#zoomTx');if(z)z.textContent=(V.iw&&V.fit?Math.round(V.sc/V.fit*100):100)+'%'}if(typeof redraw==='function')redraw();const im=curIm(),cx=V.iw/2,cy=V.ih/2;sheet.style.setProperty('--inv',String(1/(V.sc||1)));sheet.style.transform=`translate(${V.tx}px,${V.ty}px) scale(${V.sc}) translate(${cx}px,${cy}px) rotate(${rotOf()}deg) scale(${im&&im.fh?-1:1},${im&&im.fv?-1:1}) translate(${-cx}px,${-cy}px)`}
+function applyT(){updNbr();queueMicrotask(()=>{drawGrid();placeFrame()});{const z=$('#zoomTx');if(z)z.textContent=(V.iw&&V.fit?Math.round(V.sc/V.fit*100):100)+'%'}if(typeof redraw==='function')redraw();const im=curIm(),cx=V.iw/2,cy=V.ih/2;sheet.style.setProperty('--inv',String(1/(V.sc||1)));sheet.style.transform=`translate(${V.tx}px,${V.ty}px) scale(${V.sc}) translate(${cx}px,${cy}px) rotate(${rotOf()}deg) scale(${im&&im.fh?-1:1},${im&&im.fv?-1:1}) translate(${-cx}px,${-cy}px)`}
 /* the part of the plate area the floating panel does not cover (the wider side of it) */
 /* the part of the screen the floating cards leave free (in stage coordinates) */
 function freeRect(){const I=Studio.insets(),W=stage.clientWidth,H=stage.clientHeight,rtl=document.documentElement.dir==='rtl',l=rtl?I.end:I.start,r=rtl?I.start:I.end;
@@ -453,7 +488,11 @@ function freeArea(){const f=freeRect();return{x0:f.x0,x1:f.x1}}
 function refFit(){const q=rotOf()%180!==0,dw=q?V.ih:V.iw,dh=q?V.iw:V.ih;return dw&&dh?Math.min(REF_W/dw,REF_H/dh)*.98:1000/1400}
 /* fitted into the free area once; hiding or folding the panels does not move the plate */
 function fitView(){const r=stage.getBoundingClientRect();if(!V.iw||!r.width||!r.height)return;const A=freeRect(),fw=Math.max(80,A.x1-A.x0),fh=Math.max(80,A.y1-A.y0),q=rotOf()%180!==0,dw=q?V.ih:V.iw,dh=q?V.iw:V.ih;
-  V.fit=Math.min(fw/dw,fh/dh)*.98;V.sc=V.fit;V.tx=A.x0+fw/2-V.sc*V.iw/2;V.ty=A.y0+fh/2-V.sc*V.ih/2;V.zoomed=false;applyT()}
+  /* 4.24.0: fit the whole row of the student's images */
+  const L2=nbLayout();let x0=V.iw/2-dw/2,x1=V.iw/2+dw/2;for(const n of L2){x0=Math.min(x0,n.cx-n.W/2);x1=Math.max(x1,n.cx+n.W/2)}
+  V.fit=Math.min(fw/(x1-x0),fh/dh)*.98;
+  if(V.keep){const k=V.keep;V.keep=null;V.sc=k.sc;V.tx=k.sx-V.sc*V.iw/2;V.ty=k.sy-V.sc*V.ih/2;V.zoomed=true;applyT();return}
+  V.sc=V.fit;V.tx=A.x0+fw/2-V.sc*(x0+x1)/2;V.ty=A.y0+fh/2-V.sc*V.ih/2;V.zoomed=false;applyT()}
 const PAPERS={A5:[148,210],A4:[210,297],A3:[297,420],Letter:[215.9,279.4],Legal:[215.9,355.6]};
 const paperMm=pp=>{const[w,h]=PAPERS[pp.k]||PAPERS.A4;return pp.o==='l'?[h,w]:[w,h]};
 /* print frame of a blank page in page pixels: [x, y, w, h] */
@@ -517,11 +556,14 @@ function fitCanvas(c){const r=stage.getBoundingClientRect(),dpr=window.devicePix
 function viewMatrix(dpr){const im=curIm(),cx=V.iw/2,cy=V.ih/2;return new DOMMatrix().scale(dpr,dpr).translate(V.tx,V.ty).scale(V.sc,V.sc).translate(cx,cy).rotate(rotOf()).scale(im&&im.fh?-1:1,im&&im.fv?-1:1).translate(-cx,-cy)}
 function drawInk(){const dpr=fitCanvas(ink);fitCanvas(hlc);const g=ink.getContext('2d'),h=hlc.getContext('2d');
   for(const c of[g,h]){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height)}if(!V.iw||!V.imgId)return;
-  const M=viewMatrix(dpr),cur=drawing&&drawing.s,im=curIm()||{},vk=[V.tx,V.ty,V.sc,V.iw,V.ih,V.imgId,rotOf(),im.fh,im.fv,ink.width,ink.height].join();
+  const M=viewMatrix(dpr),cur=drawing&&drawing.s,im=curIm()||{},vk=[V.tx,V.ty,V.sc,V.iw,V.ih,V.imgId,rotOf(),im.fh,im.fv,ink.width,ink.height,(V.nb||[]).length,S.cur.st].join();
   /* 4.21.0 (user 2026-12-11: the pen was slow while recording): during a stroke the finished strokes come from a cached copy, so each move draws only the stroke in hand */
   if(cur&&INKC&&INKC.v===vk&&INKC.s===V.strokes&&INKC.n===V.strokes.length){g.drawImage(INKC.g,0,0);h.drawImage(INKC.h,0,0);g.setTransform(M);h.setTransform(M);h.globalCompositeOperation='multiply';drawStroke(cur.t==='mark'?h:g,cur,V.iw,V.ih);h.globalCompositeOperation='source-over';return}
   g.setTransform(M);h.setTransform(M);h.globalCompositeOperation='multiply';
-  for(const s of V.strokes)drawStroke(s.t==='mark'?h:g,s,V.iw,V.ih);h.globalCompositeOperation='source-over';
+  for(const s of V.strokes)drawStroke(s.t==='mark'?h:g,s,V.iw,V.ih);
+  /* the other images' marks, each in its own place in the row */
+  {const st=curSt();if(st&&V.nb)for(const n of V.nb){const A=st.ann[n.im.id];if(!A||!A.length)continue;const Mn=new DOMMatrix().scale(dpr,dpr).translate(V.tx,V.ty).scale(V.sc).multiply(n.M);g.setTransform(Mn);h.setTransform(Mn);for(const s of A)drawStroke(s.t==='mark'?h:g,s,n.im.w,n.im.h)}g.setTransform(M);h.setTransform(M)}
+  h.globalCompositeOperation='source-over';
   if(cur){const cp=c=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o};
     INKC={v:vk,s:V.strokes,n:V.strokes.length,g:cp(ink),h:cp(hlc)};h.globalCompositeOperation='multiply';drawStroke(cur.t==='mark'?h:g,cur,V.iw,V.ih);h.globalCompositeOperation='source-over'}
   else INKC=null}
@@ -557,7 +599,7 @@ function eraseAt(e){const c=sp(e),r=18/V.sc/V.iw,part=UI.erM==='part';let ch=fal
 const SQS=[20,30,45,70,100],PANG=[2,3,5,8,12],gridc=$('#grid');
 if(!UI.grid)UI.grid={t:'none',s:2,n:1};
 /* 4.2.0: a plain square grid (lines or dots) beside the perspective grid; both are shown on screen only, never saved into the image or exported */
-const sqOn=()=>!!(UI.sq&&UI.sq.on),vpSnapOn=()=>UI.grid.t==='per'&&UI.vpSnap!==false;
+const sqOn=()=>!!(UI.sq&&UI.sq.on),vpSnapOn=()=>UI.grid.t==='per'&&UI.snap&&UI.vpSnap!==false;
 function gridFix(){if(UI.grid&&UI.grid.t!=='none'&&UI.grid.t!=='per')UI.grid.t='none'}
 const CMV=[0.25,0.5,1,2,5],INV=[0.125,0.25,0.5,1,2],INL=['1/8','1/4','1/2','1','2'],PXMM=4;
 function gridDef(){const G=UI.grid;if(!G.u)G.u='cm';if(!num(G.cm))G.cm=2;if(!num(G.inch))G.inch=2;return G}
@@ -577,7 +619,7 @@ function drawGrid(){const gov=$('#gov'),box=$('#vps');if(!gov||!box)return;const
   const s=gridSp(),dense=s*V.sc<3,Lg=Math.hypot(iw,ih)*3;
   if(G.t==='iso'&&!dense){const h=s*Math.sqrt(3)/2,k=1/Math.sqrt(3);for(let x=0;x<=iw;x+=h)Ln([x,0],[x,ih]);
     for(let c=-iw*k-s;c<=ih+iw*k+s;c+=s){Ln([0,c],[iw,c+iw*k]);Ln([0,c],[iw,c-iw*k])}}
-  else if(G.t==='per'){const V2=vpList().map(v=>[v[0]*iw,v[1]*iw]).slice(0,G.n),st=PANG[G.s]*Math.PI/180;
+  else if(G.t==='per'){{const L0=vpList();if(G.n>=2&&L0[0]&&L0[1])L0[1][1]=L0[0][1]}const V2=vpList().map(v=>[v[0]*iw,v[1]*iw]).slice(0,G.n),st=PANG[G.s]*Math.PI/180;
     for(const v of V2)for(let a=0;a<Math.PI*2-1e-6;a+=st)Ln(v,[v[0]+Math.cos(a)*Lg,v[1]+Math.sin(a)*Lg]);
     if(!dense){if(G.n<3)for(let x=0;x<=iw;x+=s)Ln([x,0],[x,ih]);if(G.n===1)for(let y=0;y<=ih;y+=s)Ln([0,y],[iw,y])}
     g.stroke();g.beginPath();g.strokeStyle=dark?'rgba(150,185,255,.95)':'rgba(31,91,216,.9)';
@@ -601,45 +643,59 @@ function fillGrid(p){const G=UI.grid,per=G.t==='per';
   /* the toolbar button turns the grid on (and opens this) and off; no «none» choice in here (user 2026-12-10) */
   p.innerHTML=(per?`<div class="angs"><button data-gs="1"${T(L('أكثف','Denser'),'')}>${ic('plus')}</button><span class="angt">${PANG[G.s]}°</span><button data-gs="-1"${T(L('أخف','Sparser'),'')}>${ic('minus')}</button></div>`
      +`<span class="sep"></span>${[1,2,3].map(n=>`<button class="n ${G.n===n?'on':''}" data-gn="${n}"${T(L(n===1?'نقطة تلاشي واحدة':n+' نقاط تلاشي',n+(n===1?' vanishing point':' vanishing points')),L('عدد نقاط التلاشي','Number of vanishing points'))}>${n}</button>`).join('')}<button class="ib ${V.tool==='vp'?'on':''}" data-act="vpTool"${T(L('وضع النقاط','Place points'),L('اضغط على اللوحة لوضع نقطة تلاشي، واسحب النقطة لتحريكها','Tap the plate to place a vanishing point; drag a point to move it'))}>${ic('vp')}</button><button class="ib" data-act="vpClear"${T(L('مسح النقاط','Clear points'),L('يزيل نقاط التلاشي من هذه اللوحة','Removes the vanishing points from this plate'))}>${ic('trash')}</button>`
-     +`<span class="sep"></span><button class="ib ${UI.vpSnap!==false?'on':''}" data-act="vpSnap"${T(L('لقط المنظور','Perspective snap'),L('الخط المستقيم يلتصق بنقاط التلاشي واتجاهاتها','The straight line sticks to the vanishing points and their directions'))}>${Studio.ic('magnet')}</button>`:'')}
+:'')}
 /* straightness: free angle or orthogonal (0°, 45°, 90°); the toolbar button turns it on (and opens this) and off */
-function fillCon(p){const m=UI.con.m==='free'?'free':'ortho';
-  p.innerHTML=[['free','line',L('استقامة حرة','Free straight line'),L('خط مستقيم بأي زاوية','A straight line at any angle')],['ortho','ortho',L('استقامة متعامدة','Orthogonal'),L('أفقي وعمودي و45°','Horizontal, vertical and 45°')]].map(([k,g,t,dd])=>`<button class="ib ${m===k?'on':''}" data-cm="${k}"${T(t,dd)}>${ic(g)}</button>`).join('')}
+/* line kind (user 2026-12-12): one button among the drawing tools, three states; the button shows the chosen one */
+const conMode=()=>!UI.con.on?'curve':UI.con.m==='free'?'poly':'ortho';
+function setCon(m){UI.con.on=m!=='curve';if(m!=='curve')UI.con.m=m==='poly'?'free':'ortho';uiSave();renderBar()}
+function fillCon(p){const m=conMode();
+  p.innerHTML=[['curve',L('خط منحني','Curved line'),L('القلم يرسم كما تتحرك يدك','The pen follows your hand')],['poly',L('خط منكسر','Broken line'),L('خط مستقيم بأي زاوية','A straight line at any angle')],['ortho',L('خط متعامد','Orthogonal line'),L('أفقي وعمودي و45° · Shift','Horizontal, vertical and 45° · Shift')]].map(([k,t,dd])=>`<button class="ib ${m===k?'on':''}" data-cm="${k}"${T(t,dd)}>${ic(k)}</button>`).join('')}
+function fillSnap(p){const K=Object.assign(snapK(),{vp:UI.vpSnap!==false}),sv=d=>`<svg class="i" viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">${SNAPI[d]}</svg>`;
+  p.innerHTML=[['end',L('طرف','Endpoint')],['mid',L('منتصف','Midpoint')],['ctr',L('مركز الدائرة','Centre')],['quad',L('أرباع الدائرة','Quadrant')],['x',L('تقاطع','Intersection')],['near',L('على الخط','Nearest')],['grid',L('الشبكة','Grid')],['vp',L('نقطة التلاشي','Vanishing point')]]
+    .map(([k,t])=>`<button class="ib ${K[k]?'on':''}" data-sk="${k}"${T(t,L('يلتقط القلم هذه النقطة','The pen sticks to this point'))}>${sv(k)}</button>`).join('')}
 function fillSq(p){const G=gridDef(),Q=UI.sq||{},on=!!Q.on,st=Q.st==='d'?'d':'l';
   p.innerHTML=(on?[['l','grid-3x3',L('خطوط','Lines')],['d','ellipsis',L('نقاط','Dots')]].map(([k,i,t])=>`<button class="ib ${st===k?'on':''}" data-sq="${k}"${T(t,'')}>${Studio.ic(i)}</button>`).join('')
    +`<span class="sep"></span><button class="n ${G.u==='cm'?'on':''}" data-gu="cm"${T(L('سنتيمتر','Centimetres'),'')}>cm</button><button class="n ${G.u==='in'?'on':''}" data-gu="in"${T('in','')}>in</button><div class="angs"><button data-qs="1"${T(L('تباعد أوسع','Wider spacing'),'')}>${ic('plus')}</button><span class="angt">${G.u==='in'?INL[G.inch]+'″':String(CMV[G.cm])+' cm'}</span><button data-qs="-1"${T(L('تباعد أضيق','Tighter spacing'),'')}>${ic('minus')}</button></div>`:'')}
 function vpDown(e){const L=vpList(),p=sp(e),r=26/V.sc/V.iw;if(!curIm())return;let k=L.findIndex(v=>Math.hypot(v[0]-p[0],v[1]-p[1])<r);
   if(k<0){if(L.length<UI.grid.n){L.push(p);k=L.length-1}else{let b=1e9;L.forEach((v,i)=>{const d=Math.hypot(v[0]-p[0],v[1]-p[1]);if(d<b){b=d;k=i}});L[k]=p}}
-  drawing.vp=k;drawGrid()}
-function vpMove(e){const L=vpList();if(L[drawing.vp]){L[drawing.vp]=sp(e);drawGrid()}}
+  if(k===1&&L[0]&&UI.grid.n>=2)L[1][1]=L[0][1];else level(L,k);drawing.vp=k;drawGrid()}
+/* two and three points (user 2026-12-12): the first two points sit on one level horizon; moving one up or down moves the horizon with both */
+function level(L,k){if(UI.grid.n>=2&&k<2&&L[0]&&L[1])L[1-k][1]=L[k][1]}
+function vpMove(e){const L=vpList(),k=drawing.vp;if(L[k]){L[k]=sp(e);level(L,k);drawGrid()}}
 /* ---------- snapping: grid points, vanishing directions and your own strokes (ends, middles, crossings) ---------- */
 const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
 function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-12)return null;
   const u=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,v=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return(u>=0&&u<=1&&v>=0&&v<=1)?[a[0]+u*r[0],a[1]+u*r[1]]:null}
-function snapCands(){const P=[],S2=[],iw=V.iw,ih=V.ih;
+function snapCands(){const P=[],S2=[],NS=[],iw=V.iw,ih=V.ih;
   for(const s of V.strokes){const p=s.p;
     if(s.t==='line'){P.push([p[0],'end'],[p[1],'end'],[mid(p[0],p[1]),'mid']);S2.push([p[0],p[1]])}
     else if(s.t==='ext'){P.push([p[0],'end'],[p[1],'end']);const e=extSeg(p[0],p[1],iw,ih);if(e)S2.push([[e[0][0]/iw,e[0][1]/iw],[e[1][0]/iw,e[1][1]/iw]])}
     else if(s.t==='rect'||s.t==='tri'){const[x0,y0,x1,y1]=box(p),C=s.t==='rect'?[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]:[[(x0+x1)/2,y0],[x1,y1],[x0,y1]];C.forEach((c,i)=>{const d=C[(i+1)%C.length];P.push([c,'end'],[mid(c,d),'mid']);S2.push([c,d])})}
-    else if(s.t==='oval'){const[x0,y0,x1,y1]=box(p),cx=(x0+x1)/2,cy=(y0+y1)/2;P.push([[cx,cy],'mid'],[[cx,y0],'end'],[[cx,y1],'end'],[[x0,cy],'end'],[[x1,cy],'end'])}
-    else if(p&&p.length){P.push([p[0],'end'],[p[p.length-1],'end'])}}
+    else if(s.t==='oval'){const[x0,y0,x1,y1]=box(p),cx=(x0+x1)/2,cy=(y0+y1)/2;P.push([[cx,cy],'ctr'],[[cx,y0],'quad'],[[cx,y1],'quad'],[[x0,cy],'quad'],[[x1,cy],'quad'])}
+    else if(p&&p.length){P.push([p[0],'end'],[p[p.length-1],'end']);for(let i=1;i<p.length;i++)NS.push([p[i-1],p[i]])}}
+  V.snapS=S2.concat(NS);
   for(let i=0;i<S2.length;i++)for(let j=i+1;j<S2.length;j++){const x=segX(S2[i][0],S2[i][1],S2[j][0],S2[j][1]);if(x)P.push([x,'x'])}
-  return P}
+  const K=snapK();return P.filter(([,k])=>K[k])}
+/* kinds the magnet catches (user 2026-12-12): end, midpoint, centre, crossing, nearest point on a line, grid; chosen in its pop-up */
+function snapK(){return Object.assign({},SNAPK0,UI.snapK||{})}
+function nearPt(p,r){let b=null,bd=r;for(const[a,c]of V.snapS||[]){const dx=c[0]-a[0],dy=c[1]-a[1],l2=dx*dx+dy*dy;if(!l2)continue;const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2,0,1),q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=q}}return b}
 function gridPt(p){const G=UI.grid,s=gridSp()/V.iw;if(sqOn())return[Math.round(p[0]/s)*s,Math.round(p[1]/s)*s];
   if(G.t==='iso'){const h=s*Math.sqrt(3)/2,i0=Math.round(p[0]/h);let b=null,bd=1e9;for(let i=i0-1;i<=i0+1;i++){const off=(((i%2)+2)%2)*s/2,j=Math.round((p[1]-off)/s),q=[i*h,j*s+off],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=q}}return b}
   return null}
-function snapPt(p,from){const r=16/V.sc/V.iw,rank={x:0,end:1,mid:2};let best=null,bd=1e9;
+function snapPt(p,from){const r=16/V.sc/V.iw,rank={x:0,end:1,ctr:1,quad:1,mid:2};let best=null,bd=1e9;
   /* magnet (UI.snap): your own lines and the square grid; perspective snap (UI.vpSnap, in the perspective pop-over): vanishing points and their directions */
   for(const[q,k]of(UI.snap&&V.snapC)||[]){const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<r){const sc=d/r+rank[k]*.35;if(sc<bd){bd=sc;best={p:q.slice(),k}}}}
   if(best)return best;
+  if(UI.snap&&snapK().near&&V.snapC){const q=nearPt(p,r);if(q)return{p:q,k:'near'}}
   if(vpSnapOn()){const L=vpList().slice(0,UI.grid.n);for(const v of L)if(Math.hypot(v[0]-p[0],v[1]-p[1])<r)return{p:v.slice(),k:'vp'};
     if(from){const dirs=L.map(v=>[v[0]-from[0],v[1]-from[1]]);if(UI.grid.n<3)dirs.push([0,1]);if(UI.grid.n===1)dirs.push([1,0]);
       const w=[p[0]-from[0],p[1]-from[1]],wl=Math.hypot(w[0],w[1]);if(wl>1e-6){let bb=null,ba=3*Math.PI/180;
         for(const d of dirs){const dl=Math.hypot(d[0],d[1]);if(dl<1e-9)continue;const cos=(w[0]*d[0]+w[1]*d[1])/(wl*dl),ang=Math.acos(clamp(Math.abs(cos),0,1));if(ang<ba){ba=ang;const t2=(w[0]*d[0]+w[1]*d[1])/(dl*dl);bb={p:[from[0]+d[0]*t2,from[1]+d[1]*t2],k:'dir'}}}
         if(bb)return bb}}}
-  if(UI.snap&&sqOn()){const q=gridPt(p);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<r)return{p:q,k:'grid'}}
+  if(UI.snap&&snapK().grid&&sqOn()){const q=gridPt(p);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<r)return{p:q,k:'grid'}}
   return{p,k:null}}
-const SNAPI={end:'<rect x="5" y="5" width="12" height="12"/>',mid:'<path d="M11 4l8 14H3z"/>',x:'<path d="M5 5l12 12M17 5L5 17"/>',grid:'<path d="M11 4v14M4 11h14"/>',vp:'<circle cx="11" cy="11" r="7"/>',dir:'<circle cx="11" cy="11" r="4"/><path d="M11 2v4M11 16v4"/>'};
+/* snap marks (user 2026-12-12): □ end, △ midpoint, ○ centre, ◇ quadrant, × intersection, ⧗ nearest, + grid, ⊕ vanishing point (same circle, small plus) */
+const SNAPI={ctr:'<circle cx="11" cy="11" r="7"/>',quad:'<path d="M11 4l7 7-7 7-7-7z"/>',near:'<path d="M5 5h12L5 17h12z"/>',end:'<rect x="5" y="5" width="12" height="12"/>',mid:'<path d="M11 4l8 14H3z"/>',x:'<path d="M5 5l12 12M17 5L5 17"/>',grid:'<path d="M11 4v14M4 11h14"/>',vp:'<circle cx="11" cy="11" r="7"/><path d="M11 9v4M9 11h4"/>',dir:'<circle cx="11" cy="11" r="4"/><path d="M11 2v4M11 16v4"/>'};
 function showSnap(r){const m=$('#snapm');if(!r||!r.k){m.hidden=true;return}m.hidden=false;m.style.left=(r.p[0]*V.iw)+'px';m.style.top=(r.p[1]*V.iw)+'px';
   m.innerHTML=`<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke-width="2.2">${SNAPI[r.k]}</svg>`}
 const SNAPT=['line','ext','shape'];
@@ -687,15 +743,19 @@ stage.addEventListener('pointerdown',e=>{
   if(drawing&&drawing.pid!==e.pointerId&&e.pointerType==='touch')return;
   try{stage.setPointerCapture(e.pointerId)}catch(_){}
   const pan=e.pointerType==='mouse'&&(V.space||e.button===1);
+  if(V.tool==='sel'){const r=stage.getBoundingClientRect(),n=nbHit(e.clientX-r.left,e.clientY-r.top);if(n)openNb(n);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType,pan:true});gestUpdate(true);return}
   const canDraw=e.pointerType==='pen'||(e.pointerType==='mouse'&&e.button===0&&!V.space)||(e.pointerType==='touch'&&V.fingers&&pts.size===0);
-  if(canDraw){for(const[k,v]of[...pts])if(v.type==='touch')pts.delete(k);gest=null;beginStroke(e);return}
+  if(canDraw){for(const[k,v]of[...pts])if(v.type==='touch')pts.delete(k);gest=null;
+    const r=stage.getBoundingClientRect(),n=nbHit(e.clientX-r.left,e.clientY-r.top);
+    if(n){V.nbPid=e.pointerId;openNb(n).then(()=>{if(V.nbPid===e.pointerId&&!drawing){V.nbPid=null;beginStroke(e)}});return}
+    beginStroke(e);return}
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType,pan});
   if(drawing&&e.pointerType==='touch'){endStroke(false);drawInk()}
   gestUpdate(true)});
 stage.addEventListener('pointermove',e=>{
   if(drawing&&drawing.pid===e.pointerId){moveStroke(e);return}
   const p=pts.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;gestUpdate(false)});
-const up=e=>{if(drawing&&drawing.pid===e.pointerId){endStroke(e.type==='pointerup')}if(pts.delete(e.pointerId))gestUpdate(true)};
+const up=e=>{if(V.nbPid===e.pointerId)V.nbPid=null;if(drawing&&drawing.pid===e.pointerId){endStroke(e.type==='pointerup')}if(pts.delete(e.pointerId))gestUpdate(true)};
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',e=>{if(!V.imgId)return;e.preventDefault();const r=stage.getBoundingClientRect(),k0=Math.exp(-e.deltaY*.0015),ns=clamp(V.sc*k0,V.fit*.4,16),k=ns/V.sc;
   V.tx=(e.clientX-r.left)-(e.clientX-r.left-V.tx)*k;V.ty=(e.clientY-r.top)-(e.clientY-r.top-V.ty)*k;V.sc=ns;V.zoomed=true;applyT()},{passive:false});
@@ -704,14 +764,14 @@ stage.addEventListener('contextmenu',e=>e.preventDefault());
 async function loadView(){
   const tok=++loadTok,s=curSt(),em=$('#empty');drawing=null;pts.clear();gest=null;
   const im=s&&s.imgs[S.cur.img];
-  if(!im){V.imgId=null;V.iw=0;pic.removeAttribute('src');pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';V.strokes=[];em.hidden=false;
+  if(!im){V.imgId=null;V.iw=0;updNbr();pic.removeAttribute('src');pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';V.strokes=[];em.hidden=false;
     em.innerHTML=!S.ex.length?`<h2>${L('لا توجد تسليمات بعد','No submissions yet')}</h2><div class="row" style="justify-content:center"><button class="btn dark" data-act="import">${ic('import')}${L('استيراد ZIP','Import ZIP')}</button><button class="btn" data-act="pull">${Studio.ic('cloud-download')}${L('سحب من مودل','Pull from Moodle')}</button></div>`
       :(s?`<h2>${L('لا صورة لهذا الطالب','No image for this student')}</h2><div class="s-hint">${s.skipped?L('التسليم ملف غير مدعوم (مثل Word). يُصحَّح في Check أو في مودل.','The submission is an unsupported file (e.g. Word). Grade it in Check or in Moodle.'):L('لم يسلّم الطالب ملفًا.','The student did not submit a file.')}</div>`:`<h2>${L('اختر طالبًا من القائمة','Choose a student from the list')}</h2>`);
     fillIcons(em);renderBar();renderThumbs();loadRef();return}
   em.hidden=true;let u;try{u=await imgUrl(im.id)}catch(err){if(tok!==loadTok)return;V.imgId=null;V.iw=0;pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='none';$('#vps').innerHTML='';em.hidden=false;em.innerHTML=`<h2>${L('تعذّر عرض هذه الصورة','Could not display this image')}</h2><div class="small" dir="auto" style="max-width:520px;user-select:text;-webkit-user-select:text">${esc(err.message||err)}</div><div class="small">${L('صوّر هذا النص وأرسله إلى Claude.','Take a screenshot of this text and send it to Claude.')}</div>`;renderBar();renderThumbs();return}
   if(tok!==loadTok)return;
   V.imgId=im.id;V.iw=im.w;V.ih=im.h;pic.style.display=ink.style.display=hlc.style.display=gridc.style.display='block';
-  pic.width=im.w;pic.height=im.h;pic.style.width=im.w+'px';pic.style.height=im.h+'px';
+  pic.width=im.w;pic.height=im.h;pic.style.width=im.w+'px';pic.style.height=im.h+'px';{const sb=$('#selbox');sb.style.width=im.w+'px';sb.style.height=im.h+'px'}
   stage.classList.toggle('pad',!!S.cur.pad);
 
   pic.src=u;pic.style.filter=V.boost?'contrast(1.4) brightness(1.06) grayscale(.2)':'none';ink.style.opacity=hlc.style.opacity=V.hide?0:1;
@@ -903,16 +963,16 @@ function openExport(){
    Sketch 4 — the interface on Studio Core
    ===================================================================== */
 const STR={
-  tabCo:['مساقات','Courses'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
+  tabCo:['عام','General'],addBoardT:['لوحة جديدة','New board'],addBoardTD:['تضيف لوحة فيها صفحة بيضاء','Adds a board with one blank page'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
   toMarks:['إرسال إلى Grade','Send to Grade'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Grade','Sends this exercise’s marks to its column in Grade'],
-  addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
+  addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],tSel:['اختيار','Select'],tSelD:['اضغط صورة لاختيارها، ثم دوّرها أو اعكسها من زر الصورة · V','Tap an image to choose it, then rotate or mirror it from the image button · V'],hideP:['إخفاء اللوحة','Hide the panel'],hidePD:['يخفي اللوحة الجانبية، والشريط ينتقل إلى وسط الشاشة','Hides the side panel; the toolbar moves to the middle'],showP:['إظهار اللوحة','Show the panel'],showPD:['يعيد اللوحة الجانبية','Brings the side panel back'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
   rev:['للمراجعة','To review'],revD:['تذكير بالرجوع إلى هذا الطالب','A reminder to come back to this student'],
   addChip:['تعليق جديد','New comment'],addChipD:['يُضاف إلى التعليقات الجاهزة للمساق','Added to the course presets'],
   grid:['شبكة المنظور','Perspective grid'],gridD:['أشعة من نقاط التلاشي، على الشاشة فقط ولا تُصدَّر · G','Rays from vanishing points; on screen only, never exported · G'],
   sqg:['الشبكة','Grid'],sqgD:['مربعات بخطوط أو نقاط، على الشاشة فقط ولا تُصدَّر','Squares as lines or dots; on screen only, never exported'],
-  snap:['الالتقاط','Snap'],snapD:['أطراف الخط الممتد تلتصق بخطوطك وبالشبكة · S','Extended-line ends stick to your lines and the grid · S'],
-  con:['الاستقامة','Straight lines'],conD:['القلم يرسم خطًا مستقيمًا، حرًا أو متعامدًا · L · Shift للمتعامد','The pen draws a straight line, free or orthogonal · L · Shift for orthogonal'],
+  snap:['الالتقاط','Snap'],snapD:['يلصق القلم بنقاط خطوطك والشبكة، وأنواعها في قائمته · S','Sticks the pen to points of your lines and the grid; kinds in its menu · S'],
+  con:['نوع الخط','Line kind'],conD:['منحني أو منكسر أو متعامد · L يبدّل بينها · Shift للمتعامد','Curved, broken or orthogonal · L switches · Shift for orthogonal'],
   imgT:['الصورة','Image'],imgTD:['تدوير، قلب، تباين، المرجع','Rotate, flip, contrast, reference'],
   newCo:['مساق جديد','New course'],newCoD:['يضيف مساقًا فارغًا','Adds an empty course'],
   impEx:['استيراد تمرين','Import an exercise'],impExD:['ملف ZIP نزّلته من مودل','A ZIP downloaded from Moodle'],
@@ -925,7 +985,7 @@ const STR={
   rotL:['تدوير لليسار','Rotate left'],rotR:['تدوير لليمين','Rotate right'],rotD:['90°، يُحفظ ويُطبَّق على الملفات المصدّرة','90°, saved and applied to exported files'],
   flipH:['قلب أفقي','Flip horizontal'],flipV:['قلب عمودي','Flip vertical'],flipD:['يُحفظ ويُطبَّق على الملفات المصدّرة','Saved and applied to exported files'],
   boost:['التباين','Contrast'],boostD:['يُظهر الخطوط الباهتة، للعرض فقط','Brings out faint lines; view only'],
-  hideM:['إخفاء التصحيح','Hide markup'],hideMD:['يعرض اللوحة كما سُلّمت','Shows the plate as submitted'],
+  clrAll:['مسح الكل','Clear all'],clrAllD:['يمسح كل التصحيح عن هذه اللوحة، والتراجع يعيده','Clears all the markup on this plate; Undo brings it back'],hideM:['إخفاء التصحيح','Hide markup'],hideMD:['يعرض اللوحة كما سُلّمت','Shows the plate as submitted'],
   fingers:['الرسم بالإصبع','Finger drawing'],fingersD:['الإصبع يرسم وإصبعان للتكبير؛ القلم يرسم دائمًا','A finger draws and two fingers zoom; the Pencil always draws'],
   ref:['المرجع','Reference'],refD:['صورة المرجع في نافذة عائمة','The reference image in a floating window'],
   clear:['مسح الكل','Clear all'],clearD:['يمسح كل التصحيح على هذه الصورة؛ التراجع يعيده','Deletes all markup on this image; Undo brings it back'],
@@ -963,8 +1023,12 @@ function renderNav(){const nb=$('#navBody'),ex=curEx(),co=curCo();
   /* 1. courses: institution › term › course tree (Studio.tree, core 1.14.0); one «إضافة» menu for everything (user decision 2026-12-10) */
   /* no title row and no divider: the tree starts at the top of the card; a course's settings open from its press-and-hold menu (user 2026-12-10) */
   /* courses tab (user 2026-12-11): only «+ مساق» at the top (end side) and the tree; the exercise's progress and Grade button live in the grading tab */
-  const h=`<div class="s-sec"><div class="co-add"><button class="btn" data-act="newCo">${Studio.ic('plus')}<span>${esc(L('مساق','Course'))}</span></button></div><div id="coTree"></div></div>`;
-  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);drawTree(co);renderSt();renderExHead()}
+  /* 4.27.0 (user 2026-12-12): two foldable sections, «المساقات» and «الصفحات», each with its own add button */
+  const addB=(act,t)=>`<div class="co-add"><button class="btn" data-act="${act}">${Studio.ic('plus')}<span>${esc(t)}</span></button></div>`;
+  /* 4.37.0 trial (user 2026-12-12): no big add buttons. Courses come from Grade; a course row's «+» (or a ZIP dropped on it) adds an exercise;
+     the «+» beside «اللوحات» adds a board, a board row's «+» adds a page */
+  const h=SEC(L('المساقات','Courses'),'',`<div id="coTree"></div>`,0,'n-co')+SEC(L('اللوحات','Boards'),B('plus','addBoardT','addBoard'),`<div id="pgTree"></div>`,0,'n-pg')+aidsHtml();
+  nb.innerHTML=h;fillIcons(nb);Studio.apply(nb);fillAids();drawTree(co);renderSt();renderExHead()}
 /* students of the exercise, with previous / next and the student's images: the «الطلاب» tab of the Properties (core rule 18) */
 function renderSt(){const nb=$('#stBody'),ex=curEx(),keep=$('.stl',nb),sy=keep?keep.scrollTop:0;let h='';
   if(!ex)h=SEC(L('لا تمرين','No exercise'),'','',1);
@@ -1000,7 +1064,7 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   const own=S.co.filter(c=>!used.has(c.id)).map(c=>withEx({id:'g:'+c.id,ic:'file',t:cName(c)},c));
   const insts=I.insts||[],terms=I.terms||[];
   /* blank pages (4.14.0): one «صفحات» folder at the end of the tree */
-  const pg=S.pad&&S.pad.imgs&&S.pad.imgs.length?[{id:'pd',ic:'folder',t:L('صفحات','Pages'),kids:S.pad.imgs.map((im,i)=>({id:'p:'+i,ic:'rectangle-horizontal',t:L('صفحة ','Page ')+(i+1)}))}]:[];
+  const pg=[];
   if(!insts.length&&!terms.length)return MC.map(leaf).concat(own,pg);
   const tIds=new Set(terms.map(t=>t.id)),iIds=new Set(insts.map(i=>i.id));
   const tNode=t=>({id:'t:'+t.id,t:t.name,kids:MC.filter(m=>m.term===t.id).map(leaf)});
@@ -1009,20 +1073,27 @@ function treeNodes(){const I=MKI||{},MC=I.courses||[],gOf={};for(const c of S.co
   out.push(...terms.filter(t=>!iIds.has(t.inst)).map(t=>({...tNode(t),ic:'folder'})));
   out.push(...MC.filter(m=>!tIds.has(m.term)).map(leaf),...own,...pg);
   return out}
-function drawTree(co){const el=$('#coTree');if(!el)return;const nodes=treeNodes();
+function drawPages(){const el=$('#pgTree');if(!el)return;
+  if(!S.boards.length){el.innerHTML=`<div class="s-hint">${esc(L('لا لوحات بعد','No boards yet'))}</div>`;return}
+  const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
+  Studio.tree(el,S.boards.map(b=>({id:'b:'+b.id,ic:'layers',t:b.name,kids:b.imgs.map((im,i)=>({id:'p:'+b.id+':'+i,ic:'rectangle-horizontal',t:L('صفحة ','Page ')+(i+1)}))})),
+    {key:'grade-pg',sel:S.cur.pad?'p:'+S.cur.pad+':'+S.cur.img:null,
+    canAdd:nd=>nd.id.startsWith('b:')?L('صفحة جديدة','New page'):'',onAdd:nd=>addPage(nd.id.slice(2)),
+    menu:nd=>{const[k,b,i]=nd.id.split(':');return k==='b'?[{ic:'plus',t:L('صفحة','Page'),act:()=>addPage(b)},{ic:'pencil',t:L('تسمية','Rename'),act:()=>renameBoard(b)},'-',{...del,act:()=>deleteBoard(b)}]:[{...del,act:()=>deletePage(b,+i)}]},
+    onPick:nd=>{const[k,b,i]=nd.id.split(':');openPage(b,k==='p'?+i:0);goTab('g')}})}
+function drawTree(co){drawPages();const el=$('#coTree');if(!el)return;const nodes=treeNodes();
   if(!nodes.length){el.innerHTML=`<div class="s-hint">${esc(L('لا مساقات بعد','No courses yet'))}</div>`;return}
   /* institutions and terms are set in Grade (it owns the tree), so here they only fold */
   const ex=curEx(),set=[{ic:'sliders-horizontal',t:Studio.t('itemSet')}];
-  Studio.tree(el,nodes,{key:'grade',sel:S.cur.pad?'p:'+S.cur.img:ex?'e:'+ex.id:co?'g:'+co.id:null,
+  Studio.tree(el,nodes,{key:'grade',
+    canAdd:nd=>/^[gm]:/.test(nd.id)?L('تمرين جديد من ZIP','New exercise from a ZIP'):'',onAdd:nd=>{const c=courseFor(nd.id);if(!c)return;preCo=c.id;$('#fZip').click()},sel:S.cur.pad?null:ex?'e:'+ex.id:co?'g:'+co.id:null,
     menu:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);const del={ic:'trash-2',t:L('حذف','Delete'),bad:true};
       return k==='g:'?[{...set[0],act:()=>courseSettings(id)},'-',{...del,act:()=>{const c=S.co.find(x=>x.id===id);if(c)confirmDeleteCourse(c)}}]
-        :k==='p:'?[{...del,act:()=>deletePage(+id)}]
         :k==='e:'?[{...set[0],act:()=>{openEx(id);openSettings()}},{ic:'move',t:L('نقل','Move'),act:()=>moveMenu(id,el.querySelector(`[data-tid="e:${id}"]`)||el)},'-',{...del,act:()=>{const x=S.ex.find(e=>e.id===id);if(x)confirmDelete(x)}}]:[]},
     /* drag an exercise onto another course to move it (user 2026-12-10); nothing else moves here (Grade owns the tree) */
     canDrop:(nd,t)=>nd.id.startsWith('e:')&&!!t&&/^[gm]:/.test(t.id)&&t.id!=='g:'+((S.ex.find(x=>x.id===nd.id.slice(2))||{}).course),
     onMove:(nd,t)=>{if(t)moveEx(nd.id.slice(2),t.id)},
     onPick:nd=>{const k=nd.id.slice(0,2),id=nd.id.slice(2);
-      if(k==='p:'){openPage(+id);goTab('g');return}
       if(k==='e:'){openEx(id);goTab('st');return}
       if(k==='g:'){if(!co||co.id!==id||ex)openCourse(id);return}
       const m=((MKI&&MKI.courses)||[]).find(x=>x.id===id);if(!m)return;const c={id:uid(),name:m.code||m.name||'',chips:[...DEF_CHIPS],mk:m.id};S.co.push(c);openCourse(c.id)}})}
@@ -1067,7 +1138,7 @@ function scrollToCur(){const on=$('#stBody .stl .s-li.on');if(on)on.scrollIntoVi
 /* ---------- end card: the open student ---------- */
 function totHtml(t){const sub=t.q?L('تصحيح سريع','Quick grade')+(t.miss?L(` · ${t.miss} بند ناقص`,` · ${t.miss} missing item${t.miss>1?'s':''}`):''):t.all?L(`المجموع ${fmt(t.t)} من ${fmt(t.max)}`,`Total ${fmt(t.t)} of ${fmt(t.max)}`):t.n?L(`غير مكتمل · ${fmt(t.t)} من ${fmt(t.max)}`,`Incomplete · ${fmt(t.t)} of ${fmt(t.max)}`):L('لم يُصحَّح بعد','Not graded yet');
   return `<div class="lab2"><span>${esc(L('الدرجة النهائية','Final grade'))}</span><span class="small">${esc(sub)}</span></div><b>${fmt(t.fin)} <span class="den">/ ${fmt(t.F)}</span></b>`}
-function imgsHtml(){const s=curSt();if(!s||s.imgs.length<2)return s&&s.skipped?`<span class="s-hint">${esc(L(`${s.skipped} ملف غير مدعوم`,`${s.skipped} unsupported file(s)`))}</span>`:'';
+function imgsHtml(){const s=curSt();if(!s||s.imgs.length<2||!S.cur.pad&&s.imgs.length>1)return s&&s.skipped?`<span class="s-hint">${esc(L(`${s.skipped} ملف غير مدعوم`,`${s.skipped} unsupported file(s)`))}</span>`:'';if(!s||s.imgs.length<2)return s&&s.skipped?`<span class="s-hint">${esc(L(`${s.skipped} ملف غير مدعوم`,`${s.skipped} unsupported file(s)`))}</span>`:'';
   return s.imgs.map((m,i)=>`<button class="n${i===S.cur.img?' on':''}" data-img="${i}"${T(L('صورة ','Image ')+(i+1),'← →')}>${i+1}</button>`).join('')+(s.skipped?`<span class="s-hint">· ${esc(L(`${s.skipped} غير مدعوم`,`${s.skipped} unsupported`))}</span>`:'')}
 function renderThumbs(){const d=$('#imgsBox');if(d){d.innerHTML=imgsHtml();d.hidden=!d.innerHTML}updInfo()}
 /* guidance in bubbles: a small (i) beside the thing; tapping it shows the text (user rule 2026-12-08, as in Check and Organize) */
@@ -1078,8 +1149,15 @@ function exHeadHtml(ex){if(!ex)return'';const pr=exProg(ex),sent=ex.mkSent?new D
   const sub=pr.done+'/'+pr.all+(ex.sec?' · '+L('شعبة ','Section ')+ex.sec:'')+(sent?L(' · أُرسل ',' · sent ')+sent.toLocaleDateString('en-GB')+(ex.mkSent.n?` (${ex.mkSent.n})`:'')+(ex.mkSent.rej?L(' · رفضه Grade (',' · refused by Grade (')+(ex.mkSent.rej==='locked'?L('مقفل','locked'):L('غير مفتوح','not open'))+')':''):'');
   return `<div class="s-st"><span class="n s-trim" dir="auto">${esc(ex.name)}</span><span class="sp"></span><button class="s-btn" id="bMarks" data-act="marks" data-ic="send" data-tk="toMarks"></button></div><div class="prog"><i style="width:${pr.pc}%"></i></div><div class="s-hint">${esc(sub)}</div>`}
 function renderExHead(){const el=$('#exHead');if(!el)return;el.innerHTML=exHeadHtml(curEx());el.hidden=!el.innerHTML;fillIcons(el);Studio.apply(el);updMarksBtn()}
-function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec" id="exHead"${ex&&!S.cur.pad?'':' hidden'}>${ex&&!S.cur.pad?exHeadHtml(ex):''}</div><div class="s-sec"><div class="s-st"><span class="n big s-trim" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('arrow-up','prevSt','prevSt')}${B('arrow-down','nextSt','nextSt')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}</div><div class="imgs" id="imgsBox">${imgsHtml()}</div></div>`;
-  if(S.cur.pad&&s){h=`<div class="s-sec"><div class="s-st"><span class="n big">${esc(L('صفحة ','Page ')+(S.cur.img+1))}</span></div><div class="s-hint">${esc(L('صفحة بيضاء للشرح. سجّلها بزر التسجيل في الشريط السفلي.','A blank page to explain on. Record it with the record button in the bottom bar.'))}</div></div>`}
+/* hide markup and clear all (user 2026-12-12): out of the toolbar, beside the student's name in the grading tab */
+/* user 2026-12-12: text buttons, in their own row under the name (the name keeps its room) */
+const mkBtns=()=>`<div class="mk-row"><button class="btn" data-act="hide" id="hHide">${esc(V.hide?L('إظهار التصحيح','Show markup'):L('إخفاء التصحيح','Hide markup'))}</button><button class="btn" data-act="clearAll">${esc(L('حذف التصحيح','Delete markup'))}</button></div>`;
+/* drawing aids' settings (user 2026-12-12): perspective, grid and magnet are on/off buttons in the toolbar; their settings live in the courses tab, under the boards, while the aid is on */
+function aidsHtml(){const A=(t,id,k)=>SEC(t,'',`<div class="aid" id="${id}"></div>`,0,k);
+  return (UI.grid.t==='per'?A(L('المنظور','Perspective'),'aidPer','g-per'):'')+(sqOn()?A(L('الشبكة','Grid'),'aidSq','g-sq'):'')+(UI.snap?A(L('الالتقاط','Snap'),'aidSnap','g-snap'):'')}
+function fillAids(){for(const[id,f]of[['aidPer',fillGrid],['aidSq',fillSq],['aidSnap',fillSnap]]){const el=document.getElementById(id);if(el){f(el);fillIcons(el)}}}
+function renderPanel(){const ex=curEx(),s=curSt(),p=$('#panel');let h=`<div class="s-sec" id="exHead"${ex&&!S.cur.pad?'':' hidden'}>${ex&&!S.cur.pad?exHeadHtml(ex):''}</div><div class="s-sec"><div class="s-st"><span class="n big s-trim" dir="auto">${esc(s&&ex?s.name:L('لا طالب','No student'))}</span><span class="sp"></span>${B('arrow-up','prevSt','prevSt')}${B('arrow-down','nextSt','nextSt')}<i class="s-vsep"></i>${B('flag','rev','rev','',' id="hFlag"')}</div>${mkBtns()}<div class="imgs" id="imgsBox">${imgsHtml()}</div></div>`;
+  if(S.cur.pad&&s){h=`<div class="s-sec"><div class="s-st"><span class="n big">${esc(L('صفحة ','Page ')+(S.cur.img+1))}</span></div>${mkBtns()}<div class="s-hint">${esc(L('صفحة بيضاء للشرح. سجّلها بزر التسجيل في الشريط السفلي.','A blank page to explain on. Record it with the record button in the bottom bar.'))}</div></div>`}
   else if(!ex||!s){h+=SEC(L('ابدأ','Start'),INF(L('استورد ملف ZIP من زر +، أو اختر طالبًا من تبويب «الطلاب».','Import a ZIP from the + button, or choose a student in the «Students» tab.')),'',1)}
   else{const t=total(s,ex),qv=qVals(ex),items=ex.items||[],qm=s.qm||[],nl=s.notes||[],chips=(courseOf(ex)||{chips:[]}).chips;
     const ql=num(s.q)?`<b>${esc(L(QN[s.q][0],QN[s.q][1]))} · ${fmt(qv[s.q])}</b>`+(t.q&&t.miss?esc(L(` − ${fmt(t.miss*itemPen(ex))} (${t.miss} بند ناقص) = ${fmt(t.fin)}`,` − ${fmt(t.miss*itemPen(ex))} (${t.miss} missing) = ${fmt(t.fin)}`)):''):'';
@@ -1109,24 +1187,33 @@ function selectSt(id,img=0){S.cur.pad=false;S.cur.st=id;S.cur.img=img;save();ren
 function stepSt(d){const v=visible().filter(hasFiles);if(!v.length){toast(L('لا توجد تسليمات بملفات في هذه القائمة','No submissions with files in this list'));return}const i=v.findIndex(s=>s.id===S.cur.st);
   if(i<0){if(d>0){toast(L('هذا آخر طالب في القائمة','This is the last student in the list'));return}selectSt(v[v.length-1].id);return}
   const n=v[clamp(i+d,0,v.length-1)];if(n.id!==S.cur.st)selectSt(n.id);else toast(d>0?L('هذا آخر طالب في القائمة','This is the last student in the list'):L('هذا أول طالب','This is the first student'))}
-function stepImg(d){const s=curSt();if(!s||!s.imgs.length)return;const j=S.cur.img+d;if(j<0||j>=s.imgs.length){toast(d>0?L('هذه آخر صورة','This is the last image'):L('هذه أول صورة','This is the first image'));return}S.cur.img=j;save();loadView()}
+function stepImg(d){const s=curSt();if(!s||!s.imgs.length)return;const j=S.cur.img+d;if(j<0||j>=s.imgs.length){toast(d>0?L('هذه آخر صورة','This is the last image'):L('هذه أول صورة','This is the first image'));return}const n=(V.nb||[]).find(x=>x.i===j);if(n){openNb(n);return}S.cur.img=j;save();loadView()}
 function addChip(){const ex=curEx();if(!ex)return;const c=courseOf(ex);if(!c)return;
   const sh=Studio.sheet({title:L('تعليق جديد','New comment'),body:`<div class="s-hint">${esc(L(`يُضاف إلى التعليقات الجاهزة لمساق ${cName(c)}.`,`Added to the presets of ${cName(c)}.`))}</div><textarea class="s-text" id="nChip" dir="auto" placeholder="${esc(L('اكتب التعليق','Type the comment'))}"></textarea>`,
     onSave:sh=>{const v=$('#nChip',sh).value.trim().replace(/\s*\n\s*/g,' ');if(!v){toast(L('اكتب التعليق أولًا','Type the comment first'));return false}if(!c.chips.includes(v))c.chips.push(v);save();renderPanel()}});
   setTimeout(()=>{const t=$('#nChip',sh);if(t)t.focus()},60)}
 /* ---------- blank pages (4.14.0, user 2026-12-11): «+ ← صفحة»; listed under «صفحات» in the tree ---------- */
-async function addPage(){if(!S.pad)S.pad={id:'pad',name:'Pages',folder:'pad',sid:'',imgs:[],skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{},vp:{}};
+function newBoard(){const n=S.boards.length+1,b={id:uid(),name:L('لوحة ','Board ')+n,folder:'pad',sid:'',imgs:[],skipped:0,sc:{},note:'',notes:[],rev:false,miss:false,ann:{},vp:{}};S.boards.push(b);addPage(b.id)}
+async function addPage(bid){const bd=S.boards.find(x=>x.id===bid);if(!bd)return;
   const PW=2400,PH=1600,c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,PW,PH);
   /* toDataURL is synchronous (toBlob can wait for the next paint) */
   const du=c.toDataURL('image/jpeg',.9),bin=atob(du.split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const blob=new Blob([u8],{type:'image/jpeg'}),id=uid();c.width=c.height=1;await putImg(id,blob);
-  S.pad.imgs.push({id,w:PW,h:PH,orig:'page.jpg'});openPage(S.pad.imgs.length-1);goTab('g')}
-function openPage(i){if(!S.pad||!S.pad.imgs[i])return;S.cur.pad=true;S.cur.img=i;save();renderAll()}
-function deletePage(i){const pd=S.pad;if(!pd||!pd.imgs[i])return;
-  const m=modal(`<h2>${esc(L('حذف الصفحة '+(i+1)+'؟','Delete page '+(i+1)+'?'))}</h2><div class="small">${esc(L('تُحذف الصفحة ورسمها من هذا الجهاز.','The page and its drawing are deleted from this device.'))}</div><div class="row"><button class="btn" id="pNo">${esc(L('إلغاء','Cancel'))}</button><span style="flex:1"></span><button class="btn danger" id="pYes">${esc(L('حذف','Delete'))}</button></div>`);
-  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pNo'){m.remove();return}
-    if(b.id==='pYes'){const im=pd.imgs.splice(i,1)[0];if(im)delete pd.ann[im.id];m.remove();
-      if(S.cur.pad){if(!pd.imgs.length){S.cur.pad=false;S.cur.img=0}else S.cur.img=Math.min(S.cur.img,pd.imgs.length-1)}save();renderAll()}})}
+  bd.imgs.push({id,w:PW,h:PH,orig:'page.jpg'});openPage(bid,bd.imgs.length-1);goTab('g')}
+function openPage(bid,i){const bd=S.boards.find(x=>x.id===bid);if(!bd||!bd.imgs[i])return;S.cur.pad=bid;S.cur.img=i;save();renderAll()}
+function renameBoard(bid){const bd=S.boards.find(x=>x.id===bid);if(!bd)return;
+  const sh=Studio.sheet({title:L('تسمية اللوحة','Rename board'),body:FLD(L('الاسم','Name'),`<input type="text" id="bdName" value="${esc(bd.name)}">`),
+    onSave:sh=>{const n=$('#bdName',sh).value.trim();if(!n)return false;bd.name=n;save();renderAll()}});
+  setTimeout(()=>{const i=$('#bdName',sh);if(i)i.select()},60)}
+function confirmDel(title,msg,go){const m=modal(`<h2>${esc(title)}</h2><div class="small">${esc(msg)}</div><div class="row"><button class="btn" id="pNo">${esc(L('إلغاء','Cancel'))}</button><span style="flex:1"></span><button class="btn danger" id="pYes">${esc(L('حذف','Delete'))}</button></div>`);
+  m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pNo'){m.remove();return}if(b.id==='pYes'){m.remove();go();save();renderAll()}})}
+function deletePage(bid,i){const bd=S.boards.find(x=>x.id===bid);if(!bd||!bd.imgs[i])return;
+  confirmDel(L('حذف الصفحة '+(i+1)+'؟','Delete page '+(i+1)+'?'),L('تُحذف الصفحة ورسمها من هذا الجهاز.','The page and its drawing are deleted from this device.'),()=>{
+    const im=bd.imgs.splice(i,1)[0];if(im)delete bd.ann[im.id];
+    if(S.cur.pad===bid){if(!bd.imgs.length){S.cur.pad=false;S.cur.img=0}else S.cur.img=Math.min(S.cur.img,bd.imgs.length-1)}})}
+function deleteBoard(bid){const bd=S.boards.find(x=>x.id===bid);if(!bd)return;
+  confirmDel(L('حذف «'+bd.name+'»؟','Delete “'+bd.name+'”?'),L('تُحذف اللوحة وكل صفحاتها من هذا الجهاز.','The board and all its pages are deleted from this device.'),()=>{
+    S.boards=S.boards.filter(x=>x!==bd);if(S.cur.pad===bid){S.cur.pad=false;S.cur.img=0}})}
 
 /* ---------- record (4.14.0, user 2026-12-11): the plate as seen in the free area (panels excluded) + the microphone → a small MP4.
    Safari on iPad cannot record the screen, so each frame is drawn here: the image with the view's zoom, then the highlighter and the ink layers. */
@@ -1145,9 +1232,10 @@ async function recStart(){if(REC)return;if(!window.MediaRecorder||!HTMLCanvasEle
   /* 4.21.0: a frame is drawn only at the video's own rate (12 or 24 a second, not 60), and the plate is drawn once into a cached frame until the view changes */
   const plate=document.createElement('canvas');plate.width=W;plate.height=H;const pg=plate.getContext('2d');let pk='',last=-1e9;
   const frame=t=>{if(!REC)return;REC.raf=requestAnimationFrame(frame);if(t!=null&&t-last<1000/fps-4)return;last=t||performance.now();
-    const dpr=ink.width/Math.max(1,stage.clientWidth),im=curIm()||{},key=[V.tx,V.ty,V.sc,V.imgId,rotOf(),im.fh,im.fv,pic.complete&&pic.naturalWidth].join();
+    const dpr=ink.width/Math.max(1,stage.clientWidth),im=curIm()||{},key=[V.tx,V.ty,V.sc,V.imgId,rotOf(),im.fh,im.fv,pic.complete&&pic.naturalWidth,(V.nb||[]).map(n=>{const el=NBI.get(n.im.id);return el&&el.naturalWidth?1:0}).join('')].join();
     if(key!==pk){pk=key;pg.setTransform(1,0,0,1,0,0);pg.fillStyle=bg;pg.fillRect(0,0,W,H);
-      if(V.imgId&&pic.complete&&pic.naturalWidth){pg.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).multiply(viewMatrix(1)));pg.drawImage(pic,0,0,V.iw,V.ih)}}
+      if(V.imgId&&pic.complete&&pic.naturalWidth){pg.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).multiply(viewMatrix(1)));pg.drawImage(pic,0,0,V.iw,V.ih);
+        for(const n of V.nb||[]){const el=NBI.get(n.im.id);if(el&&el.complete&&el.naturalWidth){pg.setTransform(new DOMMatrix().translate(ox,oy).scale(k,k).translate(-f.x0,-f.y0).translate(V.tx,V.ty).scale(V.sc).multiply(n.M));pg.drawImage(el,0,0,n.im.w,n.im.h)}}}}
     g.setTransform(1,0,0,1,0,0);g.drawImage(plate,0,0);const sx=f.x0*dpr,sy=f.y0*dpr,sw=fw*dpr,sh=fh*dpr;
     if(!V.hide){g.globalCompositeOperation='multiply';g.drawImage(hlc,sx,sy,sw,sh,ox,oy,fw*k,fh*k);g.globalCompositeOperation='source-over';g.drawImage(ink,sx,sy,sw,sh,ox,oy,fw*k,fh*k)}};
   REC={mr,mic,parts,mime:mr.mimeType||mime,at:Date.now(),raf:0};frame();
@@ -1166,25 +1254,24 @@ function renderAll(){if(V.tool==='frame')V.tool='pen';const ex=curEx();if(ex)S.c
    Drawing aids: perspective, grid, snap, Ortho, fit. Image pop-over. Hide markup. Hide panels (stays). ---------- */
 let popFor=null;
 function closePop(){const p=$('#pop');if(p)p.remove();popFor=null}
-function placePop(p,btn){const r=btn.getBoundingClientRect();p.style.left=clamp(r.left+r.width/2-p.offsetWidth/2,8,innerWidth-p.offsetWidth-8)+'px';p.style.top=Math.max(8,r.top-p.offsetHeight-10)+'px'}
+const sideAt=(p,r,w,h)=>{const right=r.left<innerWidth/2;p.style.left=clamp(right?r.right+10:r.left-w-10,8,innerWidth-w-8)+'px';p.style.top=clamp(r.top+r.height/2-h/2,8,innerHeight-h-8)+'px'};
+function placePop(p,btn){const r=btn.getBoundingClientRect();if(btn.closest('.s-card.v'))return sideAt(p,r,p.offsetWidth,p.offsetHeight);p.style.left=clamp(r.left+r.width/2-p.offsetWidth/2,8,innerWidth-p.offsetWidth-8)+'px';p.style.top=Math.max(8,r.top-p.offsetHeight-10)+'px'}
 function fillImg(p){const ex=curEx(),im=curIm(),b=(act,icn,tk,on)=>`<button class="ib${on?' on':''}" data-act="${act}" data-tk="${tk}"${T(Studio.t(tk),Studio.t(tk+'D')||'')}>${ic(icn)}</button>`;
   p.innerHTML=b('rotL','rotL','rotL')+b('rotR','rotR','rotR')+b('flipH','mirrorH','flipH',im&&im.fh)+b('flipV','mirrorV','flipV',im&&im.fv)+'<span class="sep"></span>'+b('boost','contrast','boost',V.boost)+(ex&&ex.ref?b('ref','image','ref',V.ref):'');
   p.querySelectorAll('[data-tk=rotL],[data-tk=rotR]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('rotD'));
   p.querySelectorAll('[data-tk=flipH],[data-tk=flipV]').forEach(x=>x.dataset.tip=Studio.t(x.dataset.tk)+'|'+Studio.t('flipD'))}
-function fillPop(){const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='con')fillCon(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
+function fillPop(){fillAids();const p=$('#pop');if(!p)return;if(popFor==='per')fillGrid(p);else if(popFor==='sq')fillSq(p);else if(popFor==='con')fillCon(p);else if(popFor==='snap')fillSnap(p);else if(popFor==='img')fillImg(p);fillIcons(p);const b=$(`[data-pop="${popFor}"]`);if(b)placePop(p,b)}
 function openPop(k){closePop();Studio.closePop();const btn=$(`[data-pop="${k}"]`);if(!btn)return;popFor=k;const p=document.createElement('div');p.id='pop';p.className='pop';document.body.appendChild(p);fillPop()}
 document.addEventListener('pointerdown',e=>{if(popFor&&!(e.target.closest&&e.target.closest('#pop,[data-pop]')))closePop()},true);
-function rePlace(p,btn){const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';p.style.top=Math.max(8,r.top-h-8)+'px'}
+function rePlace(p,btn){const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;if(btn.closest('.s-card.v'))return sideAt(p,r,w,h);p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';p.style.top=Math.max(8,r.top-h-8)+'px'}
 const ANG_MIN=-90,ANG_MAX=90;
 /* options of the chosen tool, from its own button: colours (4) and thicknesses (3); the highlighter adds its angle; the eraser its two ways */
 function openToolOpts(btn){closePop();const k=V.tool;
-  if(k==='eraser'){const p=Studio.toolPop(btn,[],null);p.innerHTML='';
-    const r=document.createElement('div');r.className='r';
-    [['part','scissors',L('جزء من الخط','Part of a line'),L('تمسح الجزء الذي تمرّ عليه فقط','Erases only the part you pass over')],['whole','spline',L('الخط كاملًا','Whole line'),L('تمسح كل خط تلمسه','Erases every line it touches')]].forEach(([v,i,t,dd])=>{const b=document.createElement('button');b.type='button';b.className='s-btn'+((UI.erM==='part'?'part':'whole')===v?' on':'');b.innerHTML=Studio.ic(i);b.dataset.tip=t+'|'+dd;b.setAttribute('aria-label',t);
-      b.onclick=ev=>{ev.stopPropagation();UI.erM=v;uiSave();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};r.appendChild(b)});
-    const r2=document.createElement('div');r2.className='r';const c=document.createElement('button');c.type='button';c.className='s-btn';c.innerHTML=Studio.ic('trash-2');c.dataset.tip=L('مسح الكل','Clear all')+'|'+L('يمسح كل التصحيح عن هذه اللوحة','Clears all the markup on this plate');c.setAttribute('aria-label',L('مسح الكل','Clear all'));
-    c.onclick=ev=>{ev.stopPropagation();Studio.closePop();clearAll()};r2.appendChild(c);
-    r.appendChild(r2.firstChild);p.appendChild(r);rePlace(p,btn);return}
+  /* eraser (user 2026-12-12): two states on its own button: the eraser erases part of a line, the eraser with × erases the whole line */
+  if(k==='eraser'){const p=Studio.toolPop(btn,[],null);p.innerHTML='';const r=document.createElement('div');r.className='r';
+    [['part','eraser',L('جزء من الخط','Part of a line'),L('تمسح الجزء الذي تمرّ عليه فقط','Erases only the part you pass over')],['whole','eraserx',L('الخط كاملًا','Whole line'),L('تمسح كل خط تلمسه','Erases every line it touches')]].forEach(([v,i,t,dd])=>{const b=document.createElement('button');b.type='button';b.className='s-btn'+(erMode()===v?' on':'');b.innerHTML=ic(i);b.dataset.tip=t+'|'+dd;b.setAttribute('aria-label',t);
+      b.onclick=ev=>{ev.stopPropagation();UI.erM=v;uiSave();Studio.closePop();renderBar()};r.appendChild(b)});
+    p.appendChild(r);rePlace(p,btn);return}
   const o=PEN_OF(k),ch=isCh(k),pres=k==='mark'?UI.hlPre:k==='pencil'?['#2b2b2b','#7a7a7a','#1f5bd8','#e5322d']:UI.pre;
   const p=Studio.toolPop(btn,[{k:'color',v:o.c,items:pres.map(v=>({v}))},{k:'width',v:wIdx(o),items:[0,1,2].map(i=>({v:i,w:ch?[4,7,10][i]:[1.5,3,5][i],t:L('السماكة ','Thickness ')+(i+1)}))}],
     (kk,v)=>{if(kk==='color'){o.c=v;Studio.toolDot(btn,v)}else o.w3=+v;penSave()});
@@ -1195,24 +1282,32 @@ function openToolOpts(btn){closePop();const k=V.tool;
   rePlace(p,btn)}
 function clearAll(){if(V.strokes.length){snap();V.strokes=[];persist();drawInk();toast(L('مُسح كل التصحيح، والتراجع يعيده','All markup cleared — Undo brings it back'))}else toast(L('لا تصحيح على هذه الصورة','No markup on this image'));renderBar()}
 function renderBar(){
-  if(!['pencil','pen','mark','eraser','vp'].includes(V.tool))V.tool='pen';
+  if(!['sel','pencil','pen','mark','eraser','vp'].includes(V.tool))V.tool='pen';{const sb=$('#selbox');if(sb)sb.hidden=V.tool!=='sel'||!V.imgId}
   const min=$('#app').classList.contains('s-min'),h=[];
   const tb=(t,g,tk)=>`<button class="s-btn${V.tool===t?' on':''}" data-tool="${t}" data-gic="${g}" data-tk="${tk}"></button>`;
-  h.push(`<button class="s-btn${V.tool==='pencil'?' on':''}" data-tool="pencil" data-ic="pencil" data-tk="tPencil"></button>`+tb('pen','pen','tPen')+tb('mark','mark','tMark')+tb('eraser','eraser','tErase'));
+  /* select (user 2026-12-12): tap an image to choose it; the image button's rotate and mirror act on the chosen image; dragging moves the view */
+  h.push(`<button class="s-btn${V.tool==='sel'?' on':''}" data-tool="sel" data-ic="mouse-pointer-2" data-tk="tSel"></button><span class="s-vsep"></span>`);
+  h.push(`<button class="s-btn${V.tool==='pencil'?' on':''}" data-tool="pencil" data-ic="pencil" data-tk="tPencil"></button>`+tb('pen','pen','tPen')+tb('mark','mark','tMark')+tb('eraser',erMode()==='part'?'eraser':'eraserx','tErase')+`<button class="s-btn" data-pop="con" data-gic="${conMode()}" data-tk="con"></button>`);
   /* undo / redo of the open plate (user 2026-12-11: from the grading tab to the toolbar) */
   h.push('<span class="s-vsep"></span>'+B('undo-2','undo','undo','',' id="hUndo"')+B('redo-2','redo','redo','',' id="hRedo"'));
   h.push('<span class="s-vsep"></span>'+`<button class="s-btn${UI.grid.t==='per'||V.tool==='vp'?' on':''}" data-pop="per" data-ic="perspective" data-tk="grid"></button>`+
     `<button class="s-btn${sqOn()?' on':''}" data-pop="sq" data-ic="grid-3x3" data-tk="sqg"></button>`+
-    `<button class="s-btn${UI.snap?' on':''}" data-act="snap" data-ic="magnet" data-tk="snap"></button>`+`<button class="s-btn${UI.con.on?' on':''}" data-pop="con" data-gic="${UI.con.m==='free'?'line':'ortho'}" data-tk="con"></button>`+`<button class="s-btn" data-act="fit" data-ic="scaling" data-tk="fit"></button>`);
-  h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button><button class="s-btn${V.hide?' on':''}" data-act="hide" data-ic="${V.hide?'eye-off':'eye'}" data-tk="hideM"></button>`);
+    `<button class="s-btn${UI.snap?' on':''}" data-pop="snap" data-ic="magnet" data-tk="snap"></button>`);
+  h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button>`);
   /* new blank page (user 2026-12-11: from «+» to the toolbar, page-with-plus icon) beside record */
-  h.push('<span class="s-vsep"></span>'+GB('page','addPage','addPage')+(REC?`<button class="s-btn on" data-act="rec" data-ic="square" data-tk="recStop"></button>`:`<button class="s-btn" data-act="rec" data-ic="circle-dot" data-tk="rec"></button>`));
-  h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
-  const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);
+  h.push('<span class="s-vsep"></span>'+(REC?`<button class="s-btn on" data-act="rec" data-ic="square" data-tk="recStop"></button>`:`<button class="s-btn" data-act="rec" data-ic="circle-dot" data-tk="rec"></button>`));
+  /* hide / show the side panel (user 2026-12-12); the toolbar keeps all its tools and moves to the middle of the free space */
+  h.push(`<span class="s-vsep"></span><button class="s-btn${UI.noPanel?' on':''}" data-act="panel" data-ic="panel-left" data-tk="${UI.noPanel?'showP':'hideP'}"></button><button class="s-btn" data-act="fit" data-ic="scaling" data-tk="fit"></button>`);
+  /* full screen (user 2026-12-12): hides everything but itself, a square in the bottom corner */
+  h.push(`<button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
+  const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);placeBar();Studio.vbar(c);
   for(const k of['pencil','pen','mark']){const b=c.querySelector(`[data-tool="${k}"]`);if(b)Studio.toolDot(b,PEN_OF(k).c)}
   if(REC){const b=c.querySelector('[data-act="rec"]');if(b)Studio.toolDot(b,'#e5322d')}
   updUndo();
   if(popFor){const b=$(`[data-pop="${popFor}"]`),p=$('#pop');if(b&&p)placePop(p,b)}}
+/* the toolbar sits in the middle of the space the side panel leaves (the whole width when the panel is hidden) */
+/* 4.28.0 (user 2026-12-12): the toolbar stands upright at the end side (left in Arabic); the panel button only shows or hides the panel */
+function placeBar(){const pn=$('#fPanel');if(pn)pn.hidden=!!UI.noPanel}
 function rotate(d){const im=curIm();if(!im)return;im.rot=(((im.rot||0)+d)%360+360)%360;save();fitView();drawInk()}
 function flip(k){const im=curIm();if(!im)return;im[k]=!im[k];save();applyT();fillPop()}
 function undo(){if(!V.hist.length)return;V.fut.push(V.strokes);V.strokes=V.hist.pop();persist();drawInk();renderBar()}
@@ -1234,7 +1329,7 @@ function updInfo(){const id=V.imgId,out=[],st=curSt();if(st&&st.sid)out.push(L('
 
 /* ---------- menu ---------- */
 function openMenu(btn){
-  Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>$('#fZip').click()},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
+  Studio.pop(btn,[{ic:'download',t:L('استيراد ZIP من مودل','Import a Moodle ZIP'),act:()=>{preCo=null;$('#fZip').click()}},{ic:'cloud-download',t:L('سحب من مودل…','Pull from Moodle…'),act:openPull},
   {ic:'upload',t:L('تصدير…','Export…'),act:openExport},{ic:'table-2',t:L('ورقة مودل…','Moodle worksheet…'),act:()=>{if(!curEx())return toast(L('اختر تمرينًا أولًا','Choose an exercise first'));$('#fMoodle').click()}},'-',
   {ic:'archive',t:L('نسخة احتياطية…','Backup…'),act:backup},{ic:'rotate-ccw',t:L('استعادة نسخة…','Restore a backup…'),act:()=>$('#fBak').click()},'-',
   {ic:'settings',t:L('الإعدادات','Settings'),act:openAppSettings}])}
@@ -1316,16 +1411,18 @@ function showKeys(){openAppSettings();const sh=$('.s-sheet');if(sh)Studio.tab(sh
 /* ---------- wiring ---------- */
 document.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('.modal'))return;
-  const t=e.target.closest('[data-tool],[data-gu],[data-pop],[data-gt],[data-gs],[data-qs],[data-sq],[data-cm],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
-  if(d.pop==='sq'||d.pop==='per'||d.pop==='con'){const k=d.pop;let on;
-    if(k==='con'){on=!UI.con.on;UI.con.on=on}else if(k==='sq'){const Q=UI.sq||{};on=!Q.on;UI.sq={on,st:Q.st||'l'}}else{on=UI.grid.t!=='per';UI.grid.t=on?'per':'none';if(!on&&V.tool==='vp')V.tool='pen'}
-    uiSave();drawGrid();renderBar();if(on)openPop(k);else closePop()}
+  const t=e.target.closest('[data-tool],[data-sk],[data-gu],[data-pop],[data-gt],[data-gs],[data-qs],[data-sq],[data-cm],[data-gn],[data-act],[data-step],[data-pill],[data-chip],[data-img],[data-q],[data-st]');if(!t)return;const d=t.dataset;
+  if(d.sk==='vp'){UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();return}
+  if(d.sk){const K=snapK();K[d.sk]=K[d.sk]?0:1;UI.snapK=K;uiSave();fillPop();return}
+  if(d.pop==='sq'||d.pop==='per'||d.pop==='snap'){const k=d.pop;let on;
+    if(k==='snap'){on=!UI.snap;UI.snap=on}else if(k==='sq'){const Q=UI.sq||{};on=!Q.on;UI.sq={on,st:Q.st||'l'}}else{on=UI.grid.t!=='per';UI.grid.t=on?'per':'none';if(!on&&V.tool==='vp')V.tool='pen'}
+    uiSave();drawGrid();renderBar();closePop();renderNav();if(on)goTab('co')}
   else if(d.pop){const k=d.pop;if(popFor===k)closePop();else openPop(k)}
   else if(d.gt){UI.grid.t=d.gt;if(d.gt!=='per'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();fillPop()}
   else if(d.gs){const G=gridDef();G.s=clamp(G.s-(+d.gs),0,4);uiSave();drawGrid();fillPop()}
   else if(d.qs){const G=gridDef(),k=G.u==='in'?'inch':'cm';G[k]=clamp(G[k]+(+d.qs),0,4);uiSave();drawGrid();fillPop()}
   else if(d.sq){const Q=UI.sq||{};UI.sq={on:d.sq!=='off',st:d.sq==='off'?(Q.st||'l'):d.sq};uiSave();drawGrid();renderBar();fillPop()}
-  else if(d.cm){UI.con.m=d.cm;uiSave();renderBar();fillPop()}
+  else if(d.cm){setCon(d.cm);fillPop()}
   else if(d.gu){gridDef().u=d.gu;uiSave();drawGrid();fillPop()}
   else if(d.gn){UI.grid.n=+d.gn;uiSave();drawGrid();fillPop()}
   else if(d.tool){if(V.tool===d.tool&&d.tool!=='vp'){openToolOpts(t);return}V.tool=d.tool;closePop();Studio.closePop();renderBar()}
@@ -1340,7 +1437,7 @@ document.addEventListener('click',e=>{
     case'clear':clearAll();break;
     case'fingers':V.fingers=!V.fingers;UI.fingers=V.fingers;uiSave();toast(V.fingers?L('الإصبع يرسم الآن، وإصبعان للتكبير','Finger now draws. Use two fingers to zoom'):L('الإصبع للتحريك والتكبير، والقلم يرسم','Finger pans and zooms; the Pencil draws'));break;
     case'boost':V.boost=!V.boost;pic.style.filter=V.boost?'contrast(1.4) brightness(1.06) grayscale(.2)':'none';fillPop();break;
-    case'hide':V.hide=!V.hide;ink.style.opacity=hlc.style.opacity=V.hide?0:1;renderBar();break;
+    case'hide':V.hide=!V.hide;ink.style.opacity=hlc.style.opacity=V.hide?0:1;renderPanel();break;case'clearAll':clearAll();break;
     case'ref':V.ref=!V.ref;if(!V.ref)rw.classList.remove('full');fillPop();loadRef();break;
     case'refFull':rw.classList.add('full');refBtns();break;
     case'refRestore':rw.classList.remove('full');refBtns();refCorner();break;
@@ -1350,7 +1447,7 @@ document.addEventListener('click',e=>{
     case'fit':fitView();break;case'keys':showKeys();break;case'nextSt':stepSt(1);break;case'prevSt':stepSt(-1);break;
     case'rev':{const s=curSt();if(s){s.rev=!s.rev;save();renderPanel();renderNav()}}break;
     case'addChip':addChip();break;case'newCo':newCourse();break;
-    case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;case'addPage':addPage();break;case'newCo':newCourse();break;
+    case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;case'panel':UI.noPanel=!UI.noPanel;uiSave();renderBar();if(!V.zoomed)fitView();break;case'addBoard':newBoard();break;case'newCo':newCourse();break;
     case'constrain':UI.constrain=!UI.constrain;uiSave();renderBar();toast(UI.constrain?L('التقييد مفعّل: أفقي وعمودي و45°','Constrain on: horizontal, vertical and 45°'):L('التقييد متوقف','Constrain off'));break;
     case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + الشبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
     case'vpTool':V.tool=V.tool==='vp'?'pen':'vp';renderBar();fillPop();if(V.tool==='vp')toast(L('اضغط على اللوحة لوضع نقطة تلاشي، واسحبها لتحريكها','Tap the plate to place a vanishing point; drag it to move it'));break;
@@ -1364,8 +1461,8 @@ document.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('.modal'))return;
   if(e.code==='Space'){e.preventDefault();V.space=true;stage.style.cursor='grab';return}
   if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();setQuick(+e.code.slice(5)-1);return}
-  if(!e.metaKey&&!e.ctrlKey&&!e.altKey){if(e.code==='KeyL'&&!e.repeat){UI.con.on=!UI.con.on;uiSave();renderBar();toast(UI.con.on?L('الاستقامة مفعّلة','Straight lines on'):L('الاستقامة متوقفة','Straight lines off'));return}
-    const K={KeyN:'pencil',KeyP:'pen',KeyH:'mark',KeyE:'eraser'}[e.code];
+  if(!e.metaKey&&!e.ctrlKey&&!e.altKey){if(e.code==='KeyL'&&!e.repeat){const o=['curve','poly','ortho'],n=o[(o.indexOf(conMode())+1)%3];setCon(n);toast({curve:L('خط منحني','Curved line'),poly:L('خط منكسر','Broken line'),ortho:L('خط متعامد','Orthogonal line')}[n]);return}
+    const K={KeyV:'sel',KeyN:'pencil',KeyP:'pen',KeyH:'mark',KeyE:'eraser'}[e.code];
     if(K){V.tool=K;closePop();Studio.closePop();renderBar();return}
     if(/^Digit[1-3]$/.test(e.code)&&!['eraser','vp'].includes(V.tool)){PEN_OF(curKind()).w3=+e.code.slice(5)-1;penSave();renderBar();toast(L('السماكة ','Thickness ')+e.code.slice(5));return}
     if(e.code==='KeyG'){const G=UI.grid;G.t=G.t==='per'?'none':'per';if(G.t==='none'&&V.tool==='vp')V.tool='pen';uiSave();drawGrid();renderBar();toast(G.t==='per'?L('شبكة المنظور ظاهرة','Perspective grid shown'):L('الشبكة مخفية','Grid hidden'));return}
@@ -1386,6 +1483,11 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.classList&&t.classList.contains('sc-in')){const s=curSt();t.value=num(s.sc[t.dataset.c])?s.sc[t.dataset.c]:''}});
 addEventListener('resize',()=>{closePop();hideTip();setTimeout(()=>{renderBar();if(!V.zoomed)fitView();if(V.ref&&!rw.hidden)refCorner()},120)});
 document.addEventListener('studio:ui',()=>{renderBar()});
+/* drop a ZIP on a course row: a new exercise in that course */
+{const ct=()=>document.getElementById('navBody');ct().addEventListener('dragover',e=>{const r=e.target.closest&&e.target.closest('#coTree [data-tid^="g:"],#coTree [data-tid^="m:"]');if(r&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();e.stopPropagation();r.classList.add('drop')}});
+ ct().addEventListener('dragleave',e=>{const r=e.target.closest&&e.target.closest('#coTree .drop');if(r)r.classList.remove('drop')});
+ ct().addEventListener('drop',e=>{const r=e.target.closest&&e.target.closest('#coTree [data-tid^="g:"],#coTree [data-tid^="m:"]');if(!r)return;e.preventDefault();e.stopPropagation();r.classList.remove('drop');
+   const f=[...e.dataTransfer.files].filter(x=>/\.zip$/i.test(x.name));const c=courseFor(r.dataset.tid);if(f.length&&c){preCo=c.id;importZips(f)}})}
 $('#fZip').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importZips(f)};
 $('#fMoodle').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)moodleFill(f)};
 $('#fBak').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
@@ -1401,7 +1503,7 @@ Studio.brand();
   else if(UI.pens){for(const k of['pen','hl','pl','ln','ex'])if(UI.pens[k]){const{c,a,d}=UI.pens[k];if(c)V[k].c=c;if(a!=null)V[k].a=a;if(d!=null)V[k].d=d}}
   if(!UI.pre)UI.pre=['#e5322d','#1f5bd8','#1f9d55','#111111'];if(!UI.hlPre)UI.hlPre=['#fff04d','#a6f28a','#ff9fd0','#8fd6ff'];if(!UI.cust)UI.cust='#ffffff';if(!UI.hlCust)UI.hlCust='#ffb347';
   V.fingers=!!UI.fingers;if(['ext','line'].includes(V.tool))V.tool='pen';if(!UI.con)UI.con={on:false,m:'ortho'};delete UI.constrain;
-  migrate();gridFix();S.cur.pad=false;
+  migrate();gridFix();boardsFix();S.cur.pad=false;
   if(S.cur.ex&&!curEx())S.cur.ex=null;if(!S.cur.ex&&S.ex[0])S.cur.ex=S.ex[0].id;if(S.cur.st&&!curSt())S.cur.st=null;if(!S.cur.st){const f=firstSt();S.cur.st=f?f.id:null}{const e=curEx();if(e)S.cur.co=e.course}
   started=true;renderNav();renderPanel();renderBar();requestAnimationFrame(()=>{loadView();setTimeout(retryPending,4000);loadIdx()})})();
 addEventListener('online',()=>setTimeout(loadIdx,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIdx()});
