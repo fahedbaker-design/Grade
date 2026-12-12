@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Grade</title>
-<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.19.3">
+<title>Sketch</title>
+<link rel="stylesheet" href="../Studio-core/1/studio.css?v=1.20.0">
 <style>
 /* Grade 4.2 on Studio Core 1.11.0. The plate fills the screen; the cards float over it.
    Inside dialogs the older Grade layout classes are kept and drawn with the core's colours and sizes. */
@@ -28,7 +28,7 @@
 #grid,#hl,#ink,#vps,#snapm{pointer-events:none}
 #vps{position:absolute;left:0;top:0}
 #pframe{position:absolute;border:calc(1.5px * var(--inv,1)) dashed #c0392b;pointer-events:none}
-.vpm{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2.5px solid #1f5bd8;background:rgba(255,255,255,.75);transform:scale(var(--inv,1));display:flex;align-items:center;justify-content:center;font:600 12px/1 var(--font);color:#1f5bd8}
+.vpm{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2.5px solid #1f5bd8;background:rgba(255,255,255,.75);transform:scale(var(--inv,1));display:flex;align-items:center;justify-content:center;font:600 var(--fs)/1 var(--font);color:#1f5bd8}
 #snapm{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;transform:scale(var(--inv,1));z-index:3}
 #snapm svg{display:block;stroke:#1f5bd8;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;pointer-events:none}
@@ -177,12 +177,12 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   <input type="file" id="fMoodle" accept=".csv,text/csv" hidden>
   <input type="file" id="fBak" accept=".json,application/json" hidden>
 </div>
-<script src="../Studio-core/1/icons.js?v=1.19.3"></script>
-<script src="../Studio-core/1/studio.js?v=1.19.3"></script>
+<script src="../Studio-core/1/icons.js?v=1.20.0"></script>
+<script src="../Studio-core/1/studio.js?v=1.20.0"></script>
 
 <script>
 'use strict';
-const APP_VER='4.21.0';
+const APP_VER='4.22.1';
 /* Grade 4: on Studio Core. "S" stays Grade's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
