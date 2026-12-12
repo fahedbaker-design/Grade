@@ -162,7 +162,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
   </div>
 
   <!-- one panel (user 2026-12-11): on the start side (right in Arabic, left in English); tabs «مساقات | طلاب | تصحيح» and ≡; «+ مساق» sits inside the courses tab -->
-  <div class="s-float s-ts">
+  <div class="s-float s-ts" id="fPanel">
     <div class="s-card" id="cProps">
       <div class="s-top"><div class="s-tabs"><button data-v="co" class="on" data-t="tabCo">مساقات</button><button data-v="st" data-t="tabSt">طلاب</button><button data-v="g" data-t="tabG">تصحيح</button></div><span class="sp"></span><button class="s-btn" id="bMenu" data-ic="menu" data-tk="menu"></button></div>
       <div id="navBody" class="colb" data-pane="co"></div>
@@ -184,7 +184,7 @@ kbd{font:600 var(--fs) var(--font);background:var(--btn);border-radius:6px;paddi
 
 <script>
 'use strict';
-const APP_VER='4.25.0';
+const APP_VER='4.26.0';
 /* Sketch 4: on Studio Core. "S" stays Sketch's own data (as in 3.x); the core is "Studio". */
 const $=(s,r=document)=>r.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -937,7 +937,7 @@ const STR={
   tabCo:['مساقات','Courses'],tabG:['تصحيح','Grade'],tabSt:['طلاب','Roster'],
   menu:['القائمة','Menu'],menuD:['استيراد، سحب من مودل، تصدير، إعدادات','Import, pull from Moodle, export, settings'],
   toMarks:['إرسال إلى Grade','Send to Grade'],toMarksD:['يرسل درجات هذا التمرين إلى عموده في Grade','Sends this exercise’s marks to its column in Grade'],
-  addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],tSel:['اختيار','Select'],tSelD:['اضغط صورة لاختيارها، ثم دوّرها أو اعكسها من زر الصورة · V','Tap an image to choose it, then rotate or mirror it from the image button · V'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
+  addPage:['صفحة جديدة','New page'],addPageD:['صفحة بيضاء للشرح والتسجيل','A blank page to explain on and record'],tSel:['اختيار','Select'],tSelD:['اضغط صورة لاختيارها، ثم دوّرها أو اعكسها من زر الصورة · V','Tap an image to choose it, then rotate or mirror it from the image button · V'],hideP:['إخفاء اللوحة','Hide the panel'],hidePD:['يخفي اللوحة الجانبية، والشريط ينتقل إلى وسط الشاشة','Hides the side panel; the toolbar moves to the middle'],showP:['إظهار اللوحة','Show the panel'],showPD:['يعيد اللوحة الجانبية','Brings the side panel back'],prevSt:['الطالب السابق','Previous student'],prevStD:['↑','↑'],nextSt:['الطالب التالي','Next student'],nextStD:['↓','↓'],
   rev:['للمراجعة','To review'],revD:['تذكير بالرجوع إلى هذا الطالب','A reminder to come back to this student'],
   addChip:['تعليق جديد','New comment'],addChipD:['يُضاف إلى التعليقات الجاهزة للمساق','Added to the course presets'],
   grid:['شبكة المنظور','Perspective grid'],gridD:['أشعة من نقاط التلاشي، على الشاشة فقط ولا تُصدَّر · G','Rays from vanishing points; on screen only, never exported · G'],
@@ -1241,12 +1241,18 @@ function renderBar(){
   h.push('<span class="s-vsep"></span>'+`<button class="s-btn" data-pop="img" data-ic="image" data-tk="imgT"></button><button class="s-btn${V.hide?' on':''}" data-act="hide" data-ic="${V.hide?'eye-off':'eye'}" data-tk="hideM"></button>`);
   /* new blank page (user 2026-12-11: from «+» to the toolbar, page-with-plus icon) beside record */
   h.push('<span class="s-vsep"></span>'+GB('page','addPage','addPage')+(REC?`<button class="s-btn on" data-act="rec" data-ic="square" data-tk="recStop"></button>`:`<button class="s-btn" data-act="rec" data-ic="circle-dot" data-tk="rec"></button>`));
-  h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${min?' on':''}" data-s="hideui" data-ic="${min?'minimize':'maximize'}" data-tk="${min?'showUI':'hideUI'}"></button>`);
-  const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);
+  /* hide / show the side panel (user 2026-12-12); the toolbar keeps all its tools and moves to the middle of the free space */
+  h.push(`<span class="s-vsep s-stay"></span><button class="s-btn${UI.noPanel?' on':''}" data-act="panel" data-ic="panel-left" data-tk="${UI.noPanel?'showP':'hideP'}"></button>`);
+  const c=$('#cTools');c.innerHTML=h.join('');fillIcons(c);Studio.apply(c);placeBar();
   for(const k of['pencil','pen','mark']){const b=c.querySelector(`[data-tool="${k}"]`);if(b)Studio.toolDot(b,PEN_OF(k).c)}
   if(REC){const b=c.querySelector('[data-act="rec"]');if(b)Studio.toolDot(b,'#e5322d')}
   updUndo();
   if(popFor){const b=$(`[data-pop="${popFor}"]`),p=$('#pop');if(b&&p)placePop(p,b)}}
+/* the toolbar sits in the middle of the space the side panel leaves (the whole width when the panel is hidden) */
+function placeBar(){const bar=$('#fTools'),pn=$('#fPanel');if(!bar||!pn)return;pn.hidden=!!UI.noPanel;const W=innerWidth,m=12;let x0=0,x1=W;
+  if(!pn.hidden){const r=pn.getBoundingClientRect();if(r.width){if(r.left>W/2)x1=r.left;else x0=r.right}}
+  const bw=bar.getBoundingClientRect().width,c=Math.max(x0+m+bw/2,Math.min(x1-m-bw/2,(x0+x1)/2));
+  Object.assign(bar.style,{insetInlineStart:'auto',insetInlineEnd:'auto',left:c+'px',transform:'translateX(-50%)'})}
 function rotate(d){const im=curIm();if(!im)return;im.rot=(((im.rot||0)+d)%360+360)%360;save();fitView();drawInk()}
 function flip(k){const im=curIm();if(!im)return;im[k]=!im[k];save();applyT();fillPop()}
 function undo(){if(!V.hist.length)return;V.fut.push(V.strokes);V.strokes=V.hist.pop();persist();drawInk();renderBar()}
@@ -1384,7 +1390,7 @@ document.addEventListener('click',e=>{
     case'fit':fitView();break;case'keys':showKeys();break;case'nextSt':stepSt(1);break;case'prevSt':stepSt(-1);break;
     case'rev':{const s=curSt();if(s){s.rev=!s.rev;save();renderPanel();renderNav()}}break;
     case'addChip':addChip();break;case'newCo':newCourse();break;
-    case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;case'addPage':addPage();break;case'newCo':newCourse();break;
+    case'vpSnap':UI.vpSnap=UI.vpSnap===false;uiSave();fillPop();toast(UI.vpSnap!==false?L('لقط المنظور مفعّل','Perspective snap on'):L('لقط المنظور متوقف','Perspective snap off'));break;case'settings':openSettings();break;case'marks':sendMarks();break;case'panel':UI.noPanel=!UI.noPanel;uiSave();renderBar();if(!V.zoomed)fitView();break;case'addPage':addPage();break;case'newCo':newCourse();break;
     case'constrain':UI.constrain=!UI.constrain;uiSave();renderBar();toast(UI.constrain?L('التقييد مفعّل: أفقي وعمودي و45°','Constrain on: horizontal, vertical and 45°'):L('التقييد متوقف','Constrain off'));break;
     case'snap':UI.snap=!UI.snap;uiSave();renderBar();toast(UI.snap?L('الالتقاط مفعّل: □ طرف، △ منتصف، × تقاطع، + الشبكة','Snap on: □ end, △ midpoint, × crossing, + grid'):L('الالتقاط متوقف','Snap off'));break;
     case'vpTool':V.tool=V.tool==='vp'?'pen':'vp';renderBar();fillPop();if(V.tool==='vp')toast(L('اضغط على اللوحة لوضع نقطة تلاشي، واسحبها لتحريكها','Tap the plate to place a vanishing point; drag it to move it'));break;
